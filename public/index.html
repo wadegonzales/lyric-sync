@@ -284,7 +284,7 @@ function plan(){
   const split=r=>{                                // long run with no pause: cut where the gap is biggest
     if(r.length<=MAXL){blocks.push(r);return}
     let k=1,best=-Infinity;
-    for(let j=1;j<r.length;j++){const g=VS[r[j]]-VE[r[j-1]];if(g>best){best=g;k=j}}
+    for(let j=1;j<r.length;j++){const g=VS[r[j]]-VE[r[j-1]]-Math.abs(j-r.length/2)*.01;if(g>best){best=g;k=j}}   // biggest gap wins; ties split near the middle
     split(r.slice(0,k));split(r.slice(k));
   };
   runs.forEach(split);
