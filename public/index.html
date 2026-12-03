@@ -72,11 +72,11 @@ h1::after{content:'';display:inline-block;width:.5ch;height:.85em;margin-left:.1
 
 @keyframes blink{50%{opacity:0}}
 
-#persp{position:absolute;inset:0;perspective:850px;perspective-origin:50% 38%;overflow:hidden}
+#persp{position:absolute;inset:0;perspective:850px;perspective-origin:50% 50%;overflow:hidden}
 #screen{position:absolute;left:50%;top:50%;width:min(1200px,160vw);height:100vh;transition:transform 1.5s steps(36);
   transform:translate(-50%,-50%) rotateX(30deg);
-  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 82%,transparent)}
-#lines{list-style:none;margin:0;padding:0 5vw;position:absolute;top:52%;left:0;right:0;transition:transform .5s steps(12)}
+  -webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+#lines{list-style:none;margin:0;padding:0 4vw;position:absolute;top:50%;left:0;right:0}
 .ln.on .code{text-shadow:var(--bloom)}
 :root{--bloom:0 0 24px color-mix(in srgb,var(--text) 40%,transparent)}
 [data-theme=light]{--bloom:none}
@@ -99,12 +99,12 @@ button:hover,button:focus-visible{border-color:var(--acc);outline:none}
 @media (max-width:700px){#screen{transform:translate(-50%,-50%) rotateX(22deg)}#time{display:none}}
 @media (prefers-reduced-motion:reduce){.bg i,.on .tx::after,h1::after,#grain{animation:none}#lines,.ln,#screen{transition:none}}
 /* fullscreen = lyrics only (Space still pauses, Esc exits) */
-:fullscreen #bar,:fullscreen #opts,:fullscreen #back{display:none}
-:-webkit-full-screen #bar,:-webkit-full-screen #opts,:-webkit-full-screen #back{display:none}
+:fullscreen #bar,:fullscreen #opts,:fullscreen #back,:fullscreen #follow{display:none}
+:-webkit-full-screen #bar,:-webkit-full-screen #opts,:-webkit-full-screen #back,:-webkit-full-screen #follow{display:none}
 #opts{position:fixed;top:14px;right:16px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 /* lyric lines: whole line lights up when sung; upcoming lines wait at low opacity; view moves per pause-group */
-.ln{--d:0;font:500 calc(clamp(22px,3.7vw,54px) * var(--zoom,1))/1.5 'JetBrains Mono',monospace;cursor:pointer;color:var(--text);
-  opacity:.17;filter:blur(calc(min(var(--d),3) * 1.2px));transition:opacity .3s steps(7),filter .42s steps(10)}
+.ln{--d:0;text-align:center;font:500 calc(clamp(22px,3.7vw,54px) * var(--zoom,1))/1.5 'JetBrains Mono',monospace;cursor:pointer;color:var(--text);
+  opacity:.17;filter:blur(calc(min(var(--d),3) * 1.2px));transition:opacity .12s steps(3),filter .16s steps(4)}
 .ln.bs{margin-top:1em}
 .ln.lit{opacity:calc(1 - min(var(--d),4) * .2)}
 .code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em;text-shadow:var(--tsh)}
@@ -124,10 +124,20 @@ button:hover,button:focus-visible{border-color:var(--acc);outline:none}
 .zoom input{width:130px;accent-color:var(--acc)}
 .zoom b{font-weight:400;min-width:4.5ch;text-align:right;color:var(--dim);font-size:13px}
 #back{position:fixed;top:14px;left:16px;z-index:5}
+/* spectrum background (blurred, reacts to the audio) */
+:root{--v1:#2f7fd0;--v2:#3fa575}
+[data-theme=cinematic]{--v1:#1f8a9a;--v2:#e0a04f}
+[data-theme=void]{--v1:#46557a;--v2:#cfcfcf}
+[data-theme=light]{--v1:#6fa0e0;--v2:#e0a860}
+#viz{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;filter:blur(26px) saturate(1.25);opacity:.75;mix-blend-mode:screen}
+[data-theme=void] #viz{opacity:.55}
+[data-theme=light] #viz{mix-blend-mode:multiply;opacity:.45}
+#follow{position:fixed;right:16px;bottom:76px;z-index:5}
 </style>
 </head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
+<canvas id="viz" hidden></canvas>
 <div id="opts">
   <div class="dd"><button class="ib" id="bTheme" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mTheme" role="menu" hidden></div></div>
   <div class="dd"><button class="ib" id="bCam" aria-label="Camera angle" title="Camera angle" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mCam" role="menu" hidden></div></div>
@@ -135,6 +145,7 @@ button:hover,button:focus-visible{border-color:var(--acc);outline:none}
     <div class="menu" id="mZoom" hidden><div class="zoom"><button class="ib" id="zOut" aria-label="Zoom out">−</button><input id="zr" type="range" min="60" max="180" step="10" aria-label="Zoom"><button class="ib" id="zIn" aria-label="Zoom in">+</button><b id="zv">100%</b></div></div></div>
 </div>
 <button class="ib" id="back" aria-label="Back to library" title="Back" hidden></button>
+<button class="ib" id="follow" aria-label="Back to the current line" title="Back to the current line" hidden></button>
 
 <section id="intro">
   <h1>Lyric Sync</h1>
@@ -170,7 +181,6 @@ button:hover,button:focus-visible{border-color:var(--acc);outline:none}
     <button id="dl">Download .lrc</button>
   </div>
 </section>
-<audio id="player" hidden></audio>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -195,7 +205,7 @@ async function boot(){
   if(r&&r.status===503)return msg((await r.json()).error,true);
   loadLib();
 }
-const player=$("player"),ul=$("lines");
+let player=new Audio();const ul=$("lines");
 let lines=[],lis=[],shown=[],active=-2,name="lyrics",raf=0,curId=null;
 
 /* ---------- upload ---------- */
@@ -245,10 +255,27 @@ async function handle(file){
     if(d.saveError)toast("Lyrics are ready, but saving to the library failed: "+d.saveError);
   }catch(e){msg(e.message,true);bar(0)}
 }
+function newPlayer(src){                         // a fresh audio element per song keeps the spectrum hook clean
+  try{player.pause()}catch{}
+  player=new Audio();
+  const url=src.startsWith("/audio/")?src+"?k="+encodeURIComponent(accessKey):src;
+  const cross=/^https?:/i.test(url)&&new URL(url,location.href).origin!==location.origin;
+  if(cross)player.crossOrigin="anonymous";       // lets the browser read the sound for the spectrum
+  player.preload="auto";
+  player.onerror=()=>{
+    if(!cross)return toast("Could not play this audio.");
+    const t=player.currentTime,was=!player.paused;   // storage refused CORS: still play, just without the spectrum
+    vizOn=false;player=new Audio();player.src=url;
+    player.onerror=()=>toast("Could not play this audio.");
+    player.currentTime=t;if(was)player.play();
+  };
+  player.src=url;
+  attachViz();
+}
 function openSong(song,src,id){
   lines=song.lines;name=song.title||"lyrics";curId=id;
-  player.src=src.startsWith("/audio/")?src+"?k="+encodeURIComponent(accessKey):src;build();
-  $("intro").hidden=true;$("stage").hidden=false;$("back").hidden=false;
+  newPlayer(src);build();
+  $("intro").hidden=true;$("stage").hidden=false;$("back").hidden=false;$("viz").hidden=false;sizeViz();
   player.play();cancelAnimationFrame(raf);loop();
 }
 async function loadLib(){
@@ -300,7 +327,7 @@ function build(){
     const li=document.createElement("li");
     li.className="ln"+(blockOf[i]>0&&blocks[blockOf[i]][0]===i?" bs":"");
     li.innerHTML='<span class="code"><span class="tx"></span><span class="ts"></span></span>';
-    li.onclick=()=>{player.currentTime=Math.max(0,VS[i]-LEAD);player.play()};
+    li.onclick=()=>{follow();player.currentTime=Math.max(0,VS[i]-LEAD);player.play()};
     li.ondblclick=()=>{const t=prompt("Fix this line:",l.text);
       if(t===null)return;
       l.text=t.trim();fill(li,i);setActive(active);
@@ -309,12 +336,22 @@ function build(){
     ul.appendChild(li);fill(li,i);return li;
   });
 }
-function center(b,a){                             // move the view to the current group, not to every line
+let cView=0,cTarget=0,manual=false,manualTimer=0;   // cView = point of the lyrics shown at the screen centre
+const applyView=()=>{ul.style.transform=`translateY(${-cView}px)`};
+function center(b,a){                             // jump straight to the current group, not to every line
   const idx=blocks[b],first=lis[idx[0]],last=lis[idx[idx.length-1]];
   let top=first.offsetTop,bot=last.offsetTop+last.offsetHeight;
   if(bot-top>screenEl.offsetHeight*.55&&a>=0){const el=lis[a];top=el.offsetTop;bot=top+el.offsetHeight}   // oversized group: follow the line
-  ul.style.transform=`translateY(${-(top+bot)/2}px)`;
+  cTarget=(top+bot)/2;
+  if(!manual)cView=cTarget;
+  applyView();
 }
+function nudge(dy){                               // you scrolled: stop following for a few seconds
+  manual=true;$("follow").hidden=false;
+  cView=Math.max(0,Math.min(ul.offsetHeight,cView+dy));applyView();
+  clearTimeout(manualTimer);manualTimer=setTimeout(follow,4000);
+}
+function follow(){manual=false;$("follow").hidden=true;clearTimeout(manualTimer);cView=cTarget;applyView()}
 function setActive(a){
   active=a;const b=a<0?0:blockOf[a];
   lis.forEach((li,i)=>{
@@ -336,6 +373,7 @@ function loop(ts){
   if(!seeking)$("seek").value=player.duration?now/player.duration*1000:0;
   $("time").textContent=`${mmss(now)} / ${mmss(player.duration||0)}`;
   $("play").textContent=player.paused?"Play":"Pause";
+  drawViz();
 }
 const setOff=v=>{off=Math.round(v*10)/10;$("so").textContent=`sync ${off>=0?"+":""}${off.toFixed(1)}s`};
 $("sm").onclick=()=>setOff(off-.1);$("sp").onclick=()=>setOff(off+.1);
@@ -346,7 +384,7 @@ $("play").onclick=()=>player.paused?player.play():player.pause();
 $("seek").oninput=e=>{seeking=true;player.currentTime=e.target.value/1000*player.duration};
 $("seek").onchange=()=>seeking=false;
 $("fs").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-$("back").onclick=()=>{cancelAnimationFrame(raf);player.pause();$("stage").hidden=true;$("back").hidden=true;$("intro").hidden=false;$("prog").style.display="none";msg("");fileIn.value="";curId=null;loadLib()};
+$("back").onclick=()=>{cancelAnimationFrame(raf);player.pause();follow();$("viz").hidden=true;$("stage").hidden=true;$("back").hidden=true;$("intro").hidden=false;$("prog").style.display="none";msg("");fileIn.value="";curId=null;loadLib()};
 document.onkeydown=e=>{if(e.code==="Space"&&!$("stage").hidden&&e.target.tagName!=="INPUT"&&e.target.tagName!=="BUTTON"){e.preventDefault();$("play").click()}};
 $("dl").onclick=()=>{
   const st=s=>`[${String(Math.floor(s/60)).padStart(2,"0")}:${(s%60).toFixed(2).padStart(5,"0")}]`;
@@ -358,6 +396,55 @@ $("dl").onclick=()=>{
 /* ---------- theme + camera ---------- */
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const screenEl=$("screen"),reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- spectrum background ---------- */
+let actx=null,analyser=null,freq=null,vizOn=false,vizCol=["#1f8a9a","#e0a04f"],bass=0;
+const vz=$("viz"),vx=vz.getContext("2d"),NB=56,vv=new Float32Array(NB);
+function attachViz(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(!analyser){analyser=actx.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.78;
+      analyser.connect(actx.destination);freq=new Uint8Array(analyser.frequencyBinCount)}
+    actx.createMediaElementSource(player).connect(analyser);
+    actx.resume();vizOn=true;
+  }catch{vizOn=false}
+}
+function sizeViz(){vz.width=Math.max(320,innerWidth>>1);vz.height=Math.max(180,innerHeight>>1)}   // low-res: it gets blurred anyway
+addEventListener("resize",sizeViz);
+const rgba=(h,a)=>{const n=parseInt((h.length===4?"#"+[...h.slice(1)].map(c=>c+c).join(""):h).slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+function drawViz(){
+  const W=vz.width,H=vz.height;
+  vx.globalCompositeOperation="source-over";vx.clearRect(0,0,W,H);
+  if(!vizOn||reduce)return;
+  const live=!player.paused&&!player.ended;
+  if(live)analyser.getByteFrequencyData(freq);
+  const bins=freq.length;let bs=0;
+  for(let k=0;k<NB;k++){
+    const i0=Math.floor(Math.pow(k/NB,1.7)*bins*.8),i1=Math.max(i0+1,Math.floor(Math.pow((k+1)/NB,1.7)*bins*.8));
+    let m=0;if(live)for(let i=i0;i<i1;i++)m=Math.max(m,freq[i]);
+    const tgt=m/255;vv[k]+=(tgt-vv[k])*(tgt>vv[k]?.55:.12);         // quick rise, slow fall
+    if(k<6)bs+=vv[k];
+  }
+  bass+=(bs/6-bass)*.35;
+  vx.globalCompositeOperation="lighter";
+  const glow=vx.createRadialGradient(W/2,H,0,W/2,H,H*(.55+bass*.9));  // the room breathes with the bass
+  glow.addColorStop(0,rgba(vizCol[1],.45*(.4+bass)));glow.addColorStop(1,rgba(vizCol[1],0));
+  vx.fillStyle=glow;vx.fillRect(0,0,W,H);
+  const g=vx.createLinearGradient(0,H,0,0);
+  g.addColorStop(0,rgba(vizCol[1],.9));g.addColorStop(.45,rgba(vizCol[0],.55));g.addColorStop(1,rgba(vizCol[0],0));
+  const bw=W/NB;
+  vx.fillStyle=g;
+  for(let k=0;k<NB;k++)vx.fillRect(k*bw+1,H-(vv[k]*H*.8+H*.015),bw-2,vv[k]*H*.8+H*.015);
+  vx.save();vx.globalAlpha=.3;vx.scale(1,-1);vx.translate(0,-H);      // faint reflection from the top
+  for(let k=0;k<NB;k++)vx.fillRect(k*bw+1,H-(vv[k]*H*.35),bw-2,vv[k]*H*.35);
+  vx.restore();
+}
+/* scrolling the lyrics yourself */
+const stageEl=$("stage");
+stageEl.addEventListener("wheel",e=>{if(!e.target.closest("#bar"))nudge(e.deltaMode===1?e.deltaY*16:e.deltaY)},{passive:true});
+let ty=0;
+stageEl.addEventListener("touchstart",e=>{ty=e.touches[0].clientY},{passive:true});
+stageEl.addEventListener("touchmove",e=>{if(e.target.closest("#bar"))return;const y=e.touches[0].clientY;nudge(ty-y);ty=y},{passive:true});
 
 const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const IC={
@@ -372,9 +459,10 @@ const IC={
   left:svg('<path d="M4 6l16 3v6L4 18z"/>'),
   front:svg('<rect x="5" y="6" width="14" height="12" rx="1"/>'),
   right:svg('<path d="M20 6L4 9v6l16 3z"/>'),
-  angle:svg('<path d="M5 9l10-4 4 4-10 6z"/>')
+  angle:svg('<path d="M5 9l10-4 4 4-10 6z"/>'),
+  follow:svg('<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>')
 };
-$("bTheme").innerHTML=IC.theme;$("bCam").innerHTML=IC.cam;$("bZoom").innerHTML=IC.zoom;$("back").innerHTML=IC.back;
+$("bTheme").innerHTML=IC.theme;$("bCam").innerHTML=IC.cam;$("bZoom").innerHTML=IC.zoom;$("back").innerHTML=IC.back;$("follow").innerHTML=IC.follow;$("follow").onclick=follow;
 
 const menus=[];
 function closeMenus(except){menus.forEach(([b,m])=>{if(m!==except){m.hidden=true;b.setAttribute("aria-expanded","false")}})}
@@ -398,7 +486,10 @@ let zoom=+store.get("ls-zoom")||100;
 fillMenu($("mTheme"),[["cinematic","Cinematic"],["dark","Dark"],["void","Very dark"],["light","Light"]],t=>setTheme(t));
 fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>setCam(m));
 
-function setTheme(t){document.documentElement.dataset.theme=t;store.set("ls-theme",t);mark($("mTheme"),t)}
+function setTheme(t){
+  document.documentElement.dataset.theme=t;store.set("ls-theme",t);mark($("mTheme"),t);
+  const cs=getComputedStyle(document.documentElement);vizCol=[cs.getPropertyValue("--v1").trim(),cs.getPropertyValue("--v2").trim()];
+}
 function applyCam(){
   const k=matchMedia("(max-width:700px)").matches?.6:1,c=CAMS[cam];
   screenEl.style.transform=`translate(-50%,-50%) rotateY(${c.y*k}deg) rotateX(${c.x*k}deg) rotateZ(${c.z*k}deg)`;
