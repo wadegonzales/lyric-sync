@@ -16,9 +16,6 @@
 [data-theme=light]{--bg:#edf1ee;--text:#1f1f1f;--dim:#8a8f8c;--acc:#0066b8;--line:#c9d4ce;--fn:#795e26;--str:#a31515;--pu:#3b3b3b;--cmt:#008000;
   --b1:#bfe3cf;--b2:#ecdca8;--b3:#c3cdf0;--vig:#dfe6e2;--panel:#ffffffb0;--barbg:#edf1eef0;--err:#b3412c;color-scheme:light}
 h1{text-shadow:var(--tsh)}
-/* Spicetify-style: each word fills with light as it is sung, then keeps a soft glow */
-:root{--glow:var(--acc)}
-[data-theme=light]{--glow:color-mix(in srgb,var(--acc) 25%,transparent)}
 /* library + save option */
 #intro{overflow:auto}
 .chk{color:var(--dim);font-size:13px;display:flex;gap:8px;align-items:center;cursor:pointer}
@@ -79,16 +76,8 @@ h1::after{content:'';display:inline-block;width:.5ch;height:.85em;margin-left:.1
 #screen{position:absolute;left:50%;top:50%;width:min(1200px,160vw);height:100vh;transition:transform 1.5s steps(36);
   transform:translate(-50%,-50%) rotateX(30deg);
   -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 82%,transparent)}
-#lines{list-style:none;margin:0;padding:0 5vw;position:absolute;top:62%;left:0;right:0;transition:transform .5s steps(12)}
-.ln{font:500 clamp(22px,3.7vw,54px)/1.5 'JetBrains Mono',monospace;cursor:pointer;color:var(--text);
-  --d:6;filter:blur(calc(min(var(--d),5) * 1.3px));opacity:calc(1 - min(var(--d),5) * .19);
-  transition:filter .42s steps(10),opacity .42s steps(10)}
-.ln.fut{visibility:hidden}
-.code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em;text-shadow:var(--tsh)}
+#lines{list-style:none;margin:0;padding:0 5vw;position:absolute;top:52%;left:0;right:0;transition:transform .5s steps(12)}
 .ln.on .code{text-shadow:var(--bloom)}
-.ln.on .code::after{content:"";display:inline-block;width:.6ch;height:1.05em;margin-left:4px;vertical-align:text-bottom;
-  background:var(--text);box-shadow:0 0 16px color-mix(in srgb,var(--text) 55%,transparent)}
-.ln.on.idle .code::after{animation:blink 1s steps(1) infinite}
 :root{--bloom:0 0 24px color-mix(in srgb,var(--text) 40%,transparent)}
 [data-theme=light]{--bloom:none}
 /* film texture on the dark themes too: vignette + 24 fps grain (letterbox stays cinematic-only) */
@@ -108,23 +97,44 @@ button:hover,button:focus-visible{border-color:var(--acc);outline:none}
 #seek{flex:1;accent-color:var(--acc)}
 #time{color:var(--dim);font-size:13px;min-width:11ch;text-align:center}
 @media (max-width:700px){#screen{transform:translate(-50%,-50%) rotateX(22deg)}#time{display:none}}
-@media (prefers-reduced-motion:reduce){.bg i,.on .code::after,h1::after,#grain{animation:none}#lines,.ln,#screen{transition:none}}
+@media (prefers-reduced-motion:reduce){.bg i,.on .tx::after,h1::after,#grain{animation:none}#lines,.ln,#screen{transition:none}}
 /* fullscreen = lyrics only (Space still pauses, Esc exits) */
-:fullscreen #bar,:fullscreen #opts{display:none}
-:-webkit-full-screen #bar,:-webkit-full-screen #opts{display:none}
+:fullscreen #bar,:fullscreen #opts,:fullscreen #back{display:none}
+:-webkit-full-screen #bar,:-webkit-full-screen #opts,:-webkit-full-screen #back{display:none}
 #opts{position:fixed;top:14px;right:16px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:4px 0 0 4px;margin:0}.seg button:last-child{border-radius:0 4px 4px 0}
-button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);position:relative;z-index:1}
+/* lyric lines: whole line lights up when sung; upcoming lines wait at low opacity; view moves per pause-group */
+.ln{--d:0;font:500 calc(clamp(22px,3.7vw,54px) * var(--zoom,1))/1.5 'JetBrains Mono',monospace;cursor:pointer;color:var(--text);
+  opacity:.17;filter:blur(calc(min(var(--d),3) * 1.2px));transition:opacity .3s steps(7),filter .42s steps(10)}
+.ln.bs{margin-top:1em}
+.ln.lit{opacity:calc(1 - min(var(--d),4) * .2)}
+.code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em;text-shadow:var(--tsh)}
+.ln.on .code{text-shadow:var(--bloom)}
+.ln.on .tx::after{content:"";display:inline-block;width:.6ch;height:1.05em;margin-left:4px;vertical-align:text-bottom;
+  background:var(--text);box-shadow:0 0 16px color-mix(in srgb,var(--text) 55%,transparent);animation:blink 1s steps(1) infinite}
+.ts{color:var(--cmt);font-size:.5em;margin-left:1.4em;white-space:nowrap}
+/* icon buttons + dropdowns */
+.dd{position:relative}
+.ib{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:18px;line-height:1}
+.ib svg,.menu svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.menu{position:absolute;right:0;top:calc(100% + 8px);min-width:176px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);box-shadow:0 10px 30px #0009}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:4px}
+.menu button:hover,.menu button:focus-visible{background:color-mix(in srgb,var(--text) 9%,transparent)}
+.menu button[aria-checked=true]{color:var(--acc)}
+.zoom{display:flex;align-items:center;gap:8px;padding:4px}
+.zoom input{width:130px;accent-color:var(--acc)}
+.zoom b{font-weight:400;min-width:4.5ch;text-align:right;color:var(--dim);font-size:13px}
+#back{position:fixed;top:14px;left:16px;z-index:5}
 </style>
 </head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
 <div id="opts">
-  <div class="seg" role="group" aria-label="Theme">
-    <button data-t="cinematic">Cinematic</button><button data-t="dark">Dark</button><button data-t="void">Very dark</button><button data-t="light">Light</button>
-  </div>
-  <button id="cam" title="Change the 3D camera angle"></button>
+  <div class="dd"><button class="ib" id="bTheme" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mTheme" role="menu" hidden></div></div>
+  <div class="dd"><button class="ib" id="bCam" aria-label="Camera angle" title="Camera angle" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mCam" role="menu" hidden></div></div>
+  <div class="dd"><button class="ib" id="bZoom" aria-label="Zoom" title="Zoom" aria-haspopup="true" aria-expanded="false"></button>
+    <div class="menu" id="mZoom" hidden><div class="zoom"><button class="ib" id="zOut" aria-label="Zoom out">−</button><input id="zr" type="range" min="60" max="180" step="10" aria-label="Zoom"><button class="ib" id="zIn" aria-label="Zoom in">+</button><b id="zv">100%</b></div></div></div>
 </div>
+<button class="ib" id="back" aria-label="Back to library" title="Back" hidden></button>
 
 <section id="intro">
   <h1>Lyric Sync</h1>
@@ -158,7 +168,6 @@ button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);position:rela
     <button id="sm" title="Lyrics later">−</button><span id="so">sync +0.0s</span><button id="sp" title="Lyrics earlier">+</button>
     <button id="fs">Fullscreen</button>
     <button id="dl">Download .lrc</button>
-    <button id="again">New song</button>
   </div>
 </section>
 <audio id="player" hidden></audio>
@@ -239,7 +248,7 @@ async function handle(file){
 function openSong(song,src,id){
   lines=song.lines;name=song.title||"lyrics";curId=id;
   player.src=src.startsWith("/audio/")?src+"?k="+encodeURIComponent(accessKey):src;build();
-  $("intro").hidden=true;$("stage").hidden=false;
+  $("intro").hidden=true;$("stage").hidden=false;$("back").hidden=false;
   player.play();cancelAnimationFrame(raf);loop();
 }
 async function loadLib(){
@@ -263,48 +272,56 @@ async function loadLib(){
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 
-function fill(li,l){                              // work out when each key gets "pressed"
-  li.chars=Array.from(l.text);li.code=li.querySelector(".code");li.n=-1;
-  const len=li.chars.length,dur=Math.max(.3,l.end-l.start);
-  const T=Math.max(.25,Math.min(len/45,dur*.6,1.4));           // fast: ~45 keys/s, never slower than 60% of the line
-  const inc=li.chars.map(c=>(.6+Math.random()*.8)*(/[,.;:!?]/.test(c)?2.2:1));   // uneven rhythm, small pause on punctuation
-  const sum=inc.reduce((a,b)=>a+b,0);let c=0;
-  li.cum=inc.map(v=>{const t=c/sum*T;c+=v;return t});
+let VS=[],VE=[],blocks=[],blockOf=[];
+const PAUSE=1.2,MAXL=4;      // a gap this long (seconds) = the singer stopped; at most this many lines per group
+function plan(){
+  VS=lines.map(l=>l.words&&l.words.length?l.words[0].s:l.start);                       // when the voice really starts
+  VE=lines.map(l=>l.words&&l.words.length?l.words[l.words.length-1].e:l.end);          // and really stops
+  const runs=[];let cur=[];
+  lines.forEach((l,i)=>{if(cur.length&&VS[i]-VE[cur[cur.length-1]]>=PAUSE){runs.push(cur);cur=[]}cur.push(i)});
+  if(cur.length)runs.push(cur);
+  blocks=[];
+  const split=r=>{                                // long run with no pause: cut where the gap is biggest
+    if(r.length<=MAXL){blocks.push(r);return}
+    let k=1,best=-Infinity;
+    for(let j=1;j<r.length;j++){const g=VS[r[j]]-VE[r[j-1]];if(g>best){best=g;k=j}}
+    split(r.slice(0,k));split(r.slice(k));
+  };
+  runs.forEach(split);
+  blockOf=[];blocks.forEach((b,n)=>b.forEach(i=>blockOf[i]=n));
+}
+function fill(li,i){
+  li.querySelector(".tx").textContent=lines[i].text;
+  li.querySelector(".ts").textContent="// "+VS[i].toFixed(2);          // the second this line begins
 }
 function build(){
-  ul.innerHTML="";active=-2;
+  ul.innerHTML="";active=-2;plan();
   lis=lines.map((l,i)=>{
-    const li=document.createElement("li");li.className="ln fut";
-    li.innerHTML='<span class="code"></span>';
-    li.onclick=()=>{player.currentTime=l.start;player.play()};
+    const li=document.createElement("li");
+    li.className="ln"+(blockOf[i]>0&&blocks[blockOf[i]][0]===i?" bs":"");
+    li.innerHTML='<span class="code"><span class="tx"></span><span class="ts"></span></span>';
+    li.onclick=()=>{player.currentTime=Math.max(0,VS[i]-LEAD);player.play()};
     li.ondblclick=()=>{const t=prompt("Fix this line:",l.text);
       if(t===null)return;
-      l.text=t.trim();delete l.words;fill(li,l);setActive(active);
+      l.text=t.trim();fill(li,i);setActive(active);
       if(curId)api("/api/library/"+curId,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({lines})});
     };
-    ul.appendChild(li);fill(li,l);return li;
+    ul.appendChild(li);fill(li,i);return li;
   });
 }
-function setChars(i,n){
-  const L=lis[i];if(L.n===n)return;L.n=n;
-  L.code.textContent=L.chars.slice(0,n).join("");
-  L.classList.toggle("idle",n===0||n>=L.chars.length);      // solid cursor while typing, blinking while waiting
+function center(b,a){                             // move the view to the current group, not to every line
+  const idx=blocks[b],first=lis[idx[0]],last=lis[idx[idx.length-1]];
+  let top=first.offsetTop,bot=last.offsetTop+last.offsetHeight;
+  if(bot-top>screenEl.offsetHeight*.55&&a>=0){const el=lis[a];top=el.offsetTop;bot=top+el.offsetHeight}   // oversized group: follow the line
+  ul.style.transform=`translateY(${-(top+bot)/2}px)`;
 }
-function typeLine(i,t){
-  const L=lis[i],e=t-lines[i].start;let n=0;
-  while(n<L.cum.length&&L.cum[n]<=e)n++;
-  setChars(i,n);
-}
-
 function setActive(a){
-  active=a;const cur=Math.max(a,0);
+  active=a;const b=a<0?0:blockOf[a];
   lis.forEach((li,i)=>{
-    li.style.setProperty("--d",Math.abs(i-cur));
-    li.classList.toggle("on",i===cur);li.classList.toggle("fut",i>cur);
-    if(i<cur)setChars(i,li.chars.length);else if(i>cur)setChars(i,0);else if(a<0)setChars(i,0);
+    li.style.setProperty("--d",Math.abs(blockOf[i]-b));
+    li.classList.toggle("lit",i<=a);li.classList.toggle("on",i===a);
   });
-  const el=lis[cur];
-  ul.style.transform=`translateY(${-(el.offsetTop+el.offsetHeight/2)}px)`;
+  center(b,a);
 }
 
 let off=0,lastTs=0;const LEAD=.1;                 // lyrics land 0.1 s early to offset display latency
@@ -314,9 +331,8 @@ function loop(ts){
   if(ts-lastTs<1000/24-2)return;                 // cinematic 24 fps cadence
   lastTs=ts;
   const now=player.currentTime,t=now+off+LEAD;let a=-1;
-  for(let i=0;i<lines.length;i++){if(t>=lines[i].start)a=i;else break}
+  for(let i=0;i<lines.length;i++){if(t>=VS[i])a=i;else break}
   if(a!==active)setActive(a);
-  if(a>=0)typeLine(a,t);
   if(!seeking)$("seek").value=player.duration?now/player.duration*1000:0;
   $("time").textContent=`${mmss(now)} / ${mmss(player.duration||0)}`;
   $("play").textContent=player.paused?"Play":"Pause";
@@ -330,8 +346,8 @@ $("play").onclick=()=>player.paused?player.play():player.pause();
 $("seek").oninput=e=>{seeking=true;player.currentTime=e.target.value/1000*player.duration};
 $("seek").onchange=()=>seeking=false;
 $("fs").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-$("again").onclick=()=>{cancelAnimationFrame(raf);player.pause();$("stage").hidden=true;$("intro").hidden=false;$("prog").style.display="none";msg("");fileIn.value="";curId=null;loadLib()};
-document.onkeydown=e=>{if(e.code==="Space"&&!$("stage").hidden&&e.target.tagName!=="INPUT"){e.preventDefault();$("play").click()}};
+$("back").onclick=()=>{cancelAnimationFrame(raf);player.pause();$("stage").hidden=true;$("back").hidden=true;$("intro").hidden=false;$("prog").style.display="none";msg("");fileIn.value="";curId=null;loadLib()};
+document.onkeydown=e=>{if(e.code==="Space"&&!$("stage").hidden&&e.target.tagName!=="INPUT"&&e.target.tagName!=="BUTTON"){e.preventDefault();$("play").click()}};
 $("dl").onclick=()=>{
   const st=s=>`[${String(Math.floor(s/60)).padStart(2,"0")}:${(s%60).toFixed(2).padStart(5,"0")}]`;
   const a=document.createElement("a");
@@ -343,24 +359,60 @@ $("dl").onclick=()=>{
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const screenEl=$("screen"),reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function setTheme(t){
-  document.documentElement.dataset.theme=t;store.set("ls-theme",t);
-  document.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
+const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const IC={
+  theme:svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'),
+  cam:svg('<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>'),
+  zoom:svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8.5 11h5M11 8.5v5"/>'),
+  back:svg('<path d="M15 5l-7 7 7 7"/>'),
+  cinematic:svg('<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>'),
+  dark:svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
+  void:svg('<circle cx="12" cy="12" r="8" fill="currentColor"/>'),
+  light:svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'),
+  left:svg('<path d="M4 6l16 3v6L4 18z"/>'),
+  front:svg('<rect x="5" y="6" width="14" height="12" rx="1"/>'),
+  right:svg('<path d="M20 6L4 9v6l16 3z"/>'),
+  angle:svg('<path d="M5 9l10-4 4 4-10 6z"/>')
+};
+$("bTheme").innerHTML=IC.theme;$("bCam").innerHTML=IC.cam;$("bZoom").innerHTML=IC.zoom;$("back").innerHTML=IC.back;
+
+const menus=[];
+function closeMenus(except){menus.forEach(([b,m])=>{if(m!==except){m.hidden=true;b.setAttribute("aria-expanded","false")}})}
+function wire(b,m){menus.push([b,m]);b.onclick=e=>{e.stopPropagation();const open=m.hidden;closeMenus();m.hidden=!open;b.setAttribute("aria-expanded",String(open))}}
+wire($("bTheme"),$("mTheme"));wire($("bCam"),$("mCam"));wire($("bZoom"),$("mZoom"));
+document.addEventListener("click",e=>{if(!e.target.closest(".dd"))closeMenus()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus()});
+function fillMenu(m,items,pick){
+  items.forEach(([k,label])=>{
+    const b=document.createElement("button");b.dataset.k=k;b.setAttribute("role","menuitemradio");
+    b.innerHTML=IC[k]+"<span></span>";b.lastChild.textContent=label;
+    b.onclick=()=>{pick(k);closeMenus();b.blur()};m.appendChild(b);
+  });
 }
-document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
+const mark=(m,k)=>m.querySelectorAll("button").forEach(b=>b.setAttribute("aria-checked",b.dataset.k===k));
 
 const CAMS={left:{n:"Left",y:16,x:28,z:-1.5},front:{n:"Front",y:0,x:30,z:0},
   right:{n:"Right",y:-16,x:28,z:1.5},angle:{n:"Angle",y:-10,x:40,z:-5}};
-const camOrder=Object.keys(CAMS);
-let cam=camOrder.includes(store.get("ls-cam"))?store.get("ls-cam"):"front";
+let cam=CAMS[store.get("ls-cam")]?store.get("ls-cam"):"front";
+let zoom=+store.get("ls-zoom")||100;
+fillMenu($("mTheme"),[["cinematic","Cinematic"],["dark","Dark"],["void","Very dark"],["light","Light"]],t=>setTheme(t));
+fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>setCam(m));
+
+function setTheme(t){document.documentElement.dataset.theme=t;store.set("ls-theme",t);mark($("mTheme"),t)}
 function applyCam(){
   const k=matchMedia("(max-width:700px)").matches?.6:1,c=CAMS[cam];
   screenEl.style.transform=`translate(-50%,-50%) rotateY(${c.y*k}deg) rotateX(${c.x*k}deg) rotateZ(${c.z*k}deg)`;
 }
-function setCam(m){cam=m;store.set("ls-cam",m);$("cam").textContent="Camera: "+CAMS[m].n;applyCam()}
-$("cam").onclick=()=>setCam(camOrder[(camOrder.indexOf(cam)+1)%camOrder.length]);
+function setCam(m){cam=m;store.set("ls-cam",m);mark($("mCam"),m);applyCam()}
+function setZoom(v){
+  zoom=Math.max(60,Math.min(180,Math.round(v/10)*10));store.set("ls-zoom",zoom);
+  document.documentElement.style.setProperty("--zoom",zoom/100);
+  $("zr").value=zoom;$("zv").textContent=zoom+"%";
+  if(active>-2)setActive(active);                 // re-centre after the text size changes
+}
+$("zr").oninput=e=>setZoom(+e.target.value);$("zOut").onclick=()=>setZoom(zoom-10);$("zIn").onclick=()=>setZoom(zoom+10);
 
-setTheme(store.get("ls-theme")||"cinematic");setCam(cam);
+setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setZoom(zoom);
 $("unlock").onclick=unlock;
 $("pw").onkeydown=e=>{if(e.key==="Enter")unlock()};
 boot();
