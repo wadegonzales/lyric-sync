@@ -410,6 +410,59 @@ dialog[open]::backdrop{animation:pop .2s steps(4)}
   .card .open{padding:10px}.card .acts{top:14px;right:14px}
   #up{padding:12px}#drop{padding:14px 12px}
 }
+/* ===== v10: floating pill player (transport · now playing · volume/queue) ===== */
+#np{display:none!important}
+#bar{left:0;right:0;margin:0 auto;bottom:18px;width:min(1000px,calc(100vw - 32px));padding:10px 26px;gap:18px;flex-wrap:nowrap;justify-content:space-between;
+  border:1px solid color-mix(in srgb,var(--text) 26%,transparent);border-radius:999px;background:color-mix(in srgb,var(--bg) 62%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 18px 50px #0008}
+#bar .ib{border:0;background:transparent;width:40px;height:40px;color:var(--text)}
+#bar .ib:hover,#bar .ib:focus-visible{color:var(--acc);background:color-mix(in srgb,var(--text) 8%,transparent)}
+#bar .ib svg{width:22px;height:22px}
+.tp,.rt{display:flex;align-items:center;gap:4px;flex:none}
+.rt{gap:2px}
+#bcard{position:relative;flex:1 1 auto;min-width:0;max-width:520px;display:flex;align-items:center;gap:10px;padding:7px 8px 11px 8px;border-radius:12px;background:color-mix(in srgb,var(--text) 8%,transparent)}
+#bcInfo{display:flex;align-items:center;gap:12px;flex:1;min-width:0;border:0;background:transparent;padding:0;text-align:left;cursor:default;color:var(--text)}
+#bcInfo.ed{cursor:pointer}
+.bcv{flex:none;width:38px;height:38px;border-radius:5px;overflow:hidden;display:block;background:var(--line)}
+.bcv .cv{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;font-size:16px;border-radius:0}
+.bcv .cv.ph{font-size:16px}
+#bcInfo .tt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+#bcT{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bcA{font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bcard #time{min-width:0;font-size:11px;white-space:nowrap}
+#bcard .dd .ib{width:34px;height:34px}
+#bcard #seek{position:absolute;left:10px;right:10px;bottom:2px;width:auto;height:10px;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+#seek::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(to right,var(--text) var(--p,0%),color-mix(in srgb,var(--text) 24%,transparent) var(--p,0%))}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-3.5px;border-radius:50%;background:var(--text);border:0;opacity:0;transition:opacity .15s}
+#seek:hover::-webkit-slider-thumb,#seek:focus-visible::-webkit-slider-thumb{opacity:1}
+#seek::-moz-range-track{height:3px;border-radius:3px;background:color-mix(in srgb,var(--text) 24%,transparent)}
+#seek::-moz-range-progress{height:3px;border-radius:3px;background:var(--text)}
+#seek::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:var(--text);opacity:0}
+#seek:hover::-moz-range-thumb{opacity:1}
+#vsl{width:76px;accent-color:var(--text)}
+.menu.up{top:auto;bottom:calc(100% + 12px);right:-6px;min-width:0;width:max-content;padding:10px;display:flex;flex-direction:column;gap:8px}
+.menu.up[hidden]{display:none}
+.mrow{display:flex;align-items:center;justify-content:center;gap:6px}
+#bar .menu .ib{border:1px solid var(--line);background:var(--panel);width:38px;height:38px}
+#bar .menu .ib.sm{width:32px;height:32px}
+#mMore #so{min-width:9ch;display:inline-block}
+#follow{bottom:106px}#toast{bottom:108px}#tap{bottom:118px}
+@media (max-width:700px){
+  #bar{flex-wrap:wrap;bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100vw - 20px);padding:8px 10px 10px;gap:6px 4px;border-radius:22px;justify-content:space-between}
+  #bcard{order:-1;flex:1 1 100%;max-width:none}
+  #bcard #time{display:none}
+  #bcard #seek{order:0;flex:none;margin:0}
+  #bar .ib{width:42px;height:42px}#bar .ib.sm{width:32px;height:32px}
+  .tp{flex:1;justify-content:flex-start}.rt{flex:none}
+  #vsl{display:none}
+  #so{display:inline-block}
+  #follow{bottom:176px}#toast{bottom:178px}#tap{bottom:190px}
+}
+@media (max-height:480px) and (orientation:landscape){
+  #bar{flex-wrap:nowrap;width:calc(100vw - 24px);padding:5px 14px;bottom:6px;border-radius:999px;gap:10px}
+  #bcard{order:0;flex:1 1 auto;padding:4px 6px 9px}.bcv{width:30px;height:30px}
+  #bar .ib{width:36px;height:36px}#follow{bottom:70px}#toast{bottom:70px}
+}
 </style>
 </head>
 <body>
@@ -513,16 +566,26 @@ dialog[open]::backdrop{animation:pop .2s steps(4)}
   <div id="persp"><div id="par"><div id="screen"><ul id="lines"></ul></div></div></div>
 </section>
 <div id="bar">
+  <div class="tp">
+    <button class="ib" id="prev" aria-label="Previous song" title="Previous (restart if past 3 s)"></button>
     <button class="ib" id="play" aria-label="Play or pause" title="Play / pause (Space)"></button>
-    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+    <button class="ib" id="next" aria-label="Next song" title="Next song"></button>
+  </div>
+  <div id="bcard">
+    <button id="bcInfo" type="button" aria-label="Edit song info"><span class="bcv" id="bcCv"></span><span class="tt"><b id="bcT"></b><span id="bcA"></span></span></button>
     <span id="time">0:00 / 0:00</span>
+    <div class="dd"><button class="ib" id="bMore" aria-label="More" title="More: sync, edit, lyric card, download" aria-haspopup="true" aria-expanded="false"></button>
+      <div class="menu up" id="mMore" hidden>
+        <div class="mrow"><button class="ib sm" id="sm" title="Lyrics later" aria-label="Lyrics later">−</button><span id="so">sync +0.0s</span><button class="ib sm" id="sp" title="Lyrics earlier" aria-label="Lyrics earlier">+</button></div>
+        <div class="mrow"><button class="ib priv" id="bEdit" aria-label="Edit lyrics" title="Edit lyrics (E)" aria-pressed="false"></button><button class="ib priv" id="bTap" aria-label="Tap to sync" title="Tap to sync the timing" hidden></button><button class="ib" id="bCard" aria-label="Save a lyric card" title="Save a lyric card (image)"></button><button class="ib" id="dl" aria-label="Download .lrc" title="Download .lrc"></button></div>
+      </div></div>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+  </div>
+  <div class="rt">
+    <button class="ib" id="bQueue" aria-label="All songs" title="All songs"></button>
     <button class="ib" id="vol" aria-label="Mute" title="Mute (M)"></button><input id="vsl" type="range" min="0" max="100" value="100" aria-label="Volume">
-    <button class="ib sm" id="sm" title="Lyrics later" aria-label="Lyrics later">−</button><span id="so">sync +0.0s</span><button class="ib sm" id="sp" title="Lyrics earlier" aria-label="Lyrics earlier">+</button>
-    <button class="ib priv" id="bEdit" aria-label="Edit lyrics" title="Edit lyrics (E)" aria-pressed="false"></button>
-    <button class="ib priv" id="bTap" aria-label="Tap to sync" title="Tap to sync the timing" hidden></button>
-    <button class="ib" id="bCard" aria-label="Save a lyric card" title="Save a lyric card (image)"></button>
-    <button class="ib" id="dl" aria-label="Download .lrc" title="Download .lrc"></button>
     <button class="ib" id="fs" aria-label="Fullscreen" title="Fullscreen (F)"></button>
+  </div>
 </div>
 <button id="tap" hidden>TAP</button>
 
@@ -576,10 +639,13 @@ const IC={
   home:svg('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),
   search:svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>'),
   upload:svg('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'),
+  prev:svg('<path d="M6 5v14"/><path d="M19 5L9 12l10 7z" fill="currentColor"/>'),
+  next:svg('<path d="M18 5v14"/><path d="M5 5l10 7-10 7z" fill="currentColor"/>'),
+  more:svg('<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>'),
   vis:svg('<path d="M5 20v-7M9 20V6M13 20V10M17 20V4M21 20v-9"/>')
 };
 [["bTheme","theme"],["bCam","cam"],["bStyle","style"],["bZoom","zoom"],["back","back"],["follow","follow"],["bEdit","edit"],["bTap","tap"],
- ["bCard","card"],["dl","download"],["fs","expand"],["exp","download"],["allX","close"],["infoX","close"],["allIc","list"],["bVis","vis"]].forEach(([id,k])=>$(id).innerHTML=IC[k]);
+ ["bCard","card"],["dl","download"],["fs","expand"],["exp","download"],["allX","close"],["infoX","close"],["allIc","list"],["bVis","vis"],["prev","prev"],["next","next"],["bMore","more"],["bQueue","list"]].forEach(([id,k])=>$(id).innerHTML=IC[k]);
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
 
 /* ---------- password + friendly errors ---------- */
@@ -907,8 +973,19 @@ $("vsl").oninput=e=>setVol(e.target.value/100);$("vol").onclick=toggleMute;
 function showNp(){
   const t=curSong.title||"",a=curSong.artist||"";
   $("npT").textContent=t;$("npA").textContent=a;$("npA").hidden=!a;$("np").hidden=!t;$("np").classList.toggle("ed",!DEMO&&!!curId);
+  $("bcCv").replaceChildren(coverEl(curSong));$("bcT").textContent=t;$("bcA").textContent=a;$("bcA").hidden=!a;$("bcInfo").classList.toggle("ed",!DEMO&&!!curId);
 }
 $("np").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
+$("bcInfo").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
+function playPrev(){
+  const i=queue.findIndex(x=>x.id===curId);
+  if(player.currentTime>3||i<1)player.currentTime=0;else openFromLib(queue[i-1],queue);
+}
+function playNextBtn(){
+  const i=queue.findIndex(x=>x.id===curId);
+  if(i>=0&&queue[i+1])openFromLib(queue[i+1],queue);else toast("That's the last song.",2500);
+}
+$("prev").onclick=playPrev;$("next").onclick=playNextBtn;$("bQueue").onclick=()=>$("allBtn").click();
 function makePlayer(url,id,cross){
   const a=new Audio();
   if(cross)a.crossOrigin="anonymous";                // lets the browser read the sound for the spectrum
@@ -1278,7 +1355,7 @@ function loop(ts){
   for(let i=0;i<lines.length;i++){if(t>=VS[i])a=i;else break}
   if(a!==active)setActive(a);
   if(a>=0)drive(a,t);
-  if(!seeking)$("seek").value=player.duration?now/player.duration*1000:0;
+  if(!seeking){const sv=player.duration?now/player.duration*1000:0;$("seek").value=sv;$("seek").style.setProperty("--p",sv/10+"%")}
   $("time").textContent=`${mmss(now)} / ${mmss(player.duration||0)}`;
   const ic=player.paused?"play":"pause";if(ic!==playIco){playIco=ic;$("play").innerHTML=IC[ic]}
   if(curId&&Math.abs(now-lastPos)>=5){store.set("ls-pos-"+curId,Math.floor(now));lastPos=now}
@@ -1290,7 +1367,7 @@ $("sm").onclick=()=>setOff(off-.1);$("sp").onclick=()=>setOff(off+.1);
 
 /* ---------- controls ---------- */
 $("play").onclick=()=>player.paused?player.play():player.pause();
-$("seek").oninput=e=>{seeking=true;player.currentTime=e.target.value/1000*player.duration};
+$("seek").oninput=e=>{seeking=true;player.currentTime=e.target.value/1000*player.duration;$("seek").style.setProperty("--p",e.target.value/10+"%")};
 $("seek").onchange=()=>seeking=false;
 const toggleFs=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $("fs").onclick=toggleFs;
@@ -1365,7 +1442,7 @@ document.addEventListener("keydown",e=>{
 /* ---------- dropdowns, theme, camera, style, zoom ---------- */
 function closeMenus(except){menus.forEach(([b,m])=>{if(m!==except){m.hidden=true;b.setAttribute("aria-expanded","false")}})}
 function wire(b,m){menus.push([b,m]);b.onclick=e=>{e.stopPropagation();const open=m.hidden;closeMenus();m.hidden=!open;b.setAttribute("aria-expanded",String(open))}}
-wire($("bTheme"),$("mTheme"));wire($("bCam"),$("mCam"));wire($("bStyle"),$("mStyle"));wire($("bZoom"),$("mZoom"));
+wire($("bTheme"),$("mTheme"));wire($("bCam"),$("mCam"));wire($("bStyle"),$("mStyle"));wire($("bZoom"),$("mZoom"));wire($("bMore"),$("mMore"));
 document.addEventListener("click",e=>{if(!e.target.closest(".dd"))closeMenus()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus()});
 function fillMenu(m,items,pick){
