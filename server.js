@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 const app = express();
 const openai = new OpenAI(); // reads OPENAI_API_KEY
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "4mb" }));
 
 // --- Protection: file size + type, and a per-IP rate limit ---------------
 const MAX_MB = 25;
@@ -42,7 +42,7 @@ function rateLimit(req, res, next) {
   next();
 }
 
-// Everything under /api (and /audio) needs your ACCESS_KEY, so the site is private to you
+// Everything under /api (and private /audio) needs your ACCESS_KEY. Only /api/demo, /healthz and the page itself are open.
 const KEY = process.env.ACCESS_KEY || "";
 const fails = new Map();
 function auth(req, res, next) {
@@ -80,29 +80,39 @@ function keyInfo() {                                  // describes the key witho
   }
   return info;
 }
+
+const listRow = (r) => ({ id: r.id, title: r.title, artist: r.artist || "", cover: r.cover || "", demo: !!r.demo,
+                          source: r.source || "", lines: r.line_count ?? (r.lines ? r.lines.length : 0), created: r.created });
 let store;
 
 if (useSb) {
-  const sb = createClient(SB_URL, SB_KEY,
-    { auth: { persistSession: false } });
+  const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
   const bucket = sb.storage.from("songs");
-  const withUrl = async (s) => {                       // private bucket: hand out a signed link that expires in 6 hours
+  const withUrl = async (s) => {                      // private bucket: hand out a signed link that expires in 6 hours
     if (!s) return s;
     const { data, error } = await bucket.createSignedUrl(s.id + s.ext, 6 * 3600);
     if (error) throw error;
     return { ...s, audio: data.signedUrl };
   };
   const ok = ({ error }) => { if (error) throw error; };
+  const COLS = "id,title,artist,cover,demo,source,line_count,created";
   store = {
-    async list() {
-      const { data, error } = await sb.from("songs").select("id,title,line_count,created").order("created", { ascending: false });
+    async list(demoOnly) {
+      let q = sb.from("songs").select(COLS).order("created", { ascending: false });
+      if (demoOnly) q = q.eq("demo", true);
+      const { data, error } = await q;
       if (error) throw error;
-      return data.map((r) => ({ id: r.id, title: r.title, lines: r.line_count, created: r.created }));
+      return data.map(listRow);
     },
     async get(id) {
       const { data, error } = await sb.from("songs").select("*").eq("id", id).maybeSingle();
       if (error) throw error;
       return withUrl(data);
+    },
+    async all() {
+      const { data, error } = await sb.from("songs").select("*").order("created", { ascending: false });
+      if (error) throw error;
+      return data;
     },
     async count() {
       const { count, error } = await sb.from("songs").select("id", { count: "exact", head: true });
@@ -113,37 +123,44 @@ if (useSb) {
       ok(await bucket.upload(song.id + song.ext, fs.readFileSync(tmp), { contentType: MIME[song.ext], upsert: true }));
       ok(await sb.from("songs").upsert({ ...song, line_count: song.lines.length }));
     },
+    async patch(id, obj) {
+      const row = { ...obj };
+      if (row.lines) row.line_count = row.lines.length;
+      ok(await sb.from("songs").update(row).eq("id", id));
+    },
+    async remove(s) { await bucket.remove([s.id + s.ext]); await sb.from("songs").delete().eq("id", s.id); },
     async probe() {                                   // used by /api/storage-check
       const n = "_check.mp3";
       ok(await bucket.upload(n, Buffer.from("ok"), { contentType: "audio/mpeg", upsert: true }));
       await bucket.remove([n]);
+      ok(await sb.from("songs").select("artist,cover,source,demo").limit(1));   // fails if the new columns are missing
     },
-    async update(id, lines) { ok(await sb.from("songs").update({ lines, line_count: lines.length }).eq("id", id)); },
-    async remove(s) { await bucket.remove([s.id + s.ext]); await sb.from("songs").delete().eq("id", s.id); },
   };
 } else {
   const LIB = path.join(process.cwd(), "library");
   fs.mkdirSync(LIB, { recursive: true });
   const jsonPath = (id) => path.join(LIB, id + ".json");
   const read = (id) => { try { return JSON.parse(fs.readFileSync(jsonPath(id), "utf8")); } catch { return null; } };
+  const readAll = () => fs.readdirSync(LIB).filter((f) => f.endsWith(".json")).map((f) => read(f.slice(0, -5))).filter(Boolean);
   store = {
-    async list() {
-      return fs.readdirSync(LIB).filter((f) => f.endsWith(".json")).map((f) => read(f.slice(0, -5))).filter(Boolean)
-        .map((s) => ({ id: s.id, title: s.title, lines: s.lines.length, created: s.created }))
-        .sort((a, b) => b.created - a.created);
+    async list(demoOnly) {
+      return readAll().filter((s) => !demoOnly || s.demo).map(listRow).sort((a, b) => b.created - a.created);
     },
     async get(id) { const s = read(id); return s && { ...s, audio: "/audio/" + id }; },
-    async count() { return fs.readdirSync(LIB).filter((f) => f.endsWith(".json")).length; },
+    async all() { return readAll(); },
+    async count() { return readAll().length; },
     async put(song, tmp) {
       fs.copyFileSync(tmp, path.join(LIB, song.id + song.ext));
       fs.writeFileSync(jsonPath(song.id), JSON.stringify(song));
     },
-    async update(id, lines) { const s = read(id); s.lines = lines; fs.writeFileSync(jsonPath(id), JSON.stringify(s)); },
+    async patch(id, obj) { const s = read(id); fs.writeFileSync(jsonPath(id), JSON.stringify({ ...s, ...obj })); },
     async remove(s) { fs.rmSync(path.join(LIB, s.id + s.ext), { force: true }); fs.rmSync(jsonPath(s.id), { force: true }); },
   };
-  app.get("/audio/:id", auth, validId, (req, res) => {          // local mode only: stream with seeking
-    const s = read(req.params.id);
-    s ? res.sendFile(path.join(LIB, s.id + s.ext)) : res.status(404).end();
+  app.get("/audio/:id", validId, async (req, res) => {          // local mode only: stream with seeking
+    const s = await store.get(req.params.id);
+    if (!s) return res.status(404).end();
+    const send = () => res.sendFile(path.join(LIB, s.id + s.ext));
+    s.demo ? send() : auth(req, res, send);
   });
 }
 
@@ -158,8 +175,50 @@ function validId(req, res, next) {
 const wrap = (fn) => (req, res, next) =>
   fn(req, res, next).catch((err) => { console.error(err); res.status(500).json({ error: err.message || "Server error." }); });
 
+// --- Synced lyrics from LRCLIB (free), used before spending any OpenAI credit
+export function parseLrc(txt, total) {
+  const ents = [];
+  for (const raw of String(txt).split(/\r?\n/)) {
+    const stamps = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    if (!stamps.length) continue;
+    const text = raw.replace(/\[[^\]]*\]/g, "").trim();
+    for (const m of stamps) ents.push({ t: +m[1] * 60 + +m[2], text });
+  }
+  ents.sort((a, b) => a.t - b.t);
+  const lines = [];
+  ents.forEach((e, i) => {
+    if (!e.text) return;                               // empty stamps mark where the singing stops
+    const nx = ents[i + 1], guess = e.t + e.text.length * 0.085 + 0.8;
+    const end = Math.min(nx ? nx.t : total || guess, guess);
+    lines.push({ start: e.t, end: Math.max(end, e.t + 0.5), text: e.text });
+  });
+  return lines.length ? lines : null;
+}
+async function lrclib(artist, title, duration) {
+  if (!title) return null;
+  const q = new URLSearchParams({ track_name: title });
+  if (artist) q.set("artist_name", artist);
+  const r = await fetch("https://lrclib.net/api/search?" + q, {
+    headers: { "User-Agent": "LyricSync/1.0 (https://github.com/wadegonzales/lyric-sync)" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) return null;
+  const hit = (await r.json()).find((x) => x.syncedLyrics && (!duration || Math.abs((x.duration || 0) - duration) <= 3));
+  return hit ? parseLrc(hit.syncedLyrics, hit.duration) : null;
+}
+
+// --- Open routes (no password): health ping, the demo page and demo songs
+app.get("/healthz", (req, res) => res.type("text").send("ok"));
+app.get("/demo", (req, res) => res.sendFile(path.join(process.cwd(), "public", "index.html")));
+app.get("/api/demo", wrap(async (req, res) => res.json(await store.list(true))));
+app.get("/api/demo/:id", validId, wrap(async (req, res) => {
+  const s = await store.get(req.params.id);
+  s && s.demo ? res.json(s) : res.status(404).json({ error: "Not found." });
+}));
+
 app.use(express.static("public"));
 
+// --- Everything below needs your password
 app.use("/api", auth);
 app.get("/api/ping", (req, res) => res.json({ ok: true }));
 // Open  https://your-site/api/storage-check?k=YOUR_PASSWORD  to test Supabase without spending any API credit
@@ -170,7 +229,12 @@ app.get("/api/storage-check", wrap(async (req, res) => {
   try { await store.probe(); out.bucket = "ok"; } catch (e) { out.bucket = e.message || String(e); }
   res.json(out);
 }));
+
 app.get("/api/library", wrap(async (req, res) => res.json(await store.list())));
+app.get("/api/export", wrap(async (req, res) => {      // lyrics backup (not the audio files)
+  res.setHeader("Content-Disposition", 'attachment; filename="lyric-sync-backup.json"');
+  res.json(await store.all());
+}));
 
 app.get("/api/library/:id", validId, wrap(async (req, res) => {
   const s = await store.get(req.params.id);
@@ -178,12 +242,16 @@ app.get("/api/library/:id", validId, wrap(async (req, res) => {
 }));
 
 app.put("/api/library/:id", validId, wrap(async (req, res) => {
-  if (!(await store.get(req.params.id)) || !Array.isArray(req.body.lines))
-    return res.status(400).json({ error: "Bad request." });
-  await store.update(req.params.id, req.body.lines.map((l) => ({
+  if (!(await store.get(req.params.id))) return res.status(404).json({ error: "Not found." });
+  const b = req.body || {}, patch = {};
+  if (Array.isArray(b.lines)) patch.lines = b.lines.map((l) => ({
     start: +l.start, end: +l.end, text: String(l.text),
     ...(Array.isArray(l.words) ? { words: l.words } : {}),
-  })));
+  }));
+  if (typeof b.title === "string" && b.title.trim()) patch.title = b.title.trim().slice(0, 200);
+  if (typeof b.demo === "boolean") patch.demo = b.demo;
+  if (!Object.keys(patch).length) return res.status(400).json({ error: "Nothing to update." });
+  await store.patch(req.params.id, patch);
   res.json({ ok: true });
 }));
 
@@ -193,50 +261,59 @@ app.delete("/api/library/:id", validId, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// --- Transcribe (skips OpenAI entirely if this exact file is already saved)
+// --- Transcribe: library first, then LRCLIB, then Whisper (skips every paid step if already saved)
 app.post("/api/transcribe", rateLimit, upload.single("audio"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No audio file uploaded." });
-  const tmp = req.file.path;
+  const tmp = req.file.path, b = req.body || {};
   try {
-    const id = await hashFile(tmp);
+    const id = ID_RE.test(b.origHash || "") ? b.origHash : await hashFile(tmp);
     const cached = await store.get(id);
     if (cached) return res.json({ ...cached, saved: true, cached: true });
 
-    const file = await toFile(fs.createReadStream(tmp), req.file.originalname);
-    const result = await openai.audio.transcriptions.create({
-      file,
-      model: "whisper-1",
-      response_format: "verbose_json",
-      timestamp_granularities: ["segment", "word"],
-      // language: "en",
-    });
-
-    const words = result.words || [];
-    let wi = 0;
-    const lines = result.segments.map((s) => {
-      const ws = [];
-      while (wi < words.length && words[wi].start < s.end - 0.001) {
-        ws.push({ w: words[wi].word.trim(), s: words[wi].start, e: words[wi].end });
-        wi++;
-      }
-      return { start: s.start, end: s.end, text: s.text.trim(), words: ws };
-    });
-
     const e = path.extname(req.file.originalname).toLowerCase();
-    const song = {
-      id, lines, language: result.language, created: Date.now(),
-      title: path.parse(req.file.originalname).name,
-      ext: ALLOWED_EXT.includes(e) ? e : ".mp3",
-    };
+    const title = String(b.title || path.parse(req.file.originalname).name).trim().slice(0, 200);
+    const artist = String(b.artist || "").trim().slice(0, 200);
+    let lines = null, source = "", language = "";
+
+    if (b.lookup === "1") {
+      try { lines = await lrclib(artist, title, +b.duration || 0); if (lines) source = "lrclib"; }
+      catch (err) { console.error("LRCLIB lookup failed:", err.message); }
+    }
+    if (!lines) {
+      const file = await toFile(fs.createReadStream(tmp), req.file.originalname);
+      const result = await openai.audio.transcriptions.create({
+        file,
+        model: "whisper-1",
+        response_format: "verbose_json",
+        timestamp_granularities: ["segment", "word"],
+        ...(b.language ? { language: String(b.language).slice(0, 5) } : {}),
+        ...(artist || title ? { prompt: [artist, title].filter(Boolean).join(" - ") } : {}),
+      });
+      const words = result.words || [];
+      let wi = 0;
+      lines = result.segments.map((s) => {
+        const ws = [];
+        while (wi < words.length && words[wi].start < s.end - 0.001) {
+          ws.push({ w: words[wi].word.trim(), s: words[wi].start, e: words[wi].end });
+          wi++;
+        }
+        return { start: s.start, end: s.end, text: s.text.trim(), words: ws };
+      });
+      source = "whisper"; language = result.language;
+    }
+
+    const cover = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.cover || "") && b.cover.length < 60000 ? b.cover : "";
+    const song = { id, lines, language, created: Date.now(), title, artist, cover, source, demo: false,
+                   ext: ALLOWED_EXT.includes(e) ? e : ".mp3" };
     let saved = false, saveError;
-    if (req.body.save === "1") {
+    if (b.save === "1") {
       try {
         if ((await store.count()) >= MAX_SONGS) throw new Error(`Library is full (${MAX_SONGS} songs).`);
         await store.put(song, tmp);
         saved = true;
-      } catch (e) {                                   // never throw away lyrics you already paid for
-        console.error("Save failed:", e);
-        saveError = e.message || String(e);
+      } catch (err) {                                 // never throw away lyrics you already paid for
+        console.error("Save failed:", err);
+        saveError = err.message || String(err);
       }
     }
     res.json({ ...song, saved, saveError });
