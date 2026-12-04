@@ -82,7 +82,7 @@ function keyInfo() {                                  // describes the key witho
 }
 
 const listRow = (r) => ({ id: r.id, title: r.title, artist: r.artist || "", cover: r.cover || "", demo: !!r.demo,
-                          source: r.source || "", lines: r.line_count ?? (r.lines ? r.lines.length : 0), created: r.created });
+                          source: r.source || "", yt: r.yt || "", lines: r.line_count ?? (r.lines ? r.lines.length : 0), created: r.created });
 let store;
 
 if (useSb) {
@@ -90,17 +90,19 @@ if (useSb) {
   const bucket = sb.storage.from("songs");
   const withUrl = async (s) => {                      // private bucket: hand out a signed link that expires in 6 hours
     if (!s) return s;
+    if (s.yt) return { ...s, audio: "" };             // YouTube songs have no audio file
     const { data, error } = await bucket.createSignedUrl(s.id + s.ext, 6 * 3600);
     if (error) throw error;
     return { ...s, audio: data.signedUrl };
   };
   const ok = ({ error }) => { if (error) throw error; };
-  const COLS = "id,title,artist,cover,demo,source,line_count,created";
+  const COLS = "id,title,artist,cover,demo,source,yt,line_count,created";
   const BASE = "id,title,line_count,created";                  // columns every version of the table has
-  const EXTRA = ["artist", "cover", "source", "demo"];         // added later by supabase-setup.sql
+  const EXTRA = ["artist", "cover", "source", "demo", "yt"];         // added later by supabase-setup.sql
   const missingCol = (e) => !!e && (e.code === "42703" || e.code === "PGRST204" || /does not exist|schema cache/i.test(e.message || ""));
   const stripExtra = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !EXTRA.includes(k)));
   const write = async (fn, row) => {                           // if the new columns are missing, save without them
+    store.legacy = false;
     let r = await fn(row);
     if (missingCol(r.error)) {
       const slim = stripExtra(row);
@@ -143,12 +145,17 @@ if (useSb) {
       ok(await bucket.upload(song.id + song.ext, fs.readFileSync(tmp), { contentType: MIME[song.ext], upsert: true }));
       await write((r) => sb.from("songs").upsert(r), { ...song, line_count: song.lines.length });
     },
+    async putMeta(song) {                             // YouTube songs: lyrics only, no audio file
+      const { error } = await sb.from("songs").select("yt").limit(1);
+      if (error) throw new Error("Run the updated supabase-setup.sql in Supabase first. It adds the YouTube column.");
+      await write((r) => sb.from("songs").upsert(r), { ...song, line_count: song.lines.length });
+    },
     async patch(id, obj) {
       const row = { ...obj };
       if (row.lines) row.line_count = row.lines.length;
       await write((r) => sb.from("songs").update(r).eq("id", id), row);
     },
-    async remove(s) { await bucket.remove([s.id + s.ext]); await sb.from("songs").delete().eq("id", s.id); },
+    async remove(s) { if (!s.yt) await bucket.remove([s.id + s.ext]); await sb.from("songs").delete().eq("id", s.id); },
     async probe() {                                   // used by /api/storage-check
       const n = "_check.mp3";
       ok(await bucket.upload(n, Buffer.from("ok"), { contentType: "audio/mpeg", upsert: true }));
@@ -169,13 +176,14 @@ if (useSb) {
     async list(demoOnly) {
       return readAll().filter((s) => !demoOnly || s.demo).map(listRow).sort((a, b) => b.created - a.created);
     },
-    async get(id) { const s = read(id); return s && { ...s, audio: "/audio/" + id }; },
+    async get(id) { const s = read(id); return s && { ...s, audio: s.yt ? "" : "/audio/" + id }; },
     async all() { return readAll(); },
     async count() { return readAll().length; },
     async put(song, tmp) {
       fs.copyFileSync(tmp, path.join(LIB, song.id + song.ext));
       fs.writeFileSync(jsonPath(song.id), JSON.stringify(song));
     },
+    async putMeta(song) { fs.writeFileSync(jsonPath(song.id), JSON.stringify(song)); },
     async patch(id, obj) { const s = read(id); fs.writeFileSync(jsonPath(id), JSON.stringify({ ...s, ...obj })); },
     async remove(s) { fs.rmSync(path.join(LIB, s.id + s.ext), { force: true }); fs.rmSync(jsonPath(s.id), { force: true }); },
   };
@@ -222,7 +230,7 @@ async function lrclib(artist, title, duration) {
   const q = new URLSearchParams({ track_name: title });
   if (artist) q.set("artist_name", artist);
   const r = await fetch("https://lrclib.net/api/search?" + q, {
-    headers: { "User-Agent": "LyricSync/1.0 (https://github.com/wadegonzales/lyric-sync)" },
+    headers: { "User-Agent": "Lyricode/1.0 (https://github.com/wadegonzales/lyric-sync)" },
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) return null;
@@ -263,7 +271,7 @@ app.get("/api/library", wrap(async (req, res) => {
   res.json(list);
 }));
 app.get("/api/export", wrap(async (req, res) => {      // lyrics backup (not the audio files)
-  res.setHeader("Content-Disposition", 'attachment; filename="lyric-sync-backup.json"');
+  res.setHeader("Content-Disposition", 'attachment; filename="lyricode-backup.json"');
   res.json(await store.all());
 }));
 
@@ -280,16 +288,88 @@ app.put("/api/library/:id", validId, wrap(async (req, res) => {
     ...(Array.isArray(l.words) ? { words: l.words } : {}),
   }));
   if (typeof b.title === "string" && b.title.trim()) patch.title = b.title.trim().slice(0, 200);
+  if (typeof b.artist === "string") patch.artist = b.artist.trim().slice(0, 200);
   if (typeof b.demo === "boolean") patch.demo = b.demo;
   if (!Object.keys(patch).length) return res.status(400).json({ error: "Nothing to update." });
   await store.patch(req.params.id, patch);
-  res.json({ ok: true });
+  res.json({ ok: true, partial: !!store.legacy && ("artist" in patch || "demo" in patch) });   // partial = the new columns are missing
 }));
 
 app.delete("/api/library/:id", validId, wrap(async (req, res) => {
   const s = await store.get(req.params.id);
   if (s) await store.remove(s);
   res.json({ ok: true });
+}));
+
+
+// --- YouTube links: lyrics from LRCLIB (or pasted by you), played with the official embedded player
+const YT_ID = /^[\w-]{11}$/;
+function ytId(u) {
+  try {
+    const x = new URL(String(u).trim().startsWith("http") ? String(u).trim() : "https://" + String(u).trim());
+    const h = x.hostname.replace(/^(www|m|music)\./, "");
+    let id = "";
+    if (h === "youtu.be") id = x.pathname.slice(1).split("/")[0];
+    else if (h === "youtube.com" || h === "youtube-nocookie.com")
+      id = x.searchParams.get("v") || (x.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/) || [])[1] || "";
+    return YT_ID.test(id) ? id : "";
+  } catch { return ""; }
+}
+function cleanYt(raw, author) {
+  const t = String(raw).replace(/\s*[\(\[【][^\)\]】]*(official|lyrics?|audio|video|mv|m\/v|hd|hq|4k|visuali[sz]er|remaster(ed)?|live)[^\)\]】]*[\)\]】]/gi, "")
+    .replace(/\s*\|.*$/, "").replace(/\s{2,}/g, " ").trim();
+  const m = t.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  const by = String(author || "").replace(/\s*(-\s*Topic|VEVO|Official)$/i, "").trim();
+  return m ? { artist: m[1].trim(), title: m[2].trim() } : { artist: by, title: t };
+}
+async function lrclibAny(artist, title) {
+  const base = (p) => fetch("https://lrclib.net/api/search?" + new URLSearchParams(p), {
+    headers: { "User-Agent": "Lyricode/1.0 (https://github.com/wadegonzales/lyric-sync)" }, signal: AbortSignal.timeout(8000) })
+    .then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const bare = title.replace(/\s*[\(\[]?\s*(ft\.?|feat\.?|featuring)\s[^\)\]]*[\)\]]?/i, "").trim();
+  const tries = [{ track_name: title, ...(artist ? { artist_name: artist } : {}) }, { q: `${artist} ${bare}`.trim() }, { track_name: bare }];
+  for (const p of tries) {
+    const hit = (await base(p)).find((x) => x.syncedLyrics);
+    if (hit) { const l = parseLrc(hit.syncedLyrics, hit.duration); if (l) return l; }
+  }
+  return null;
+}
+app.post("/api/youtube", rateLimit, wrap(async (req, res) => {
+  const b = req.body || {}, vid = ytId(b.url);
+  if (!vid) return res.status(400).json({ error: "That does not look like a YouTube link." });
+  const id = crypto.createHash("sha256").update("yt:" + vid).digest("hex").slice(0, 16);
+  const cached = await store.get(id);
+  if (cached) return res.json({ ...cached, saved: true, cached: true });
+
+  let info;
+  try {
+    const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + vid), { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return res.status(400).json({ error: "YouTube would not share that video (it may be private, removed or age-restricted)." });
+    info = await r.json();
+  } catch { return res.status(502).json({ error: "Could not reach YouTube just now. Try again." }); }
+  const g = cleanYt(info.title || "", info.author_name || "");
+  const artist = String(b.artist || g.artist).trim().slice(0, 200), title = String(b.title || g.title).trim().slice(0, 200) || "YouTube video";
+
+  let lines = null, source = "";
+  if (Array.isArray(b.lines)) {                                 // lyrics you pasted yourself
+    lines = b.lines.slice(0, 400).map((l) => ({ start: +l.start || 0, end: +l.end || 0, text: String(l.text || "").trim().slice(0, 300) })).filter((l) => l.text);
+    if (!lines.length) return res.status(400).json({ error: "No lyrics to save." });
+    source = "manual";
+  } else {
+    try { lines = await lrclibAny(artist, title); if (lines) source = "lrclib"; } catch (err) { console.error("LRCLIB lookup failed:", err.message); }
+  }
+  const cover = `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`;
+  if (!lines) return res.json({ needsLyrics: true, yt: vid, title, artist, cover });
+
+  const song = { id, lines, language: "", created: Date.now(), title, artist, cover, source, demo: false, ext: "", yt: vid };
+  let saved = false, saveError;
+  if (b.save !== "0") {
+    try {
+      if ((await store.count()) >= MAX_SONGS) throw new Error(`Library is full (${MAX_SONGS} songs).`);
+      await store.putMeta(song); saved = true;
+    } catch (err) { console.error("Save failed:", err); saveError = err.message || String(err); }
+  }
+  res.json({ ...song, audio: "", saved, saveError });
 }));
 
 // --- Transcribe: library first, then LRCLIB, then Whisper (skips every paid step if already saved)
@@ -363,5 +443,5 @@ app.use((err, req, res, next) => {
 
 if (useSb) console.log("Supabase key check:", JSON.stringify(keyInfo()));
 app.listen(process.env.PORT || 3000, () =>
-  console.log(`Lyric Sync running on http://localhost:${process.env.PORT || 3000} (library: ${useSb ? "Supabase" : "local disk"})`)
+  console.log(`Lyricode running on http://localhost:${process.env.PORT || 3000} (library: ${useSb ? "Supabase" : "local disk"})`)
 );
