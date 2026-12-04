@@ -96,11 +96,31 @@ if (useSb) {
   };
   const ok = ({ error }) => { if (error) throw error; };
   const COLS = "id,title,artist,cover,demo,source,line_count,created";
+  const BASE = "id,title,line_count,created";                  // columns every version of the table has
+  const EXTRA = ["artist", "cover", "source", "demo"];         // added later by supabase-setup.sql
+  const missingCol = (e) => !!e && (e.code === "42703" || e.code === "PGRST204" || /does not exist|schema cache/i.test(e.message || ""));
+  const stripExtra = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !EXTRA.includes(k)));
+  const write = async (fn, row) => {                           // if the new columns are missing, save without them
+    let r = await fn(row);
+    if (missingCol(r.error)) {
+      const slim = stripExtra(row);
+      if (!Object.keys(slim).length) throw new Error("Run the updated supabase-setup.sql in Supabase first. It adds the columns this needs.");
+      store.legacy = true;
+      r = await fn(slim);
+    }
+    ok(r);
+  };
   store = {
+    legacy: false,
     async list(demoOnly) {
       let q = sb.from("songs").select(COLS).order("created", { ascending: false });
       if (demoOnly) q = q.eq("demo", true);
-      const { data, error } = await q;
+      let { data, error } = await q;
+      if (missingCol(error)) {                                 // old table: still show every song
+        store.legacy = true;
+        if (demoOnly) return [];
+        ({ data, error } = await sb.from("songs").select(BASE).order("created", { ascending: false }));
+      } else if (!error) store.legacy = false;
       if (error) throw error;
       return data.map(listRow);
     },
@@ -121,19 +141,22 @@ if (useSb) {
     },
     async put(song, tmp) {
       ok(await bucket.upload(song.id + song.ext, fs.readFileSync(tmp), { contentType: MIME[song.ext], upsert: true }));
-      ok(await sb.from("songs").upsert({ ...song, line_count: song.lines.length }));
+      await write((r) => sb.from("songs").upsert(r), { ...song, line_count: song.lines.length });
     },
     async patch(id, obj) {
       const row = { ...obj };
       if (row.lines) row.line_count = row.lines.length;
-      ok(await sb.from("songs").update(row).eq("id", id));
+      await write((r) => sb.from("songs").update(r).eq("id", id), row);
     },
     async remove(s) { await bucket.remove([s.id + s.ext]); await sb.from("songs").delete().eq("id", s.id); },
     async probe() {                                   // used by /api/storage-check
       const n = "_check.mp3";
       ok(await bucket.upload(n, Buffer.from("ok"), { contentType: "audio/mpeg", upsert: true }));
       await bucket.remove([n]);
-      ok(await sb.from("songs").select("artist,cover,source,demo").limit(1));   // fails if the new columns are missing
+    },
+    async columnsOk() {                               // used by /api/storage-check
+      const { error } = await sb.from("songs").select(EXTRA.join(",")).limit(1);
+      return error ? (error.message || String(error)) : "ok";
     },
   };
 } else {
@@ -227,10 +250,18 @@ app.get("/api/storage-check", wrap(async (req, res) => {
   const out = { mode: "Supabase", key: keyInfo() };
   try { await store.count(); out.table = "ok"; } catch (e) { out.table = e.message || String(e); }
   try { await store.probe(); out.bucket = "ok"; } catch (e) { out.bucket = e.message || String(e); }
+  try {
+    out.columns = await store.columnsOk();
+    if (out.columns !== "ok") out.fix = "Run the updated supabase-setup.sql in the Supabase SQL Editor. Your songs are not lost.";
+  } catch (e) { out.columns = e.message || String(e); }
   res.json(out);
 }));
 
-app.get("/api/library", wrap(async (req, res) => res.json(await store.list())));
+app.get("/api/library", wrap(async (req, res) => {
+  const list = await store.list();
+  if (store.legacy) res.set("x-library-setup", "old");      // the page shows a one-time hint
+  res.json(list);
+}));
 app.get("/api/export", wrap(async (req, res) => {      // lyrics backup (not the audio files)
   res.setHeader("Content-Disposition", 'attachment; filename="lyric-sync-backup.json"');
   res.json(await store.all());
