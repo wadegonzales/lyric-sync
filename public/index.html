@@ -478,6 +478,71 @@ body:has(#intro:not([hidden]))::after{opacity:.35}
 #drop{color:var(--text)}
 #up .chk,#up summary,#msg{color:color-mix(in srgb,var(--text) 80%,transparent)}
 #home{background:linear-gradient(180deg,color-mix(in srgb,var(--v1,var(--acc)) 30%,var(--bg)) 0,color-mix(in srgb,var(--bg) 70%,transparent) 380px)}
+/* ===== v12: iPhone-style motion — smooth, springy, interruptible ===== */
+:root{--ios:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.34,1.45,.64,1)}
+@keyframes lineIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes sheetUp{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes popOut{to{opacity:0;transform:scale(.94)}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes slideDown{to{transform:translateY(100%)}}
+@keyframes menuIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes stageIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+/* lyrics */
+.ln{transition:opacity .5s var(--ios),filter .5s var(--ios)}
+[data-style=line] .ln.on .code,[data-style=type] .ln.on .code,[data-style=word] .ln.on .code{animation:lineIn .6s var(--ios) backwards}
+[data-style=line] .ln.on .tx{animation:none}
+.ln.on .ts{animation:fadeIn .6s var(--ios) backwards .15s}
+.w{transition:filter .35s var(--ios),transform .4s var(--spring)}
+#par{transition:transform .7s var(--ios)}
+/* screens */
+#stage:not([hidden]) #persp{animation:stageIn .7s var(--ios) backwards}
+#stage:not([hidden])~#bar{animation:sheetUp .7s var(--ios) backwards .12s}
+#intro:not([hidden]) #hero,#intro:not([hidden]) #up{animation:fadeUp .6s var(--ios) backwards}
+#intro:not([hidden]) #up{animation-delay:.06s}
+#intro:not([hidden]) #drop,#intro:not([hidden]) h1{animation:none}
+#side{animation:fadeIn .5s var(--ios) backwards}
+/* lists and cards */
+.card,.songs .item{animation:fadeUp .55s var(--ios) backwards}
+.card:nth-child(1),.songs .item:nth-child(1){animation-delay:.04s}
+.card:nth-child(2),.songs .item:nth-child(2){animation-delay:.08s}
+.card:nth-child(3),.songs .item:nth-child(3){animation-delay:.12s}
+.card:nth-child(4),.songs .item:nth-child(4){animation-delay:.16s}
+.card:nth-child(5),.songs .item:nth-child(5){animation-delay:.2s}
+.card:nth-child(n+6),.songs .item:nth-child(n+6){animation-delay:.24s}
+.card{transition:transform .45s var(--ios),background .25s var(--ios),box-shadow .45s var(--ios)}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 34px #0006}
+.card:active{transform:scale(.97);transition-duration:.15s}
+.card .pl{transform:translateY(10px) scale(.8);transition:opacity .3s var(--ios),transform .5s var(--spring)}
+.card:hover .pl,.card:focus-within .pl{transform:none}
+.card .acts{transition:opacity .3s var(--ios)}
+/* buttons: soft press */
+button,.nv,.ico,.card .open,.songs .play{transition:transform .35s var(--spring),background-color .25s var(--ios),border-color .25s var(--ios),color .25s var(--ios),opacity .3s var(--ios)}
+button:not(#tap):not(:disabled):active{transform:scale(.93);transition-duration:.12s}
+.ib:active,.songs .ico:active,button.pri:active{animation:none}
+.card .open:active,.songs .play:active{transform:scale(.98)}
+#bar,#opts,#back,#follow,#tap,#np{transition:opacity .5s var(--ios),transform .6s var(--ios)}
+body.idle #bar{transform:translateY(18px)}
+body.idle #opts,body.idle #back{transform:translateY(-10px)}
+/* popovers, sheets, toasts */
+.menu:not([hidden]){animation:menuIn .42s var(--spring);transform-origin:top right}
+.menu.up:not([hidden]){transform-origin:bottom right}
+dialog[open]{animation:popIn .5s var(--spring)}
+dialog[open]::backdrop{animation:fadeIn .4s var(--ios)}
+dialog.closing{animation:popOut .26s var(--ios) forwards}
+dialog.closing::backdrop{opacity:0;transition:opacity .26s var(--ios)}
+@media (max-width:700px){
+  dialog[open]{animation:slideUp .55s var(--ios)}
+  dialog.closing{animation:slideDown .28s var(--ios) forwards}
+}
+#toast{border-radius:16px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);background:color-mix(in srgb,var(--bg) 78%,transparent);box-shadow:0 12px 36px #0007}
+#toast:not([hidden]){animation:toastIn .5s var(--spring)}
+#toast:not([hidden])::before{content:none}
+#np:not([hidden]) b,#np:not([hidden]) small{animation:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -494,6 +559,8 @@ body:has(#intro:not([hidden]))::after{opacity:.35}
       <div class="zoom"><span class="lab" title="Brightness of upcoming lines">◐</span><input id="gr" type="range" min="10" max="40" step="2" aria-label="Upcoming lines brightness"><b id="gv">22%</b></div>
       <label class="tg"><input type="checkbox" id="tSpec"> Spectrum background</label>
       <label class="tg"><input type="checkbox" id="tStars"> Shooting stars on top</label>
+      <div class="zoom"><span class="lab" title="Star blur">✦</span><input id="sbl" type="range" min="0" max="10" step="1" aria-label="Star blur"><b id="sbv">2px</b></div>
+      <div class="zoom"><span class="lab" title="Star fall speed">»</span><input id="ssp" type="range" min="30" max="250" step="10" aria-label="Star fall speed"><b id="ssv">1.0×</b></div>
       <label class="tg"><input type="checkbox" id="tPar"> Parallax</label>
     </div></div>
 </div>
@@ -959,6 +1026,15 @@ async function saveInfo(e){
 $("infoForm").onsubmit=saveInfo;$("iTitle").oninput=pv;$("iArtist").oninput=pv;
 $("infoCancel").onclick=$("infoX").onclick=()=>$("infoDlg").close();
 $("allBtn").onclick=()=>{renderAll();$("allDlg").showModal()};
+{ // dialogs animate out too (iOS-style), Esc included
+  const _close=HTMLDialogElement.prototype.close;
+  HTMLDialogElement.prototype.close=function(r){
+    if(!this.open||this.classList.contains("closing"))return;
+    if(matchMedia("(prefers-reduced-motion:reduce)").matches)return _close.call(this,r);
+    this.classList.add("closing");setTimeout(()=>{this.classList.remove("closing");_close.call(this,r)},260);
+  };
+  [$("allDlg"),$("infoDlg")].forEach(d=>d.addEventListener("cancel",e=>{e.preventDefault();d.close()}));
+}
 $("showAll").onclick=()=>$("allBtn").click();
 $("nvSearch").onclick=()=>{$("allBtn").click();setTimeout(()=>$("q").focus(),60)};
 $("nvUp").onclick=()=>$("drop").click();
@@ -1132,7 +1208,7 @@ function build(){
 /* ---------- view: instant jumps, own scrolling ---------- */
 let cView=0,cTarget=0,manual=false,manualTimer=0;
 const screenEl=$("screen"),stageEl=$("stage"),parEl=$("par");
-const applyView=()=>{ul.style.transition=manual?"none":"transform .3s steps(7)";ul.style.transform=`translateY(${-cView}px)`};
+const applyView=()=>{ul.style.transition=manual?"none":"transform .55s cubic-bezier(.32,.72,0,1)";ul.style.transform=`translateY(${-cView}px)`};
 function center(b,a){
   const idx=blocks[b],first=lis[idx[0]],last=lis[idx[idx.length-1]];
   let top=first.offsetTop,bot=last.offsetTop+last.offsetHeight;
@@ -1343,7 +1419,10 @@ const VF={
 /* shooting stars: spawn on the beat, trails and glow get brighter and longer with the loudness */
 const SS=[],BG=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),p:Math.random()*6.28,r:.4+Math.random()*.9}));
 let starsOn=store.get("ls-stars")==="1",lastBass=0;
+let sBlur=store.get("ls-sblur")===null?2:Math.max(0,Math.min(10,+store.get("ls-sblur")||0)),sSpeed=Math.max(30,Math.min(250,+store.get("ls-sspeed")||100));
+const FILT="filter" in CanvasRenderingContext2D.prototype;
 VF.stars=(W,H,u)=>{
+  const bpx=sBlur*(W/960);if(bpx>0&&FILT)vx.filter=`blur(${bpx.toFixed(1)}px)`;
   const lvl=Math.min(1,bass*.6+mid*.8),beat=bass-lastBass>.06;lastBass=bass;
   if(vmode==="stars")for(const b of BG){vx.fillStyle=mixc(.5,(.15+.25*Math.sin(vt*.07+b.p)**2)*(.5+lvl));vx.beginPath();vx.arc(b.x*W,b.y*H,u*b.r*(1+lvl),0,6.283);vx.fill()}
   let n=beat?2+(bass*3|0):(Math.random()<.04+lvl*.12?1:0);
@@ -1352,18 +1431,20 @@ VF.stars=(W,H,u)=>{
   }
   for(let i=SS.length-1;i>=0;i--){
     const s=SS[i],dx=Math.cos(s.a),dy=Math.sin(s.a),L=s.len*W*(.6+lvl*.9);
-    s.x+=dx*s.sp*(.7+lvl);s.y+=dy*s.sp*(.7+lvl);
+    s.x+=dx*s.sp*(.7+lvl)*sSpeed/100;s.y+=dy*s.sp*(.7+lvl)*sSpeed/100;
     if(s.x<-L||s.y>H+L){SS.splice(i,1);continue}
     const glow=Math.min(1,s.p*(.3+lvl*1.15)),tx=s.x-dx*L,ty=s.y-dy*L;
     const g=vx.createLinearGradient(tx,ty,s.x,s.y);g.addColorStop(0,mixc(s.hue,0));g.addColorStop(1,mixc(s.hue,.95*glow));
-    vx.strokeStyle=g;vx.lineWidth=u*(1.2+glow*2.6);vx.shadowColor=mixc(s.hue,1);vx.shadowBlur=u*(6+glow*28);
+    vx.strokeStyle=g;vx.lineWidth=u*(1.2+glow*2.6);vx.shadowColor=mixc(s.hue,1);vx.shadowBlur=u*(6+glow*28)+(FILT?0:bpx*2);
     vx.beginPath();vx.moveTo(tx,ty);vx.lineTo(s.x,s.y);vx.stroke();
     vx.shadowBlur=0;const r=u*(2+glow*6),hg=vx.createRadialGradient(s.x,s.y,0,s.x,s.y,r*3);
     hg.addColorStop(0,`rgba(255,255,255,${.45+glow*.55})`);hg.addColorStop(.3,mixc(s.hue,.6*glow));hg.addColorStop(1,mixc(s.hue,0));
     vx.fillStyle=hg;vx.beginPath();vx.arc(s.x,s.y,r*3,0,6.283);vx.fill();
   }
-  vx.shadowBlur=0;
+  vx.shadowBlur=0;if(FILT)vx.filter="none";
 };
+function setSBlur(v){sBlur=v;store.set("ls-sblur",v);$("sbl").value=v;$("sbv").textContent=v?v+"px":"off"}
+function setSSpeed(v){sSpeed=v;store.set("ls-sspeed",v);$("ssp").value=v;$("ssv").textContent=(v/100).toFixed(1)+"×"}
 function setStars(on){starsOn=on;store.set("ls-stars",on?"1":"0");$("tStars").checked=on;if(on&&!vizWanted)setViz(true)}
 function drawViz(){
   const W=vz.width,H=vz.height;
@@ -1531,10 +1612,10 @@ addEventListener("mousemove",e=>{
 },{passive:true});
 $("zr").oninput=e=>setZoom(+e.target.value);$("zOut").onclick=()=>setZoom(zoom-10);$("zIn").onclick=()=>setZoom(zoom+10);
 $("gr").oninput=e=>setGhost(+e.target.value);
-$("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);
+$("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);$("sbl").oninput=e=>setSBlur(+e.target.value);$("ssp").oninput=e=>setSSpeed(+e.target.value);
 
 VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),VIS,m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;mark($("mVis"),vmode);
-setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;applyVol();
+setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
 boot();
 </script>
 </body>
