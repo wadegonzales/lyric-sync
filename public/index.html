@@ -740,6 +740,14 @@ html.cvtheme .seek::-webkit-slider-thumb,html.cvtheme input[type=range]{accent-c
 #ytRes #ytSearch{--acc:var(--yt);color:var(--yt)}
 
 @media(max-width:800px){#nav{gap:2px;padding:6px 8px 8px}.ng{gap:0}#nav .nv{min-width:34px!important;min-height:34px!important;padding:5px 3px}#nav .nv svg{width:23px!important;height:23px!important}#nav h1.logo{font-size:15px;margin:0 4px}}
+
+/* ===== v21: sync box: type seconds, hold - / + ===== */
+#soBox{display:inline-flex;align-items:baseline;gap:5px;color:var(--dim);font-size:12px;cursor:text}
+#soBox input{width:6ch;background:transparent;border:0;border-bottom:1px solid color-mix(in srgb,var(--acc) 45%,transparent);color:var(--text);font:inherit;font-size:13px;text-align:center;padding:2px 0;-moz-appearance:textfield;appearance:textfield}
+#soBox input::-webkit-outer-spin-button,#soBox input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#soBox input:focus{outline:none;border-bottom-color:var(--acc);box-shadow:0 6px 12px -8px var(--acc)}
+#sm,#sp{touch-action:none;-webkit-user-select:none;user-select:none}
+#soBox #so,#mMore #so{display:inline-block!important;min-width:0;width:6ch;font-size:13px;color:var(--text)}
 </style>
 </head>
 <body>
@@ -885,7 +893,7 @@ html.cvtheme .seek::-webkit-slider-thumb,html.cvtheme input[type=range]{accent-c
     <span id="time">0:00 / 0:00</span>
     <div class="dd"><button class="ib" id="bMore" aria-label="More" title="More: sync, edit, lyric card, download" aria-haspopup="true" aria-expanded="false"></button>
       <div class="menu up" id="mMore" hidden>
-        <div class="mrow"><button class="ib sm" id="sm" title="Lyrics later" aria-label="Lyrics later">−</button><span id="so">sync +0.0s</span><button class="ib sm" id="sp" title="Lyrics earlier" aria-label="Lyrics earlier">+</button></div>
+        <div class="mrow"><button class="ib sm" id="sm" title="Lyrics later" aria-label="Lyrics later">−</button><label id="soBox" title="Type the seconds, or hold − / +"><span>sync</span><input id="so" type="number" inputmode="decimal" step="0.1" min="-60" max="60" value="0.0" aria-label="Sync offset in seconds"><span>s</span></label><button class="ib sm" id="sp" title="Lyrics earlier" aria-label="Lyrics earlier">+</button></div>
         <div class="mrow"><button class="ib priv" id="bEdit" aria-label="Edit lyrics" title="Edit lyrics (E)" aria-pressed="false"></button><button class="ib priv" id="bTap" aria-label="Tap to sync" title="Tap to sync the timing" hidden></button><button class="ib" id="bCard" aria-label="Save a lyric card" title="Save a lyric card (image)"></button><button class="ib" id="dl" aria-label="Download .lrc" title="Download .lrc"></button></div>
       </div></div>
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
@@ -1774,8 +1782,22 @@ function loop(ts){
   if(ts-lastMs>1000){lastMs=ts;try{navigator.mediaSession.setPositionState({duration:player.duration||0,position:Math.min(now,player.duration||0),playbackRate:1})}catch{}}
   drawViz();
 }
-const setOff=v=>{off=Math.round(v*10)/10;$("so").textContent=`sync ${off>=0?"+":""}${off.toFixed(1)}s`};
-$("sm").onclick=()=>setOff(off-.1);$("sp").onclick=()=>setOff(off+.1);
+const setOff=v=>{v=Number.isFinite(v)?v:0;off=Math.round(Math.max(-60,Math.min(60,v))*10)/10;if(document.activeElement!==$("so"))$("so").value=off.toFixed(1)};
+/* hold − or + to keep nudging (it speeds up the longer you hold); or type the seconds */
+function holdStep(btn,dir){
+  let t1=0,t2=0,t0=0,held=false;
+  const stop=()=>{clearTimeout(t1);clearTimeout(t2);held=false};
+  const tick=()=>{const dt=(performance.now()-t0)/1000;setOff(off+dir*(dt>2.5?.5:dt>1.2?.2:.1));t2=setTimeout(tick,dt>1.2?60:110)};
+  btn.addEventListener("pointerdown",e=>{if(e.button)return;e.preventDefault();held=true;t0=performance.now();setOff(off+dir*.1);t1=setTimeout(tick,380)});
+  ["pointerup","pointerleave","pointercancel","blur"].forEach(ev=>btn.addEventListener(ev,stop));
+  btn.addEventListener("click",e=>{if(e.detail===0)setOff(off+dir*.1)});   // keyboard (Enter / Space)
+  btn.addEventListener("contextmenu",e=>e.preventDefault());
+}
+holdStep($("sm"),-1);holdStep($("sp"),1);
+$("so").addEventListener("input",()=>{const v=parseFloat($("so").value);if(Number.isFinite(v))setOff(v)});
+$("so").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();$("so").blur()}});
+$("so").addEventListener("blur",()=>{const v=parseFloat($("so").value);setOff(Number.isFinite(v)?v:off);$("so").value=off.toFixed(1)});
+$("so").addEventListener("focus",()=>$("so").select());
 
 /* ---------- controls ---------- */
 $("play").onclick=()=>player.paused?player.play():player.pause();
