@@ -709,6 +709,13 @@ html.cvtheme .seek::-webkit-slider-thumb,html.cvtheme input[type=range]{accent-c
 .ico svg{width:22px!important;height:22px!important}#bar .tp .ib:nth-child(2) svg{width:31px!important;height:31px!important}.lbtn svg{width:22px!important;height:22px!important}#ytRow svg{width:24px!important;height:24px!important}
 .nv,.ib,.ico{min-width:40px;min-height:40px}
 @media(max-width:800px){.nv svg{width:28px!important;height:28px!important}.ib svg{width:24px!important;height:24px!important}#bar .ib svg{width:23px!important;height:23px!important}}
+
+/* ===== v19: search YouTube from the search bar ===== */
+#ytRes{padding:4px 16px 16px}
+#ytSearch{width:100%;justify-content:flex-start;color:var(--acc)}
+#ytSearch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ytOut .item .cv{width:64px;height:36px;border-radius:5px}
+#ytOut .note{padding:10px 4px;font-size:12.5px;color:var(--dim);line-height:1.5}
 </style>
 </head>
 <body>
@@ -804,6 +811,10 @@ html.cvtheme .seek::-webkit-slider-thumb,html.cvtheme input[type=range]{accent-c
   </div>
   <div class="cnt2" id="allCount"></div>
   <div id="all" class="songs"></div>
+  <div id="ytRes" hidden>
+    <button type="button" class="ib lbtn" id="ytSearch"><i data-ic="yt"></i><span></span></button>
+    <div id="ytOut" class="songs"></div>
+  </div>
 </dialog>
 
 <dialog id="infoDlg" aria-labelledby="infoT">
@@ -1120,7 +1131,7 @@ async function loadLib(){
 }
 function renderLib(){
   const has=libAll.length>0,sorted=[...libAll].sort(byNew);
-  $("nvSearch").hidden=!has;$("allBtn").hidden=!has;$("recentHd").hidden=!has;$("allN").textContent=libAll.length;
+  $("nvSearch").hidden=DEMO;$("allBtn").hidden=!has;$("recentHd").hidden=!has;$("allN").textContent=libAll.length;
   $("showAll").hidden=sorted.length<=RECENT;
   fillView($("lib"),sorted.slice(0,RECENT),()=>sorted);
   const st=sorted.filter(x=>x.demo);$("starHd").hidden=DEMO||!st.length;fillView($("stars"),DEMO?[]:st.slice(0,RECENT),()=>st);
@@ -1925,6 +1936,38 @@ async function savePending(){
 }
 /* hover texture on cards follows the pointer */
 addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".card,.songs .item");if(c){const r=c.getBoundingClientRect();c.style.setProperty("--mx",(e.clientX-r.left)+"px");c.style.setProperty("--my",(e.clientY-r.top)+"px")}},{passive:true});
+
+/* ---------- search YouTube ---------- */
+const ytVid=u=>{const m=String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:""};
+function syncYtRow(){
+  const q=($("q").value||"").trim();
+  $("ytRes").hidden=DEMO||q.length<2;
+  $("ytSearch").lastElementChild.textContent=`Search YouTube for “${q}”`;
+  if($("ytRes").dataset.q!==q){$("ytOut").innerHTML="";$("ytRes").dataset.q=""}
+}
+async function searchYT(){
+  const q=($("q").value||"").trim();if(q.length<2||DEMO)return;
+  if(/youtu\.?be/i.test(q)&&ytVid(q)){$("allDlg").close();return handleYT(q)}
+  const out=$("ytOut");out.innerHTML='<div class="note">Searching YouTube…</div>';
+  try{
+    const r=await api("/api/yt-search?q="+encodeURIComponent(q)),d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||"Search failed.");
+    $("ytRes").dataset.q=q;out.innerHTML="";
+    if(!d.length)return out.innerHTML='<div class="note">Nothing found on YouTube for that.</div>';
+    d.forEach(v=>{
+      const row=document.createElement("div");row.className="item";
+      const b=document.createElement("button");b.className="play";
+      b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src">YouTube</span></span>';
+      b.querySelector("img").src=v.thumb;b.querySelector("b").textContent=v.title;b.querySelector("small").textContent=v.channel;
+      b.onclick=()=>{$("allDlg").close();$("artist").value="";$("title").value="";handleYT("https://www.youtube.com/watch?v="+v.id)};
+      row.append(b);out.append(row);
+    });
+  }catch(e){out.innerHTML="";const n=document.createElement("div");n.className="note";n.textContent=e.message;out.append(n)}
+}
+$("ytSearch").onclick=searchYT;
+$("q").addEventListener("input",syncYtRow);
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchYT()}});
+$("allBtn").addEventListener("click",syncYtRow);
 </script>
 </body>
 </html>
