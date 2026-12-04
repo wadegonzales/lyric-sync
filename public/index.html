@@ -703,6 +703,12 @@ html.cvtheme[data-theme=light]{--text:color-mix(in srgb,var(--acc) 38%,#101010);
 html.cvtheme body,html.cvtheme .lbx,html.cvtheme #bar{transition:color .8s var(--ios),background-color .8s var(--ios),border-color .8s var(--ios)}
 html.cvtheme #bar{border-color:color-mix(in srgb,var(--acc) 30%,var(--line))}
 html.cvtheme .seek::-webkit-slider-thumb,html.cvtheme input[type=range]{accent-color:var(--acc)}
+
+/* v18: larger icons */
+.nv svg{width:31px!important;height:31px!important}.ib svg{width:26px!important;height:26px!important}.ib.sm svg,.sec .ib svg{width:23px!important;height:23px!important}
+.ico svg{width:22px!important;height:22px!important}#bar .tp .ib:nth-child(2) svg{width:31px!important;height:31px!important}.lbtn svg{width:22px!important;height:22px!important}#ytRow svg{width:24px!important;height:24px!important}
+.nv,.ib,.ico{min-width:40px;min-height:40px}
+@media(max-width:800px){.nv svg{width:28px!important;height:28px!important}.ib svg{width:24px!important;height:24px!important}#bar .ib svg{width:23px!important;height:23px!important}}
 </style>
 </head>
 <body>
