@@ -463,6 +463,21 @@ dialog[open]::backdrop{animation:pop .2s steps(4)}
   #bcard{order:0;flex:1 1 auto;padding:4px 6px 9px}.bcv{width:30px;height:30px}
   #bar .ib{width:36px;height:36px}#follow{bottom:70px}#toast{bottom:70px}
 }
+/* ===== v11: clean home (no player controls), brighter text ===== */
+body:has(#stage[hidden]) #opts{display:none}
+#intro{--dim:color-mix(in srgb,var(--text) 78%,transparent)}
+#intro:not([hidden]) ~ #film{background:none}
+#intro:not([hidden]) ~ #film #grain{opacity:.025}
+body:has(#intro:not([hidden]))::after{opacity:.35}
+#greet{color:var(--text);text-shadow:0 2px 24px #0008}
+#hero .sub{color:color-mix(in srgb,var(--text) 82%,transparent);font-size:15px}
+#side .nv{color:color-mix(in srgb,var(--text) 80%,transparent)}
+#side .foot a{color:color-mix(in srgb,var(--text) 70%,transparent)}
+.card b{color:var(--text)}
+.card small{color:color-mix(in srgb,var(--text) 68%,transparent)}
+#drop{color:var(--text)}
+#up .chk,#up summary,#msg{color:color-mix(in srgb,var(--text) 80%,transparent)}
+#home{background:linear-gradient(180deg,color-mix(in srgb,var(--v1,var(--acc)) 30%,var(--bg)) 0,color-mix(in srgb,var(--bg) 70%,transparent) 380px)}
 </style>
 </head>
 <body>
@@ -478,6 +493,7 @@ dialog[open]::backdrop{animation:pop .2s steps(4)}
       <div class="zoom"><button class="ib" id="zOut" aria-label="Zoom out">−</button><input id="zr" type="range" min="60" max="180" step="10" aria-label="Zoom"><button class="ib" id="zIn" aria-label="Zoom in">+</button><b id="zv">100%</b></div>
       <div class="zoom"><span class="lab" title="Brightness of upcoming lines">◐</span><input id="gr" type="range" min="10" max="40" step="2" aria-label="Upcoming lines brightness"><b id="gv">22%</b></div>
       <label class="tg"><input type="checkbox" id="tSpec"> Spectrum background</label>
+      <label class="tg"><input type="checkbox" id="tStars"> Shooting stars on top</label>
       <label class="tg"><input type="checkbox" id="tPar"> Parallax</label>
     </div></div>
 </div>
@@ -617,6 +633,7 @@ const IC={
   void:svg('<circle cx="12" cy="12" r="8" fill="currentColor"/>'),
   light:svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'),
   left:svg('<path d="M4 6l16 3v6L4 18z"/>'),
+  flat:svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 9h16"/>'),
   front:svg('<rect x="5" y="6" width="14" height="12" rx="1"/>'),
   right:svg('<path d="M20 6L4 9v6l16 3z"/>'),
   angle:svg('<path d="M5 9l10-4 4 4-10 6z"/>'),
@@ -1194,7 +1211,7 @@ function sizeViz(){const k=vmode==='aurora'?.5:.75;vz.width=Math.max(320,Math.ro
 addEventListener("resize",sizeViz);
 const rgba=(h,a)=>{const n=parseInt((h.length===4?"#"+[...h.slice(1)].map(c=>c+c).join(""):h).slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 /* sound visuals: pick one from the visual menu (all are drawn from the live audio spectrum) */
-const VIS=[["aurora","Aurora"],["rings","Equalizer rings"],["mesh","Mesh grid"],["dots","Dot grid"],["parts","Particle dance"],["tunnel","Audio tunnel"],["hall","Frequency hallway"],["classic","Classic spectrum"],["polar","Polar curves"],["fall","Light fall"],["wavy","Wavy form"]];
+const VIS=[["aurora","Aurora"],["rings","Equalizer rings"],["mesh","Mesh grid"],["dots","Dot grid"],["parts","Particle dance"],["tunnel","Audio tunnel"],["hall","Frequency hallway"],["classic","Classic spectrum"],["polar","Polar curves"],["fall","Light fall"],["wavy","Wavy form"],["stars","Shooting stars"]];
 let vmode=store.get("ls-vis")||"aurora",vt=0,tz=0,mid=0;
 if(!VIS.some(v=>v[0]===vmode))vmode="aurora";
 const hx=h=>{h=h.length===4?"#"+[...h.slice(1)].map(c=>c+c).join(""):h;const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
@@ -1323,6 +1340,31 @@ const VF={
     }
   }
 };
+/* shooting stars: spawn on the beat, trails and glow get brighter and longer with the loudness */
+const SS=[],BG=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),p:Math.random()*6.28,r:.4+Math.random()*.9}));
+let starsOn=store.get("ls-stars")==="1",lastBass=0;
+VF.stars=(W,H,u)=>{
+  const lvl=Math.min(1,bass*.6+mid*.8),beat=bass-lastBass>.06;lastBass=bass;
+  if(vmode==="stars")for(const b of BG){vx.fillStyle=mixc(.5,(.15+.25*Math.sin(vt*.07+b.p)**2)*(.5+lvl));vx.beginPath();vx.arc(b.x*W,b.y*H,u*b.r*(1+lvl),0,6.283);vx.fill()}
+  let n=beat?2+(bass*3|0):(Math.random()<.04+lvl*.12?1:0);
+  while(n-->0&&SS.length<48){
+    SS.push({x:W*(.25+Math.random()*.9),y:-H*.05+Math.random()*H*.35,a:2.55+(Math.random()-.5)*.35,sp:(.011+Math.random()*.012)*W,len:.1+Math.random()*.15,p:.55+lvl*.7+Math.random()*.3,hue:Math.random()});
+  }
+  for(let i=SS.length-1;i>=0;i--){
+    const s=SS[i],dx=Math.cos(s.a),dy=Math.sin(s.a),L=s.len*W*(.6+lvl*.9);
+    s.x+=dx*s.sp*(.7+lvl);s.y+=dy*s.sp*(.7+lvl);
+    if(s.x<-L||s.y>H+L){SS.splice(i,1);continue}
+    const glow=Math.min(1,s.p*(.3+lvl*1.15)),tx=s.x-dx*L,ty=s.y-dy*L;
+    const g=vx.createLinearGradient(tx,ty,s.x,s.y);g.addColorStop(0,mixc(s.hue,0));g.addColorStop(1,mixc(s.hue,.95*glow));
+    vx.strokeStyle=g;vx.lineWidth=u*(1.2+glow*2.6);vx.shadowColor=mixc(s.hue,1);vx.shadowBlur=u*(6+glow*28);
+    vx.beginPath();vx.moveTo(tx,ty);vx.lineTo(s.x,s.y);vx.stroke();
+    vx.shadowBlur=0;const r=u*(2+glow*6),hg=vx.createRadialGradient(s.x,s.y,0,s.x,s.y,r*3);
+    hg.addColorStop(0,`rgba(255,255,255,${.45+glow*.55})`);hg.addColorStop(.3,mixc(s.hue,.6*glow));hg.addColorStop(1,mixc(s.hue,0));
+    vx.fillStyle=hg;vx.beginPath();vx.arc(s.x,s.y,r*3,0,6.283);vx.fill();
+  }
+  vx.shadowBlur=0;
+};
+function setStars(on){starsOn=on;store.set("ls-stars",on?"1":"0");$("tStars").checked=on;if(on&&!vizWanted)setViz(true)}
 function drawViz(){
   const W=vz.width,H=vz.height;
   vx.globalCompositeOperation="source-over";vx.clearRect(0,0,W,H);
@@ -1338,6 +1380,7 @@ function drawViz(){
   bass+=(bs/6-bass)*.35;mid+=(ms/16-mid)*.3;vt++;tz=(tz+.004+bass*.03)%1;
   vx.globalCompositeOperation="lighter";vx.lineCap="round";vx.lineJoin="round";
   (VF[vmode]||VF.aurora)(W,H,W/960);
+  if(starsOn&&vmode!=="stars")VF.stars(W,H,W/960);
   vx.globalCompositeOperation="source-over";
 }
 function setVisual(m){
@@ -1453,7 +1496,7 @@ function fillMenu(m,items,pick){
   });
 }
 const mark=(m,k)=>m.querySelectorAll("button").forEach(b=>b.setAttribute("aria-checked",b.dataset.k===k));
-const CAMS={left:{n:"Left",y:16,x:28,z:-1.5},front:{n:"Front",y:0,x:30,z:0},right:{n:"Right",y:-16,x:28,z:1.5},angle:{n:"Angle",y:-10,x:40,z:-5}};
+const CAMS={flat:{n:"2D",y:0,x:0,z:0},left:{n:"Left",y:16,x:28,z:-1.5},front:{n:"Front",y:0,x:30,z:0},right:{n:"Right",y:-16,x:28,z:1.5},angle:{n:"Angle",y:-10,x:40,z:-5}};
 let cam=CAMS[store.get("ls-cam")]?store.get("ls-cam"):"front",zoom=+store.get("ls-zoom")||100,ghost=+store.get("ls-ghost")||22;
 fillMenu($("mTheme"),[["cinematic","Cinematic"],["dark","Dark"],["void","Very dark"],["light","Light"]],t=>setTheme(t));
 fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>setCam(m));
@@ -1466,7 +1509,7 @@ function applyCam(){
   const k=matchMedia("(max-width:700px)").matches?.6:1,c=editing?CAMS.front:CAMS[cam];
   screenEl.style.transform=`translate(-50%,-50%) rotateY(${c.y*k}deg) rotateX(${c.x*k}deg) rotateZ(${c.z*k}deg)`;
 }
-function setCam(m){cam=m;store.set("ls-cam",m);mark($("mCam"),m);applyCam()}
+function setCam(m){cam=m;store.set("ls-cam",m);mark($("mCam"),m);applyCam();if(m==="flat")parEl.style.transform=""}
 function setStyle(s){style=s;store.set("ls-style",s);mark($("mStyle"),s);if(lines.length)rebuildKeep();else ul.dataset.style=s}
 function setZoom(v){
   zoom=Math.max(60,Math.min(180,Math.round(v/10)*10));store.set("ls-zoom",zoom);
@@ -1482,16 +1525,16 @@ function setViz(on){
 }
 let parOn=store.get("ls-par")!=="0";
 addEventListener("mousemove",e=>{
-  if(!parOn||reduce||editing)return;
+  if(!parOn||reduce||editing||cam==="flat")return;
   const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;
   parEl.style.transform=`rotateY(${(x*3).toFixed(2)}deg) rotateX(${(-y*2).toFixed(2)}deg)`;
 },{passive:true});
 $("zr").oninput=e=>setZoom(+e.target.value);$("zOut").onclick=()=>setZoom(zoom-10);$("zIn").onclick=()=>setZoom(zoom+10);
 $("gr").oninput=e=>setGhost(+e.target.value);
-$("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);
+$("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);
 
 VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),VIS,m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;mark($("mVis"),vmode);
-setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);applyVol();
+setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;applyVol();
 boot();
 </script>
 </body>
