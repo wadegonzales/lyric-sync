@@ -578,17 +578,17 @@ button.pri{color:var(--acc)}
 .nv i{font-style:normal;display:grid}
 .nv svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nv .lb{display:block;max-height:0;opacity:0;overflow:hidden;font-size:10.5px;line-height:1.5;letter-spacing:.6em;white-space:nowrap;transition:max-height .45s var(--ios),opacity .35s var(--ios),letter-spacing .5s var(--ios),margin .45s var(--ios)}
-.nv:hover .lb,.nv:focus-visible .lb{max-height:1.6em;opacity:1;letter-spacing:.08em;margin-top:5px}
+.nv.tipon .lb{max-height:1.6em;opacity:1;letter-spacing:.08em;margin-top:5px}
 .nv .cnt{position:absolute;top:-5px;right:-3px;min-width:18px;padding:1px 5px;border-radius:9px;background:var(--acc);color:#000;font-size:10px;font-weight:700;box-shadow:0 2px 0 var(--b3e);line-height:1.5}
 /* icon buttons: label slides open under (or over) them with expanding letter-spacing */
 .tipb{position:relative}
 .tipb::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);max-height:0;overflow:hidden;opacity:0;pointer-events:none;white-space:nowrap;
   font:600 10.5px/1.5 'JetBrains Mono',monospace;letter-spacing:.6em;color:var(--text);text-shadow:0 1px 4px #000;transition:max-height .45s var(--ios),opacity .35s var(--ios),letter-spacing .5s var(--ios),top .45s var(--ios),bottom .45s var(--ios)}
-.tipb:hover::after,.tipb:focus-visible::after{max-height:1.7em;opacity:1;letter-spacing:.08em;top:calc(100% + 8px)}
+.tipb.tipon::after{max-height:1.7em;opacity:1;letter-spacing:.08em;top:calc(100% + 8px)}
 .tipb.up::after{top:auto;bottom:calc(100% + 2px)}
-.tipb.up:hover::after,.tipb.up:focus-visible::after{top:auto;bottom:calc(100% + 8px)}
+.tipb.up.tipon::after{top:auto;bottom:calc(100% + 8px)}
 .dd:has(.menu:not([hidden])) .tipb::after{display:none}
-@media (pointer:coarse){.tipb::after{display:none}}
+
 /* <<< back button: 3D lettering that tilts and nudges on hover */
 .back3d{width:auto!important;min-width:60px;padding:0 14px!important;perspective:320px;font:800 18px/1 'JetBrains Mono',monospace;letter-spacing:-.08em;color:var(--text)}
 .back3d span{display:inline-block;transform:rotateY(-28deg);transform-origin:100% 50%;transition:transform .6s var(--spring);
@@ -615,6 +615,43 @@ button.pri{color:var(--acc)}
 
 #nav .logo{white-space:nowrap}
 @media(max-width:800px){#nav .logo{font-size:17px;letter-spacing:-.02em}#nav{gap:6px}#nav .nv{width:40px;height:40px}}
+
+/* ===== v14: no boxes. Just the icon itself, 3D, tilting and glowing ===== */
+:root{--i3a:color-mix(in srgb,var(--acc) 62%,#000);--i3b:color-mix(in srgb,var(--acc) 34%,#000);--glow:color-mix(in srgb,var(--acc) 60%,transparent)}
+[data-theme=light]{--i3a:color-mix(in srgb,var(--acc) 50%,#fff);--i3b:color-mix(in srgb,#000 30%,#fff)}
+.ib,.nv,.card .ico,.songs .ico,.sec button,button.back3d,#nvHome,#nvSearch{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline-offset:6px}
+.ib,.nv,.card .ico,.songs .ico,.sec button{width:auto;height:auto;min-width:34px;min-height:34px;padding:6px;display:inline-grid;place-items:center;color:color-mix(in srgb,var(--text) 88%,transparent);
+  text-shadow:1px 1px 0 var(--i3a),2px 2px 0 var(--i3b),0 4px 6px rgba(0,0,0,.6);transition:color .3s var(--ios),text-shadow .35s var(--ios),transform .5s var(--spring)}
+#bar .ib{width:auto;height:auto}
+#bar .tp .ib:nth-child(2) svg{width:26px;height:26px}
+.nv{display:flex;padding:8px 6px;width:auto;min-width:46px}
+.ib svg,.nv svg,.ico svg{display:block;transform:perspective(170px) rotateX(10deg) rotateY(-12deg);transform-origin:50% 60%;
+  filter:drop-shadow(1px 1px 0 var(--i3a)) drop-shadow(2px 2px 0 var(--i3b)) drop-shadow(0 5px 5px rgba(0,0,0,.6));
+  transition:transform .55s var(--spring),filter .4s var(--ios)}
+.ib:hover,.nv:hover,.ico:hover,.sec button:hover,.ib:focus-visible,.nv:focus-visible{color:var(--acc)!important;
+  text-shadow:1px 1px 0 var(--i3a),2px 2px 0 var(--i3b),0 0 10px var(--glow),0 0 22px var(--glow)}
+.ib:hover svg,.nv:hover svg,.ico:hover svg,.ib:focus-visible svg,.nv:focus-visible svg{transform:perspective(170px) rotateX(-16deg) rotateY(20deg) translateZ(10px) scale(1.14);
+  filter:drop-shadow(1px 1px 0 var(--i3a)) drop-shadow(2px 3px 0 var(--i3b)) drop-shadow(0 8px 6px rgba(0,0,0,.55)) drop-shadow(0 0 7px var(--glow)) drop-shadow(0 0 16px var(--glow))}
+.ib:not(:has(svg)):hover{transform:perspective(170px) rotateX(-14deg) rotateY(18deg) scale(1.12)}
+.ib:active svg,.nv:active svg,.ico:active svg{transform:perspective(170px) rotateX(4deg) rotateY(-4deg) scale(.88);transition-duration:.12s}
+.ib:active,.nv:active,.ico:active,.sec button:active{transform:none!important}
+.ib[aria-pressed=true],button.pri{transform:none;color:var(--acc)}
+.ib[aria-pressed=true] svg{filter:drop-shadow(1px 1px 0 var(--i3a)) drop-shadow(2px 2px 0 var(--i3b)) drop-shadow(0 0 6px var(--glow)) drop-shadow(0 0 14px var(--glow))}
+.ib.on,.ico.on,.ico.on svg{color:var(--acc)}
+.card .ico svg,.card .ico{filter:none}
+.card .acts .ico svg{filter:drop-shadow(1px 1px 0 #000) drop-shadow(0 2px 4px #000c)}
+.nv .lb{text-shadow:0 1px 4px #000}
+#nav{background:none!important;box-shadow:none!important;border-radius:0;padding:6px clamp(10px,3vw,30px) 10px}
+/* back: bare <<< lettering */
+.back3d{min-width:0;padding:6px 8px!important;font-size:21px;color:var(--acc)}
+.back3d:hover span,.back3d:focus-visible span{text-shadow:1px 1px 0 color-mix(in srgb,var(--acc) 75%,#000),2px 2px 0 color-mix(in srgb,var(--acc) 50%,#000),3px 3px 0 color-mix(in srgb,var(--acc) 28%,#000),0 0 12px var(--glow),0 0 26px var(--glow)}
+.back3d{transition:color .3s}
+.seg{gap:2px}
+.cnt{box-shadow:0 0 10px var(--glow)}
+@media (max-width:800px){.nv{min-width:40px;padding:6px 4px}#nav .nv{width:auto;height:auto}}
+
+.nv svg{width:27px;height:27px}.ib svg{width:22px;height:22px}.ib.sm svg,.sec .ib svg{width:20px;height:20px}
+.ng{gap:10px;align-items:center}
 </style>
 </head>
 <body>
@@ -1701,6 +1738,10 @@ $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.t
 VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),VIS,m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;mark($("mVis"),vmode);
 setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setView(view);setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
 boot();
+
+/* labels show only when an icon is clicked */
+document.addEventListener("click",e=>{const t=e.target.closest(".nv,.tipb");document.querySelectorAll(".tipon").forEach(x=>{if(x!==t)x.classList.remove("tipon")});
+  if(!t)return;t.classList.add("tipon");clearTimeout(t._tt);t._tt=setTimeout(()=>t.classList.remove("tipon"),1800)},true);
 </script>
 </body>
 </html>
