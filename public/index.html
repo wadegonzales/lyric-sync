@@ -716,6 +716,30 @@ html.cvtheme .seek::-webkit-slider-thumb,html.cvtheme input[type=range]{accent-c
 #ytSearch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ytOut .item .cv{width:64px;height:36px;border-radius:5px}
 #ytOut .note{padding:10px 4px;font-size:12.5px;color:var(--dim);line-height:1.5}
+
+/* ===== v20: the YouTube bar on the home page ===== */
+:root{--yt:#ff2d3d}
+#ytBox{width:100%;margin:14px 0 4px}
+#ytRow{--acc:var(--yt);width:100%;margin:0;padding:6px 8px 6px 6px;gap:10px;border-radius:14px;color:var(--text);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--yt) 16%,var(--panel)),color-mix(in srgb,var(--yt) 5%,var(--panel)));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--yt) 42%,transparent),0 0 22px color-mix(in srgb,var(--yt) 16%,transparent);transition:box-shadow .35s var(--ios)}
+#ytRow:focus-within{box-shadow:inset 0 0 0 1.5px var(--yt),0 0 30px color-mix(in srgb,var(--yt) 38%,transparent)}
+#ytRow .ytb{flex:none;width:44px;height:32px;border-radius:9px;background:var(--yt);display:grid;place-items:center;box-shadow:0 3px 0 color-mix(in srgb,var(--yt) 55%,#000),0 8px 16px color-mix(in srgb,var(--yt) 35%,transparent)}
+#ytRow .ytb svg{width:22px;height:22px;fill:#fff;stroke:none}
+#ytRow #ytUrl{background:transparent;border:0;padding:8px 2px;font-size:14px;color:var(--text)}
+#ytRow #ytUrl::placeholder{color:color-mix(in srgb,var(--text) 52%,transparent)}
+#ytRow #ytUrl:focus{outline:none}
+#ytRow #ytGo{color:var(--yt)}
+#ytRow #ytGo svg{stroke:var(--yt)}
+#ytHome{margin-top:8px;max-height:min(52vh,420px);overflow:auto;border-radius:12px;background:color-mix(in srgb,var(--yt) 5%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--yt) 22%,transparent);padding:4px 8px}
+#ytHome[hidden]{display:none}
+#ytHome .item .cv{width:72px;height:40px;border-radius:6px}
+#ytHome .note{padding:12px 6px;font-size:12.5px;color:var(--dim)}
+#ytHome .src{color:var(--yt)}
+#ytHome .item:hover{background-image:radial-gradient(190px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--yt) 17%,transparent),transparent 70%)}
+#ytRes #ytSearch{--acc:var(--yt);color:var(--yt)}
+
+@media(max-width:800px){#nav{gap:2px;padding:6px 8px 8px}.ng{gap:0}#nav .nv{min-width:34px!important;min-height:34px!important;padding:5px 3px}#nav .nv svg{width:23px!important;height:23px!important}#nav h1.logo{font-size:15px;margin:0 4px}}
 </style>
 </head>
 <body>
@@ -765,7 +789,10 @@ html.cvtheme .seek::-webkit-slider-thumb,html.cvtheme input[type=range]{accent-c
     </div>
     <div id="up" class="priv">
       <div id="drop" tabindex="0" role="button" aria-label="Choose an audio file">Drop a song here, or click to choose</div>
-      <div id="ytRow"><i data-ic="yt"></i><input id="ytUrl" type="url" placeholder="…or paste a YouTube link" autocomplete="off" aria-label="YouTube link"><button class="ib tipb" id="ytGo" type="button" aria-label="Find lyrics for this link" data-tip="Find lyrics"></button></div>
+      <div id="ytBox">
+        <div id="ytRow"><span class="ytb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 8v8l7-4z"/></svg></span><input id="ytUrl" type="text" inputmode="search" enterkeyhint="search" placeholder="Search YouTube, or paste a link" autocomplete="off" aria-label="Search YouTube or paste a link"><button class="ib tipb" id="ytGo" type="button" aria-label="Search" data-tip="Search"></button></div>
+        <div id="ytHome" class="songs" hidden></div>
+      </div>
       <details id="opt">
       <summary>Options</summary>
       <div class="grid">
@@ -1905,8 +1932,7 @@ async function handleYT(raw){
     else if(d.source==="lrclib")toast("Synced lyrics found. If the timing is off, use the sync − / + buttons.",7000);
   }catch(e){msg(friendly(e),true);bar(0)}
 }
-$("ytGo").innerHTML=IC.go;$("ytGo").onclick=()=>handleYT($("ytUrl").value);
-$("ytUrl").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();handleYT($("ytUrl").value)}};
+$("ytGo").innerHTML=IC.go;
 $("ytUrl").addEventListener("paste",()=>setTimeout(()=>{if(/youtu\.?be/i.test($("ytUrl").value))handleYT($("ytUrl").value)},60));
 function openLy(d){$("lyTitle").value=d.title||"";$("lyArtist").value=d.artist||"";$("lyText").value="";$("lyDlg").showModal()}
 $("lyX").onclick=()=>$("lyDlg").close();
@@ -1945,25 +1971,40 @@ function syncYtRow(){
   $("ytSearch").lastElementChild.textContent=`Search YouTube for “${q}”`;
   if($("ytRes").dataset.q!==q){$("ytOut").innerHTML="";$("ytRes").dataset.q=""}
 }
-async function searchYT(){
-  const q=($("q").value||"").trim();if(q.length<2||DEMO)return;
-  if(/youtu\.?be/i.test(q)&&ytVid(q)){$("allDlg").close();return handleYT(q)}
-  const out=$("ytOut");out.innerHTML='<div class="note">Searching YouTube…</div>';
+async function ytResults(q,out,done){
+  out.innerHTML='<div class="note">Searching YouTube…</div>';
   try{
     const r=await api("/api/yt-search?q="+encodeURIComponent(q)),d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||"Search failed.");
-    $("ytRes").dataset.q=q;out.innerHTML="";
-    if(!d.length)return out.innerHTML='<div class="note">Nothing found on YouTube for that.</div>';
+    out.innerHTML="";
+    if(!d.length){out.innerHTML='<div class="note">Nothing found on YouTube for that.</div>';return true}
     d.forEach(v=>{
       const row=document.createElement("div");row.className="item";
       const b=document.createElement("button");b.className="play";
       b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src">YouTube</span></span>';
       b.querySelector("img").src=v.thumb;b.querySelector("b").textContent=v.title;b.querySelector("small").textContent=v.channel;
-      b.onclick=()=>{$("allDlg").close();$("artist").value="";$("title").value="";handleYT("https://www.youtube.com/watch?v="+v.id)};
+      b.onclick=()=>{done&&done();$("artist").value="";$("title").value="";handleYT("https://www.youtube.com/watch?v="+v.id)};
       row.append(b);out.append(row);
     });
-  }catch(e){out.innerHTML="";const n=document.createElement("div");n.className="note";n.textContent=e.message;out.append(n)}
+    return true;
+  }catch(e){out.innerHTML="";const n=document.createElement("div");n.className="note";n.textContent=e.message;out.append(n);return false}
 }
+async function searchYT(){
+  const q=($("q").value||"").trim();if(q.length<2||DEMO)return;
+  if(/youtu\.?be/i.test(q)&&ytVid(q)){$("allDlg").close();return handleYT(q)}
+  if(await ytResults(q,$("ytOut"),()=>$("allDlg").close()))$("ytRes").dataset.q=q;
+}
+/* main page: one YouTube bar, type a song to search or paste a link to play it */
+async function ytBar(){
+  const v=$("ytUrl").value.trim();if(!v||DEMO)return;
+  if(/youtu\.?be|youtube\.com/i.test(v)&&ytVid(v)){$("ytHome").hidden=true;return handleYT(v)}
+  if(v.length<2)return;
+  $("ytHome").hidden=false;$("ytBox").classList.add("open");
+  await ytResults(v,$("ytHome"),()=>{$("ytHome").hidden=true;$("ytBox").classList.remove("open");$("ytUrl").value=""});
+}
+$("ytGo").onclick=ytBar;
+$("ytUrl").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ytBar()}if(e.key==="Escape"){$("ytHome").hidden=true;$("ytBox").classList.remove("open")}};
+$("ytUrl").addEventListener("input",()=>{if(!$("ytUrl").value.trim()){$("ytHome").hidden=true;$("ytBox").classList.remove("open")}});
 $("ytSearch").onclick=searchYT;
 $("q").addEventListener("input",syncYtRow);
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchYT()}});
