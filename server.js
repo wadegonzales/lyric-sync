@@ -372,6 +372,51 @@ app.post("/api/youtube", rateLimit, wrap(async (req, res) => {
   res.json({ ...song, audio: "", saved, saveError });
 }));
 
+
+// --- Search YouTube from the search bar (needs a free YOUTUBE_API_KEY; the key never leaves the server)
+const ytCache = new Map();
+const ytHits = new Map();
+const unent = (t) => String(t).replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (m, e) => {
+  const k = e.toLowerCase();
+  if (k === "amp") return "&"; if (k === "lt") return "<"; if (k === "gt") return ">"; if (k === "quot") return '"'; if (k === "apos") return "'";
+  const n = k[1] === "x" ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
+  return Number.isFinite(n) ? String.fromCodePoint(n) : m;
+});
+app.get("/api/yt-search", wrap(async (req, res) => {
+  const key = process.env.YOUTUBE_API_KEY;
+  if (!key) return res.status(501).json({ error: "YouTube search is not set up yet. Add YOUTUBE_API_KEY in Render.", setup: true });
+  const q = String(req.query.q || "").trim().slice(0, 120);
+  if (q.length < 2) return res.json([]);
+  const now = Date.now(), recent = (ytHits.get(req.ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 20) return res.status(429).json({ error: "Too many searches. Wait a minute." });
+  recent.push(now); ytHits.set(req.ip, recent);
+  const hit = ytCache.get(q.toLowerCase());
+  if (hit && now - hit.t < 10 * 60000) return res.json(hit.v);
+  const ask = async (music) => {
+    const u = new URL("https://www.googleapis.com/youtube/v3/search");
+    Object.entries({ part: "snippet", type: "video", maxResults: "8", videoEmbeddable: "true", q, key, ...(music ? { videoCategoryId: "10" } : {}) })
+      .forEach(([k, v]) => u.searchParams.set(k, v));
+    const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const why = d.error && d.error.errors && d.error.errors[0] && d.error.errors[0].reason;
+      const e = new Error(why === "quotaExceeded" ? "Today's free YouTube search quota is used up. It resets daily." : "YouTube search failed (" + (why || r.status) + ").");
+      e.status = why === "quotaExceeded" ? 429 : 502; throw e;
+    }
+    return (d.items || []).filter((i) => i.id && i.id.videoId).map((i) => ({
+      id: i.id.videoId, title: unent(i.snippet.title), channel: unent(i.snippet.channelTitle),
+      thumb: (i.snippet.thumbnails.medium || i.snippet.thumbnails.default || {}).url || `https://i.ytimg.com/vi/${i.id.videoId}/mqdefault.jpg`,
+    }));
+  };
+  try {
+    let out = await ask(true);
+    if (!out.length) out = await ask(false);
+    ytCache.set(q.toLowerCase(), { t: now, v: out });
+    if (ytCache.size > 200) ytCache.delete(ytCache.keys().next().value);
+    res.json(out);
+  } catch (e) { res.status(e.status || 502).json({ error: e.message || "YouTube search failed." }); }
+}));
+
 // --- Transcribe: library first, then LRCLIB, then Whisper (skips every paid step if already saved)
 app.post("/api/transcribe", rateLimit, upload.single("audio"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No audio file uploaded." });
