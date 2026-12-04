@@ -543,6 +543,78 @@ dialog.closing::backdrop{opacity:0;transition:opacity .26s var(--ios)}
 #toast:not([hidden])::before{content:none}
 #np:not([hidden]) b,#np:not([hidden]) small{animation:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===== v13: hanging top nav, 3D buttons, icon labels, <<< back ===== */
+:root{--b3a:color-mix(in srgb,var(--text) 16%,var(--bg));--b3b:color-mix(in srgb,var(--text) 5%,var(--bg));--b3e:color-mix(in srgb,#000 62%,var(--bg));
+  --b3bg:linear-gradient(180deg,var(--b3a),var(--b3b));--b3bgH:linear-gradient(180deg,color-mix(in srgb,var(--text) 22%,var(--bg)),color-mix(in srgb,var(--text) 8%,var(--bg)));
+  --b3sh:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.28),0 3px 0 var(--b3e),0 9px 16px rgba(0,0,0,.42);
+  --b3shA:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(0,0,0,.3),0 0 0 var(--b3e),0 2px 5px rgba(0,0,0,.5)}
+[data-theme=light]{--b3a:color-mix(in srgb,#fff 70%,var(--bg));--b3b:color-mix(in srgb,#000 7%,var(--bg));--b3e:color-mix(in srgb,#000 28%,var(--bg));
+  --b3sh:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(0,0,0,.08),0 3px 0 var(--b3e),0 9px 14px rgba(0,0,0,.18);--b3shA:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 var(--b3e),0 2px 4px rgba(0,0,0,.2)}
+button:not(.open,.play,[id=bcInfo],.menu>button),#bar .ib,#bar .menu .ib,.card .ico,.songs .ico,.sec button,.nv{border:0;background:var(--b3bg);box-shadow:var(--b3sh)}
+button:not(.open,.play,[id=bcInfo],.menu>button):hover,#bar .ib:hover,#bar .menu .ib:hover,.card .ico:hover,.songs .ico:hover,.sec button:hover,.nv:hover{background:var(--b3bgH)}
+button:not(.open,.play,[id=bcInfo],.menu>button):active,#bar .ib:active,.card .ico:active,.songs .ico:active,.sec button:active,.nv:active{transform:translateY(3px)!important;box-shadow:var(--b3shA)}
+.ib[aria-pressed=true]{box-shadow:var(--b3shA);transform:translateY(2px);color:var(--acc)}
+button.pri{color:var(--acc)}
+.card .acts{background:none;padding:0;gap:4px}
+.card .ico{padding:6px;border-radius:8px}
+#bar .ib{border-radius:50%}
+/* page: no sidebar, big blurred logo in the corner */
+#intro{display:block;padding:0;overflow:hidden;perspective:1400px}
+#bgLogo{position:absolute;right:-10vmin;bottom:-14vmin;width:80vmin;height:80vmin;object-fit:cover;opacity:.34;filter:blur(9px) saturate(1.1);mix-blend-mode:screen;pointer-events:none;
+  -webkit-mask-image:radial-gradient(closest-side,#000 38%,transparent 100%);mask-image:radial-gradient(closest-side,#000 38%,transparent 100%)}
+[data-theme=light] #bgLogo{mix-blend-mode:multiply;opacity:.2;filter:blur(9px) invert(1)}
+#home{position:absolute;inset:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:122px max(24px,calc((100vw - 1100px) / 2)) 64px;overflow:auto}
+#home>*{max-width:none}
+.foot{margin:44px 0 0;font-size:12px}.foot a{color:color-mix(in srgb,var(--text) 65%,transparent);text-decoration:none}.foot a:hover{color:var(--acc)}
+/* hanging nav with the logo in the middle */
+#nav{position:absolute;top:0;left:50%;z-index:3;display:flex;align-items:flex-start;gap:clamp(10px,3vw,30px);padding:10px clamp(14px,3vw,32px) 12px;border-radius:0 0 36px 36px;transform:translateX(-50%) rotateX(-5deg);transform-origin:top center;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--text) 14%,var(--bg)),color-mix(in srgb,var(--text) 5%,var(--bg)));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -2px 0 rgba(0,0,0,.35),0 8px 0 -1px var(--b3e),0 22px 40px rgba(0,0,0,.5);animation:navDrop .8s var(--spring) backwards}
+@keyframes navDrop{from{transform:translateX(-50%) translateY(-130%) rotateX(-45deg);opacity:0}}
+#nav h1.logo{margin:0;align-self:center;font-size:clamp(17px,2.3vw,24px);letter-spacing:-.04em;text-shadow:1px 1px 0 color-mix(in srgb,var(--acc) 55%,#000),2px 2px 0 color-mix(in srgb,var(--acc) 30%,#000),3px 4px 8px #000a;animation:none}
+.ng{display:flex;gap:6px;align-items:flex-start}
+.nv{position:relative;display:flex;flex-direction:column;align-items:center;width:52px;padding:10px 0 9px;border-radius:14px;color:color-mix(in srgb,var(--text) 82%,transparent);min-height:0}
+.nv:hover,.nv:focus-visible{color:var(--acc)}
+.nv i{font-style:normal;display:grid}
+.nv svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nv .lb{display:block;max-height:0;opacity:0;overflow:hidden;font-size:10.5px;line-height:1.5;letter-spacing:.6em;white-space:nowrap;transition:max-height .45s var(--ios),opacity .35s var(--ios),letter-spacing .5s var(--ios),margin .45s var(--ios)}
+.nv:hover .lb,.nv:focus-visible .lb{max-height:1.6em;opacity:1;letter-spacing:.08em;margin-top:5px}
+.nv .cnt{position:absolute;top:-5px;right:-3px;min-width:18px;padding:1px 5px;border-radius:9px;background:var(--acc);color:#000;font-size:10px;font-weight:700;box-shadow:0 2px 0 var(--b3e);line-height:1.5}
+/* icon buttons: label slides open under (or over) them with expanding letter-spacing */
+.tipb{position:relative}
+.tipb::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);max-height:0;overflow:hidden;opacity:0;pointer-events:none;white-space:nowrap;
+  font:600 10.5px/1.5 'JetBrains Mono',monospace;letter-spacing:.6em;color:var(--text);text-shadow:0 1px 4px #000;transition:max-height .45s var(--ios),opacity .35s var(--ios),letter-spacing .5s var(--ios),top .45s var(--ios),bottom .45s var(--ios)}
+.tipb:hover::after,.tipb:focus-visible::after{max-height:1.7em;opacity:1;letter-spacing:.08em;top:calc(100% + 8px)}
+.tipb.up::after{top:auto;bottom:calc(100% + 2px)}
+.tipb.up:hover::after,.tipb.up:focus-visible::after{top:auto;bottom:calc(100% + 8px)}
+.dd:has(.menu:not([hidden])) .tipb::after{display:none}
+@media (pointer:coarse){.tipb::after{display:none}}
+/* <<< back button: 3D lettering that tilts and nudges on hover */
+.back3d{width:auto!important;min-width:60px;padding:0 14px!important;perspective:320px;font:800 18px/1 'JetBrains Mono',monospace;letter-spacing:-.08em;color:var(--text)}
+.back3d span{display:inline-block;transform:rotateY(-28deg);transform-origin:100% 50%;transition:transform .6s var(--spring);
+  text-shadow:1px 1px 0 color-mix(in srgb,var(--acc) 75%,#000),2px 2px 0 color-mix(in srgb,var(--acc) 50%,#000),3px 3px 0 color-mix(in srgb,var(--acc) 28%,#000),4px 6px 8px #000b}
+.back3d:hover span,.back3d:focus-visible span{transform:rotateY(14deg) translateX(-6px);animation:nudgeBack .6s var(--ios)}
+@keyframes nudgeBack{0%{transform:rotateY(-28deg)}30%{transform:rotateY(24deg) translateX(-11px)}60%{transform:rotateY(6deg) translateX(-2px)}100%{transform:rotateY(14deg) translateX(-6px)}}
+.dh .back3d{order:-1;height:38px}
+.dh{justify-content:flex-start}.dh h2{margin-left:6px}
+/* list / grid switch */
+.seg{display:inline-flex;gap:6px;margin:0 6px}
+.sec h3{margin-right:auto}
+.sec{align-items:center}
+.cards .empty{grid-column:1/-1}
+/* default album letter: fills the box (120%), fading to transparent */
+.cv.ph{container-type:size;position:relative;overflow:hidden;display:block!important;background:linear-gradient(135deg,hsl(var(--h) 34% 24%),hsl(calc(var(--h) + 40) 38% 11%))}
+.cv.ph b{position:absolute;inset:0;display:grid;place-items:center;font:800 120cqh/1 'JetBrains Mono',monospace;color:hsl(var(--h) 72% 84%);opacity:.55;
+  -webkit-mask-image:linear-gradient(135deg,#000 0,rgba(0,0,0,.06) 88%);mask-image:linear-gradient(135deg,#000 0,rgba(0,0,0,.06) 88%)}
+@media (max-width:800px){
+  #home{padding:104px 16px 60px}
+  .nv{width:44px;padding:9px 0 8px}
+  #nav{gap:8px;padding:8px 14px 10px}
+  #nav h1.logo{font-size:16px}
+}
+
+#nav .logo{white-space:nowrap}
+@media(max-width:800px){#nav .logo{font-size:17px;letter-spacing:-.02em}#nav{gap:6px}#nav .nv{width:40px;height:40px}}
 </style>
 </head>
 <body>
@@ -564,23 +636,23 @@ dialog.closing::backdrop{opacity:0;transition:opacity .26s var(--ios)}
       <label class="tg"><input type="checkbox" id="tPar"> Parallax</label>
     </div></div>
 </div>
-<button class="ib" id="back" aria-label="Back to library" title="Back" hidden></button>
+<button class="ib back3d" id="back" aria-label="Back to library" hidden><span>&lt;&lt;&lt;</span></button>
 <div id="np" hidden><b id="npT"></b><small id="npA"></small></div>
 <button class="ib" id="follow" aria-label="Back to the current line" title="Back to the current line" hidden></button>
 
 <section id="intro">
-  <aside id="side">
-    <div class="brand"><h1>Lyricode</h1></div>
-    <nav class="nav">
-      <button class="nv on" id="nvHome"><i data-ic="home"></i><span>Home</span></button>
-      <div id="libbar" hidden>
-        <button class="nv" id="nvSearch"><i data-ic="search"></i><span>Search</span></button>
-        <button class="nv" id="allBtn" aria-haspopup="dialog"><i id="allIc"></i><span>Your songs</span><span class="cnt" id="allN"></span></button>
-      </div>
-      <button class="nv priv" id="nvUp"><i data-ic="upload"></i><span>Upload</span></button>
-    </nav>
-    <div class="foot priv"><a href="/demo" target="_blank" rel="noopener">Public demo page ↗</a></div>
-  </aside>
+  <img id="bgLogo" src="/icon-512.png" alt="" aria-hidden="true">
+  <nav id="nav" aria-label="Main">
+    <div class="ng">
+      <button class="nv" id="nvHome"><i data-ic="home"></i><span class="lb">Home</span></button>
+      <button class="nv" id="nvSearch" hidden><i data-ic="search"></i><span class="lb">Search</span></button>
+    </div>
+    <h1 class="logo">Lyricode</h1>
+    <div class="ng">
+      <button class="nv" id="allBtn" aria-haspopup="dialog" hidden><i id="allIc"></i><span class="lb">Songs</span><span class="cnt" id="allN"></span></button>
+      <button class="nv priv" id="nvUp"><i data-ic="upload"></i><span class="lb">Upload</span></button>
+    </div>
+  </nav>
   <main id="home">
     <div id="hero">
       <h2 id="greet">Welcome back</h2>
@@ -602,10 +674,11 @@ dialog.closing::backdrop{opacity:0;transition:opacity .26s var(--ios)}
     </div>
     <div id="prog"><div class="track"><div class="fill" id="fill"></div></div></div>
     <div id="msg" role="status"></div>
-    <div id="recentHd" class="sec" hidden><h3>Recent</h3><button id="showAll" type="button">Show all</button></div>
+    <div id="recentHd" class="sec" hidden><h3>Recent</h3><span class="seg"><button class="ib sm" id="vGrid" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib sm" id="showAll" type="button" aria-label="Show all songs"></button></div>
     <div id="lib" class="cards"></div>
     <div id="starHd" class="sec" hidden><h3>On your demo page</h3></div>
     <div id="stars" class="cards"></div>
+    <p class="foot priv"><a href="/demo" target="_blank" rel="noopener">Public demo page ↗</a></p>
     <input id="file" type="file" accept="audio/*" hidden>
   </main>
 </section>
@@ -621,11 +694,12 @@ dialog.closing::backdrop{opacity:0;transition:opacity .26s var(--ios)}
 <div id="toast" hidden></div>
 
 <dialog id="allDlg" aria-labelledby="allT">
-  <div class="dh"><h2 id="allT">Your songs</h2><span class="sp"></span><button class="ib priv" id="exp" type="button" aria-label="Download a backup of the lyrics" title="Download a backup of the lyrics"></button><button class="ib" id="allX" type="button" aria-label="Close"></button></div>
+  <div class="dh"><button class="ib back3d" id="allX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="allT">Your songs</h2><span class="sp"></span><button class="ib priv" id="exp" type="button" aria-label="Download a backup of the lyrics" title="Download a backup of the lyrics"></button></div>
   <div class="df">
     <input id="q" type="search" placeholder="Search title or artist" aria-label="Search songs" autocomplete="off">
     <select id="fSort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option><option value="artist">Artist A–Z</option></select>
     <select id="fSrc" aria-label="Lyrics source"><option value="">All lyrics</option><option value="lrclib">Synced lyrics</option><option value="whisper">Transcribed</option></select>
+    <span class="seg"><button class="ib sm" id="vGrid2" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList2" type="button" aria-label="List view" aria-pressed="false"></button></span>
     <label class="chk priv"><input type="checkbox" id="fDemo"> Demo page only</label>
     <label class="chk"><input type="checkbox" id="auto"> Play next</label>
   </div>
@@ -634,12 +708,12 @@ dialog.closing::backdrop{opacity:0;transition:opacity .26s var(--ios)}
 </dialog>
 
 <dialog id="infoDlg" aria-labelledby="infoT">
-  <div class="dh"><h2 id="infoT">Edit song info</h2><button class="ib" id="infoX" type="button" aria-label="Close"></button></div>
+  <div class="dh"><button class="ib back3d" id="infoX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="infoT">Edit song info</h2></div>
   <form id="infoForm">
     <div class="pv"><b id="pvT"></b><small id="pvA"></small></div>
     <label>Song<input id="iTitle" type="text" maxlength="200" autocomplete="off"></label>
     <label>Artist<input id="iArtist" type="text" maxlength="200" autocomplete="off"></label>
-    <div class="da"><button type="button" id="infoCancel">Cancel</button><button type="submit" class="pri">Save</button></div>
+    <div class="da"><button type="button" class="ib" id="infoCancel" aria-label="Cancel"></button><button type="submit" class="ib pri" id="infoSave" aria-label="Save"></button></div>
   </form>
 </dialog>
 
@@ -726,10 +800,13 @@ const IC={
   prev:svg('<path d="M6 5v14"/><path d="M19 5L9 12l10 7z" fill="currentColor"/>'),
   next:svg('<path d="M18 5v14"/><path d="M5 5l10 7-10 7z" fill="currentColor"/>'),
   more:svg('<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>'),
+  grid:svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
+  rows:svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  check:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   vis:svg('<path d="M5 20v-7M9 20V6M13 20V10M17 20V4M21 20v-9"/>')
 };
-[["bTheme","theme"],["bCam","cam"],["bStyle","style"],["bZoom","zoom"],["back","back"],["follow","follow"],["bEdit","edit"],["bTap","tap"],
- ["bCard","card"],["dl","download"],["fs","expand"],["exp","download"],["allX","close"],["infoX","close"],["allIc","list"],["bVis","vis"],["prev","prev"],["next","next"],["bMore","more"],["bQueue","list"]].forEach(([id,k])=>$(id).innerHTML=IC[k]);
+[["bTheme","theme"],["bCam","cam"],["bStyle","style"],["bZoom","zoom"],["follow","follow"],["bEdit","edit"],["bTap","tap"],
+ ["bCard","card"],["dl","download"],["fs","expand"],["exp","download"],["infoCancel","close"],["infoSave","check"],["vGrid","grid"],["vList","rows"],["vGrid2","grid"],["vList2","rows"],["showAll","list"],["allIc","list"],["bVis","vis"],["prev","prev"],["next","next"],["bMore","more"],["bQueue","list"]].forEach(([id,k])=>$(id).innerHTML=IC[k]);
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
 
 /* ---------- password + friendly errors ---------- */
@@ -907,6 +984,7 @@ async function handle(file){
 
 /* ---------- library: the main page shows the newest songs, the modal shows all of them ---------- */
 let libAll=[],queue=[],curId=null,curSong={},name="lyrics";
+let view=store.get("ls-view")==="list"?"list":"grid";
 const RECENT=6,byNew=(a,b)=>b.created-a.created;
 async function loadLib(){
   let list=[];
@@ -924,10 +1002,10 @@ async function loadLib(){
 }
 function renderLib(){
   const has=libAll.length>0,sorted=[...libAll].sort(byNew);
-  $("libbar").hidden=!has;$("recentHd").hidden=!has;$("allN").textContent=libAll.length;
+  $("nvSearch").hidden=!has;$("allBtn").hidden=!has;$("recentHd").hidden=!has;$("allN").textContent=libAll.length;
   $("showAll").hidden=sorted.length<=RECENT;
-  fillCards($("lib"),sorted.slice(0,RECENT),()=>sorted);
-  const st=sorted.filter(x=>x.demo);$("starHd").hidden=DEMO||!st.length;fillCards($("stars"),DEMO?[]:st.slice(0,RECENT),()=>st);
+  fillView($("lib"),sorted.slice(0,RECENT),()=>sorted);
+  const st=sorted.filter(x=>x.demo);$("starHd").hidden=DEMO||!st.length;fillView($("stars"),DEMO?[]:st.slice(0,RECENT),()=>st);
   const h=new Date().getHours();$("greet").textContent=h<5?"Still up?":h<12?"Good morning":h<18?"Good afternoon":"Good evening";
   if($("allDlg").open)renderAll();
 }
@@ -935,9 +1013,10 @@ const hueOf=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h};
 function coverEl(s){
   if(s.cover){const i=new Image();i.alt="";i.src=s.cover;i.className="cv";return i}
   const d=document.createElement("span");d.className="cv ph";d.style.setProperty("--h",hueOf(s.title||"?"));
-  d.textContent=(s.title||"?").trim().charAt(0).toUpperCase();return d;
+  const l=document.createElement("b");l.textContent=(s.title||"?").trim().charAt(0).toUpperCase();d.append(l);return d;
 }
 function mkAct(cls,ic,title,fn){const b=document.createElement("button");b.type="button";b.className="ico "+cls;b.innerHTML=IC[ic];b.title=title;b.setAttribute("aria-label",title);b.onclick=e=>{e.stopPropagation();fn()};return b}
+function fillView(box,list,q){const g=view==="grid";box.className=g?"cards":"songs";(g?fillCards:fillRows)(box,list,q)}
 function fillCards(box,list,getQueue){box.innerHTML="";list.forEach(x=>box.appendChild(cardFor(x,getQueue)))}
 function cardFor(s,getQueue){
   const c=document.createElement("div");c.className="card";
@@ -962,7 +1041,7 @@ function renderAll(){
     artist:(a,b)=>(!a.artist)-(!b.artist)||loc(a.artist,b.artist)||loc(a.title,b.title)}[$("fSort").value];
   const l=libAll.filter(s=>(!q||(s.title+" "+(s.artist||"")).toLowerCase().includes(q))&&(!src||s.source===src)&&(!demo||s.demo)).sort(cmp);
   $("allCount").textContent=l.length===libAll.length?`${l.length} song${l.length===1?"":"s"}`:`${l.length} of ${libAll.length} songs`;
-  fillRows($("all"),l,()=>l);
+  fillView($("all"),l,()=>l);
   if(!l.length){const d=document.createElement("div");d.className="empty";d.textContent=libAll.length?"No songs match these filters.":"No songs yet.";$("all").appendChild(d)}
 }
 function fillRows(box,list,getQueue){box.innerHTML="";list.forEach(s=>box.appendChild(rowFor(s,getQueue)))}
@@ -971,8 +1050,8 @@ function rowFor(s,getQueue){
   const p=document.createElement("button");p.className="play";
   p.innerHTML=(s.cover?`<img class="cv" alt="" src="${esc(s.cover)}">`:'<span class="cv"></span>')+'<span class="meta"><b></b><small></small></span><span class="n"><span class="src"></span><span class="cn"></span></span>';
   p.replaceChild(coverEl(s),p.firstChild);
-  p.querySelector("b").textContent=s.title;
-  const sm=p.querySelector("small");sm.textContent=s.artist||"";sm.hidden=!s.artist;
+  p.querySelector(".meta b").textContent=s.title;
+  const sm=p.querySelector(".meta small");sm.textContent=s.artist||"";sm.hidden=!s.artist;
   p.querySelector(".src").textContent=s.source==="lrclib"?"synced ·":s.source==="whisper"?"transcribed ·":"";
   p.querySelector(".cn").textContent=s.lines+" lines";
   p.onclick=()=>openFromLib(s,getQueue());row.append(p);
@@ -1036,6 +1115,8 @@ $("allBtn").onclick=()=>{renderAll();$("allDlg").showModal()};
   [$("allDlg"),$("infoDlg")].forEach(d=>d.addEventListener("cancel",e=>{e.preventDefault();d.close()}));
 }
 $("showAll").onclick=()=>$("allBtn").click();
+function setView(v){view=v;store.set("ls-view",v);["vGrid","vGrid2"].forEach(i=>$(i).setAttribute("aria-pressed",String(v==="grid")));["vList","vList2"].forEach(i=>$(i).setAttribute("aria-pressed",String(v==="list")));renderLib()}
+["vGrid","vGrid2"].forEach(i=>$(i).onclick=()=>setView("grid"));["vList","vList2"].forEach(i=>$(i).onclick=()=>setView("list"));
 $("nvSearch").onclick=()=>{$("allBtn").click();setTimeout(()=>$("q").focus(),60)};
 $("nvUp").onclick=()=>$("drop").click();
 $("nvHome").onclick=()=>$("home").scrollTo({top:0,behavior:"smooth"});
@@ -1057,7 +1138,7 @@ function applyVol(){                                 // volume goes through the 
   if(gainNode&&vizOn){gainNode.gain.value=v;player.volume=1;player.muted=false}
   else{player.volume=v;player.muted=muted}
   const off=muted||vol===0;
-  $("vol").innerHTML=off?IC.mute:IC.vol;$("vol").title=off?"Unmute (M)":"Mute (M)";$("vol").setAttribute("aria-label",off?"Unmute":"Mute");
+  $("vol").innerHTML=off?IC.mute:IC.vol;$("vol").dataset.tip=off?"Unmute (M)":"Mute (M)";$("vol").setAttribute("aria-label",off?"Unmute":"Mute");
   $("vsl").value=muted?0:Math.round(vol*100);
 }
 function setVol(v){vol=Math.max(0,Math.min(1,v));if(vol>0)muted=false;store.set("ls-vol",vol);store.set("ls-mute",muted?"1":"0");applyVol()}
@@ -1567,6 +1648,9 @@ document.addEventListener("keydown",e=>{
 function closeMenus(except){menus.forEach(([b,m])=>{if(m!==except){m.hidden=true;b.setAttribute("aria-expanded","false")}})}
 function wire(b,m){menus.push([b,m]);b.onclick=e=>{e.stopPropagation();const open=m.hidden;closeMenus();m.hidden=!open;b.setAttribute("aria-expanded",String(open))}}
 wire($("bTheme"),$("mTheme"));wire($("bCam"),$("mCam"));wire($("bStyle"),$("mStyle"));wire($("bZoom"),$("mZoom"));wire($("bMore"),$("mMore"));
+function tipify(b,up){const t=b.dataset.tip||b.getAttribute("aria-label")||b.title;if(!t)return;b.dataset.tip=t;b.removeAttribute("title");b.classList.add("tipb");if(up)b.classList.add("up")}
+document.querySelectorAll("#opts .ib,#exp,#vGrid,#vList,#vGrid2,#vList2,#showAll,#infoCancel,#infoSave").forEach(b=>tipify(b));
+document.querySelectorAll("#bar .tp .ib,#bar .rt .ib,#bMore").forEach(b=>tipify(b,true));
 document.addEventListener("click",e=>{if(!e.target.closest(".dd"))closeMenus()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus()});
 function fillMenu(m,items,pick){
@@ -1615,7 +1699,7 @@ $("gr").oninput=e=>setGhost(+e.target.value);
 $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);$("sbl").oninput=e=>setSBlur(+e.target.value);$("ssp").oninput=e=>setSSpeed(+e.target.value);
 
 VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),VIS,m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;mark($("mVis"),vmode);
-setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
+setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setView(view);setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
 boot();
 </script>
 </body>
