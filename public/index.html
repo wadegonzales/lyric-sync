@@ -807,6 +807,23 @@ body.fx #curfx{opacity:1}
 .qnote{padding:10px 6px;font-size:12.5px;color:var(--dim)}
 #qYtBtn{color:var(--yt,#ff2d3d);--acc:var(--yt,#ff2d3d);width:100%;justify-content:flex-start;padding:10px 4px}
 #qYtBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* floating mini player (v28) */
+#mini{position:fixed;z-index:6;right:18px;bottom:18px;width:min(380px,calc(100vw - 24px));display:flex;align-items:center;gap:2px;padding:8px 10px 11px 8px;border-radius:18px;overflow:hidden;
+  background:color-mix(in srgb,var(--panel) 88%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 1px color-mix(in srgb,var(--acc) 28%,var(--line));animation:miniIn .5s var(--spring,var(--ios)) backwards}
+@keyframes miniIn{from{opacity:0;transform:translateY(26px) scale(.94)}}
+#mini .mi-main{background:none!important;box-shadow:none!important;border:0!important;flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:0}
+#mini .mi-cv{flex:none;width:44px;height:44px;border-radius:10px;overflow:hidden;display:block;position:relative}
+#mini .mi-cv .cv{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;border-radius:0}
+#mini .mi-t{min-width:0;display:flex;flex-direction:column}
+#mini .mi-t b{font:500 13.5px/1.3 'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg,inherit)}
+#mini .mi-t small{font-size:11.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mini .ib{width:38px;height:38px;flex:none}#mini .ib svg{width:22px!important;height:22px!important}
+#mini .mi-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--fg,#fff) 12%,transparent)}
+#mini .mi-bar i{display:block;height:100%;width:0;background:var(--acc)}
+body.hasmini #intro{padding-bottom:96px}
+@media(max-width:600px){#mini{right:12px;left:12px;width:auto;bottom:calc(12px + env(safe-area-inset-bottom))}#mini .ib{width:34px;height:34px}}
 </style>
 </head>
 <body>
@@ -833,6 +850,7 @@ body.fx #curfx{opacity:1}
     </div></div>
 </div>
 <button class="ib back3d" id="back" aria-label="Back to library" hidden><span>&lt;&lt;&lt;</span></button>
+<div id="mini" hidden><button class="mi-main" id="miOpen" type="button" aria-label="Back to the player"><span class="mi-cv" id="miCv"></span><span class="mi-t"><b id="miT"></b><small id="miA"></small></span></button><button class="ib" id="miPrev" aria-label="Previous"></button><button class="ib" id="miPlay" aria-label="Play or pause"></button><button class="ib" id="miNext" aria-label="Next"></button><button class="ib" id="miX" aria-label="Close player"></button><i class="mi-bar"><i id="miFill"></i></i></div>
 <div id="np" hidden><b id="npT"></b><small id="npA"></small></div>
 <button class="ib" id="follow" aria-label="Back to the current line" title="Back to the current line" hidden></button>
 
@@ -1371,7 +1389,7 @@ $("unlock").onclick=unlock;$("pw").onkeydown=e=>{if(e.key==="Enter")unlock()};
 let player=new Audio();const LEAD=.1;
 let off=0,lastTs=0,lastPos=0,lastMs=0,playIco="",raf=0,seeking=false,active=-2;
 let lines=[],lis=[];const ul=$("lines");
-function playNext(){if(qPos>=0&&queue[qPos+1])playQ(qPos+1)}
+function playNext(){if(miniMode)stayMini=true;if(qPos>=0&&queue[qPos+1])playQ(qPos+1)}
 let vol=store.get("ls-vol")===null?1:Math.max(0,Math.min(1,+store.get("ls-vol")||0)),muted=store.get("ls-mute")==="1",gainNode=null;
 function applyVol(){                                 // volume goes through the audio graph when the spectrum is on (works on phones too)
   const v=muted?0:vol;
@@ -1392,9 +1410,10 @@ function showNp(){
 $("np").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
 $("bcInfo").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
 function playPrev(){
-  if(player.currentTime>3||qPos<1)player.currentTime=0;else playQ(qPos-1);
+  if(player.currentTime>3||qPos<1)player.currentTime=0;else{if(miniMode)stayMini=true;playQ(qPos-1)}
 }
 function playNextBtn(){
+  if(miniMode)stayMini=true;
   if(qPos>=0&&queue[qPos+1])playQ(qPos+1);else toast("That's the last song. Open the queue to add more.",3500);
 }
 $("prev").onclick=playPrev;$("next").onclick=playNextBtn;$("bQueue").onclick=openQ;
@@ -1486,6 +1505,9 @@ function openSong(song,src,id){
   songCols=null;applyViz();clearCv();
   if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c)}});
   newPlayer(src||"",id);build();setCvBg(song.cover);
+  const keep=miniMode&&stayMini;stayMini=false;
+  if(miniMode&&!keep)leaveMini();
+  if(keep){setEdit(false);setMedia();showNp();miniInfo();setCvBg("");player.play();miniSync();return}
   $("intro").hidden=true;$("stage").hidden=false;$("back").hidden=false;
   $("viz").hidden=!vizWanted;sizeViz();setEdit(false);setMedia();showNp();
   player.play();cancelAnimationFrame(raf);loop();wake();
@@ -1879,11 +1901,44 @@ $("seek").oninput=e=>{seeking=true;player.currentTime=e.target.value/1000*player
 $("seek").onchange=()=>seeking=false;
 const toggleFs=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $("fs").onclick=toggleFs;
-$("back").onclick=()=>{
+let miniMode=false,stayMini=false,miniT=0;
+function miniSync(){
+  if(!miniMode)return;
+  const ic=player.paused?"play":"pause";if($("miPlay").dataset.i!==ic){$("miPlay").dataset.i=ic;$("miPlay").innerHTML=IC[ic]}
+  const d=player.duration||0;$("miFill").style.width=d?Math.min(100,player.currentTime/d*100)+"%":"0%";
+}
+function miniInfo(){
+  $("miT").textContent=curSong.title||"Lyricode";$("miA").textContent=curSong.artist||"";$("miA").hidden=!curSong.artist;
+  $("miCv").replaceChildren(coverEl(curSong));
+}
+function enterMini(){
+  cancelAnimationFrame(raf);follow();setEdit(false);
+  document.body.classList.remove("hascv","idle");clearCv();
+  $("viz").hidden=true;$("stage").hidden=true;$("back").hidden=true;$("np").hidden=true;$("intro").hidden=false;$("prog").style.display="none";
+  msg("");fileIn.value="";
+  miniMode=true;miniInfo();$("mini").hidden=false;document.body.classList.add("hasmini");
+  clearInterval(miniT);miniT=setInterval(miniSync,400);miniSync();loadLib();
+}
+function leaveMini(){miniMode=false;clearInterval(miniT);$("mini").hidden=true;document.body.classList.remove("hasmini")}
+function restoreStage(){
+  leaveMini();
+  $("intro").hidden=true;$("stage").hidden=false;$("back").hidden=false;
+  $("viz").hidden=!vizWanted;sizeViz();showNp();
+  setCvBg(curSong.cover);if(songCols)applyCv(songCols);
+  cancelAnimationFrame(raf);loop();wake();
+}
+function closeMini(){
+  leaveMini();try{player.pause()}catch{}if(player.yt)player.destroy();curId=null;curEntry=null;document.body.classList.remove("idle");
+}
+$("back").onclick=()=>{if(curSong&&player)enterMini();else{
   cancelAnimationFrame(raf);player.pause();if(player.yt)player.destroy();document.body.classList.remove("hascv");clearCv();follow();setEdit(false);
   $("viz").hidden=true;$("stage").hidden=true;$("back").hidden=true;$("np").hidden=true;$("intro").hidden=false;$("prog").style.display="none";
-  msg("");fileIn.value="";curId=null;document.body.classList.remove("idle");loadLib();
+  msg("");fileIn.value="";curId=null;document.body.classList.remove("idle");loadLib();}
 };
+$("miOpen").onclick=restoreStage;
+$("miPlay").onclick=()=>player.paused?player.play():player.pause();
+$("miPrev").onclick=playPrev;$("miNext").onclick=playNextBtn;$("miX").onclick=closeMini;
+$("miPrev").innerHTML=IC.prev;$("miNext").innerHTML=IC.next;$("miX").innerHTML=IC.close;
 $("dl").onclick=()=>{
   const st=s=>`[${String(Math.floor(s/60)).padStart(2,"0")}:${(s%60).toFixed(2).padStart(5,"0")}]`;
   save(new Blob([lines.map(l=>st(l.start)+l.text).join("\n")],{type:"text/plain"}),name+".lrc");
