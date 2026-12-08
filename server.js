@@ -44,8 +44,14 @@ function rateLimit(req, res, next) {
 
 // Everything under /api (and private /audio) needs your ACCESS_KEY. Only /api/demo, /healthz and the page itself are open.
 const KEY = process.env.ACCESS_KEY || "";
+// TEMPORARY: open access for everyone
+const OPEN = true;
+
 const fails = new Map();
 function auth(req, res, next) {
+  
+    if (OPEN) return next();
+  
   if (!KEY) return useSb ? res.status(503).json({ error: "Set ACCESS_KEY on the server first." }) : next();
   const now = Date.now();
   const recent = (fails.get(req.ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
