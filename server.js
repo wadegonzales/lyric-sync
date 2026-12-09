@@ -377,6 +377,39 @@ app.get("/api/library/:id", validId, wrap(async (req, res) => {
 }));
 // Chords detected in the browser from the audio file, saved so they only have to be worked out once
 const CHORD_RE = /^[A-G][#b]?(m|7|maj7|m7|sus2|sus4)?$/;
+// Read chords + lyrics out of screenshots of a chord sheet (admin only). The page lines the result up with the song's own lyric timing.
+const SHEET_PROMPT = `You read screenshots of guitar chord sheets (lyrics with chord names written above the words).
+Return ONLY JSON: {"key": "" or the key if the sheet states one (like "Am"), "lines": [{"text": "...", "chords": [{"name": "Am", "word": 0}]}]}
+Rules:
+- One entry per lyric line, top to bottom, across all images in the order given. "text" is the lyric line only, without the chords.
+- "word" is the zero-based index of the lyric word the chord is written above. If a chord sits between two words, use the word after it. If it is past the last word, use the last word.
+- A line of only chords (intro, instrumental, interlude, e.g. "Intro: C G Am F") has "text": "" and its chords in playing order, each with "word": 0.
+- Copy chord names exactly as written (Am7, F#m, Cadd9, D/F#, Bbmaj7). Do not invent or fix chords.
+- Skip section labels like [Chorus] or Verse 2, capo notes, tab, chord diagrams, ads, buttons and page chrome.
+- If a section is marked as repeated (x2) just return it once.`;
+app.post("/api/chordsheet/read", wrap(async (req, res) => {
+  const imgs = Array.isArray(req.body && req.body.images) ? req.body.images.slice(0, 4) : [];
+  if (!imgs.length || !imgs.every((u) => typeof u === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(u)))
+    return res.status(400).json({ error: "Send up to 4 screenshots (JPG, PNG or WebP)." });
+  let out;
+  try {
+    const r = await openai.chat.completions.create({
+      model: process.env.VISION_MODEL || "gpt-4o", temperature: 0, max_tokens: 4096, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: SHEET_PROMPT },
+        { role: "user", content: [{ type: "text", text: "Here are the screenshots of the chord sheet." }, ...imgs.map((u) => ({ type: "image_url", image_url: { url: u, detail: "high" } }))] }],
+    });
+    out = JSON.parse(r.choices[0].message.content || "{}");
+  } catch (e) {
+    console.error("chordsheet:", e && e.message);
+    return res.status(502).json({ error: "I couldn't read those screenshots right now. Check the OpenAI key and spending limit, then try again." });
+  }
+  const lines = (Array.isArray(out.lines) ? out.lines : []).slice(0, 400).map((l) => ({
+    text: String((l && l.text) || "").slice(0, 300),
+    chords: (Array.isArray(l && l.chords) ? l.chords : []).slice(0, 24).map((c) => ({ name: String((c && c.name) || "").slice(0, 14), word: Math.max(0, Math.min(80, parseInt(c && c.word, 10) || 0)) })).filter((c) => c.name),
+  })).filter((l) => l.text.trim() || l.chords.length);
+  res.json({ lines, key: String(out.key || "").slice(0, 4) });
+}));
+
 app.put("/api/chords/:id", validId, wrap(async (req, res) => {
   const s = await store.get(req.params.id);
   if (!s || s.yt) return res.status(404).json({ error: "Not found." });
@@ -386,7 +419,7 @@ app.put("/api/chords/:id", validId, wrap(async (req, res) => {
   if (!arr) return res.status(400).json({ error: "Bad chords." });
   const chords = arr.filter((c) => Array.isArray(c) && Number.isFinite(+c[0]) && Number.isFinite(+c[1]) && CHORD_RE.test(String(c[2])))
     .map((c) => [Math.round(c[0] * 100) / 100, Math.round(c[1] * 100) / 100, String(c[2])]);
-  await store.putChords(req.params.id, { v: 1, chords, key: String(b.key || "").slice(0, 4), created: Date.now() });
+  await store.putChords(req.params.id, { v: 1, chords, key: String(b.key || "").slice(0, 4), created: Date.now(), src: b.src === "sheet" ? "sheet" : "auto" });
   res.json({ ok: true, count: chords.length });
 }));
 
