@@ -303,7 +303,7 @@ app.get("/api/demo/:id", validId, wrap(async (req, res) => {
 app.use(express.static("public"));
 
 // --- Guests can search/play YouTube and open a shared song. Everything else needs your password (admin).
-const OPEN_API = [/^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
+const OPEN_API = [/^\/hits$/, /^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
 app.use("/api", (req, res, next) => (OPEN_API.some((r) => r.test(req.path)) ? next() : auth(req, res, next)));
 app.get("/api/shared/:id", validId, wrap(async (req, res) => {
   if (!shareOk(req.params.id, req.query.t)) return res.status(403).json({ error: "This share link is not valid." });
@@ -453,6 +453,28 @@ app.get("/api/related", wrap(async (req, res) => {
     for (let i = 0; i < 3; i++) tops.forEach((t) => { if (t[i] && t[i].title) out.push(t[i]); });
     res.json(keep(k, out.slice(0, 18)));
   } catch { res.status(502).json({ error: "Couldn't load related songs right now." }); }
+}));
+
+// Suggestions for the queue drawer: today's top hits, or an artist's own top songs (Deezer, free, no key)
+app.get("/api/hits", wrap(async (req, res) => {
+  const type = req.query.type === "artist" ? "artist" : "top", name = String(req.query.artist || "").trim().slice(0, 80);
+  if (type === "artist" && name.length < 2) return res.json([]);
+  const k = "h:" + type + ":" + (type === "artist" ? name.toLowerCase() : ""), hit = cached(k, type === "top" ? 6 * 3600000 : 24 * 3600000);
+  if (hit) return res.json(hit);
+  const now = Date.now(), recent = (ytHits.get(req.ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 30) return res.status(429).json({ error: "Too many searches. Wait a minute." });
+  recent.push(now); ytHits.set(req.ip, recent);
+  const dz = async (p) => { const r = await fetch("https://api.deezer.com/" + p, { signal: AbortSignal.timeout(6000) }); return r.json(); };
+  const pick = (t, who) => ({ title: String(t.title_short || t.title || "").slice(0, 120), artist: String(who || (t.artist && t.artist.name) || "").slice(0, 80), cover: (t.album && t.album.cover_medium) || "" });
+  try {
+    let out;
+    if (type === "top") out = ((await dz("chart/0/tracks?limit=30")).data || []).map((t) => pick(t));
+    else {
+      const a = ((await dz("search/artist?limit=3&q=" + encodeURIComponent(name))).data || []).find((x) => chanMatches(name, x.name) || chanMatches(x.name, name));
+      out = a ? ((await dz(`artist/${a.id}/top?limit=20`)).data || []).map((t) => pick(t, a.name)) : [];
+    }
+    res.json(keep(k, out.filter((t) => t.title && t.artist)));
+  } catch { res.status(502).json({ error: "Couldn't load suggestions right now." }); }
 }));
 
 // Read chords + lyrics out of screenshots of a chord sheet (admin only). The page lines the result up with the song's own lyric timing.
