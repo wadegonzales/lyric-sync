@@ -774,6 +774,12 @@ body.fx #curfx{opacity:1}
 #curfx.press i{animation:curPress .5s var(--ios)}
 @keyframes curPress{0%{transform:scale(.6);opacity:1}100%{transform:scale(5);opacity:0}}
 #curfx.over i{border-color:var(--acc);transform:scale(1.3)}
+#curfx i::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+@media(pointer:fine){
+  body.fx,body.fx *{cursor:none!important}
+  body.fx:has(dialog[open]),body.fx:has(dialog[open]) *{cursor:auto!important}
+  body.fx:has(dialog[open]) :is(button,a,summary,select,label,[role=button]){cursor:pointer!important}
+}
 @media(pointer:coarse){#curfx{display:none}}
 @media(prefers-reduced-motion:reduce){#curfx i{animation:none}}
 
@@ -822,7 +828,8 @@ kbd{font:500 12px/1 'JetBrains Mono',monospace;padding:5px 8px;border-radius:7px
   body.qopen #bar{width:min(1000px,calc(100vw - var(--qw) - 32px))}
 }
 @media(max-width:999px){body.qopen #mini{display:none}}
-@media(max-width:560px){#nvHome{display:none}}
+@media(max-width:560px){#nvHome,#nvSearch{display:none!important}}
+@media(max-width:560px){#nav{gap:2px;padding-left:8px;padding-right:8px}#nav .ng{gap:0}#nav .nv{width:36px}#nav .logo{font-size:15px}}
 .qbody{overflow:auto;display:flex;flex-direction:column;gap:10px;padding:6px 14px 16px;min-height:0;overscroll-behavior:contain}
 #qAdd{--acc:var(--yt,#ff2d3d);display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 16%,var(--panel)),color-mix(in srgb,var(--acc) 5%,var(--panel)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent);flex:none}
 #qAdd:focus-within{box-shadow:inset 0 0 0 1.5px var(--acc),0 0 24px color-mix(in srgb,var(--acc) 30%,transparent)}
@@ -910,13 +917,13 @@ body.hasmini #intro{padding-bottom:96px}
       <button class="nv" id="allBtn" aria-haspopup="dialog" hidden><i id="allIc"></i><span class="lb">Songs</span><span class="cnt" id="allN"></span></button>
       <button class="nv" id="nvQ"><i id="nvQi"></i><span class="lb">Queue</span><span class="cnt" id="nvQn" hidden></span></button>
       <button class="nv priv" id="nvUp"><i data-ic="upload"></i><span class="lb">Upload</span></button>
+      <button class="nv" id="nvAcct" type="button" aria-label="Admin sign in"><i id="acctIc"></i><span class="lb" id="acctLb">Admin sign in</span></button>
     </div>
   </nav>
   <main id="home">
     <div id="hero">
       <h2 id="greet">Welcome back</h2>
       <p class="sub" id="sub">Drop a song. Watch the lyrics get written.</p>
-      <button type="button" id="nvAcct" class="acct"></button>
     </div>
     <div id="up">
       <div id="drop" class="priv" tabindex="0" role="button" aria-label="Choose an audio file">Drop a song here, or click to choose</div>
@@ -940,8 +947,11 @@ body.hasmini #intro{padding-bottom:96px}
     <div id="msg" role="status"></div>
     <div id="recentHd" class="sec" hidden><h3>Recent</h3><span class="seg"><button class="ib sm" id="vGrid" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib sm" id="showAll" type="button" aria-label="Show all songs"></button></div>
     <div id="lib" class="cards"></div>
+    <div id="plHd" class="sec" hidden><h3>Playlists</h3></div>
+    <div id="plHome" class="cards" hidden></div>
     <div id="starHd" class="sec" hidden><h3>On your demo page</h3></div>
     <div id="stars" class="cards"></div>
+    <label class="chk priv" id="gShowRow"><input type="checkbox" id="gShow" checked> Let guests see and play my library and playlists</label>
     <p class="foot priv"><a href="/demo" target="_blank" rel="noopener">Public demo page ↗</a></p>
     <input id="file" type="file" accept="audio/*" hidden>
   </main>
@@ -996,7 +1006,7 @@ body.hasmini #intro{padding-bottom:96px}
 
 <aside id="qDlg" aria-label="Queue" aria-hidden="true">
   <div class="dh"><button class="ib back3d" id="qX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="qT">Queue</h2><span class="sp"></span><button class="ib tipb up" id="qClear" type="button" aria-label="Clear the songs after this one" data-tip="Clear upcoming"></button></div>
-  <div class="qtabs priv" role="tablist"><button type="button" id="tQ" role="tab" aria-selected="true">Queue</button><button type="button" id="tP" role="tab" aria-selected="false">Playlists</button></div>
+  <div class="qtabs" role="tablist"><button type="button" id="tQ" role="tab" aria-selected="true">Queue</button><button type="button" id="tP" role="tab" aria-selected="false">Playlists</button></div>
   <div class="qbody" id="qPaneQ">
     <div id="qAdd"><span class="ytb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 8v8l7-4z"/></svg></span><input id="qSearch" type="text" inputmode="search" enterkeyhint="search" placeholder="Add a song: search YouTube or your library" autocomplete="off" aria-label="Add a song to the queue"><button class="ib tipb up" id="qGo" type="button" aria-label="Search YouTube" data-tip="Search"></button></div>
     <div id="qRes" hidden></div>
@@ -1006,7 +1016,7 @@ body.hasmini #intro{padding-bottom:96px}
     <p class="qhint">Press and hold a song, then drag it to change the order.</p>
   </div>
   <div class="qbody" id="qPaneP" hidden>
-    <div class="plnew"><input id="plName" type="text" maxlength="80" placeholder="New playlist name" autocomplete="off"><button type="button" id="plMake" class="lbtn">Save queue</button></div>
+    <div class="plnew priv"><input id="plName" type="text" maxlength="80" placeholder="New playlist name" autocomplete="off"><button type="button" id="plMake" class="lbtn">Save queue</button></div>
     <div id="plList" class="songs"></div>
     <p class="qhint">Tap a playlist to see its songs. The queue becomes the playlist when you press play.</p>
   </div>
@@ -1093,7 +1103,8 @@ var QRMOD=(()=>{var or=(L,T)=>()=>{try{return T||L((T={exports:{}}).exports,T),T
 <script>
 const $=id=>document.getElementById(id);
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-let DEMO=location.pathname.replace(/\/+$/,"")==="/demo",GUEST=false,sharedRef=null,sharedTok="";          // /demo = public page, no password, demo songs only
+const DEMO_PATH=location.pathname.replace(/\/+$/,"")==="/demo";
+let DEMO=DEMO_PATH,GUEST=false,sharedRef=null,sharedTok="";          // /demo = public page, no password, demo songs only
 let accessKey="";
 const H=()=>({"x-access-key":accessKey});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1194,16 +1205,18 @@ function friendly(e){
 }
 function enterGuest(){
   DEMO=true;GUEST=true;document.body.classList.add("demo","guest");
-  $("sub").textContent="Guest mode. Search YouTube or paste a link to play it with synced lyrics. Nothing is saved.";
-  $("recentHd").querySelector("h3").textContent="Demo songs";acctBtn();
+  $("sub").textContent=DEMO_PATH?"Demo library. Pick a song.":"Guest mode. Play the library and playlists, or search YouTube. Nothing is saved.";
+  $("recentHd").querySelector("h3").textContent=DEMO_PATH?"Demo songs":"Recent";acctBtn();
 }
-function acctBtn(){const b=$("nvAcct");b.textContent=GUEST?"Admin sign in":"Sign out";b.hidden=false}
+IC.lock=svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>');
+IC.out=svg('<path d="M10 5H6a1 1 0 00-1 1v12a1 1 0 001 1h4"/><path d="M15 8l4 4-4 4M19 12H9"/>');
+function acctBtn(){const t=GUEST?"Admin sign in":"Sign out";$("acctIc").innerHTML=GUEST?IC.lock:IC.out;$("acctLb").textContent=t;$("nvAcct").setAttribute("aria-label",t);$("nvAcct").hidden=false}
 $("nvAcct").onclick=()=>{
   if(GUEST){showLogin();return}
   store.set("ls-key","");store.set("ls-off","[]");try{sessionStorage.removeItem("ls-role")}catch{}
   (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).catch(()=>{}).then(()=>location.reload());
 };
-async function startApp(){await loadLib();if(!GUEST)loadPl();openFromUrl()}
+async function startApp(){await loadLib();if(!DEMO_PATH)loadPl();openFromUrl();if(!GUEST)loadSettings()}
 async function boot(){
   if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
   accessKey=store.get("ls-key")||"";
@@ -1365,13 +1378,14 @@ async function handle(file){
 }
 
 /* ---------- library: the main page shows the newest songs, the modal shows all of them ---------- */
+let playlists=[];const plOpen=new Set();
 let libAll=[],queue=[],qPos=-1,curEntry=null,curId=null,curSong={},name="lyrics";
 let view=store.get("ls-view")==="list"?"list":"grid";
 const RECENT=6,byNew=(a,b)=>b.created-a.created;
 async function loadLib(){
   let list=[];
   try{
-    const r=DEMO?await fetch("/api/demo"):await api("/api/library");
+    const r=DEMO?await fetch(DEMO_PATH?"/api/demo":"/api/guest/library"):await api("/api/library");
     if(r.ok){
       list=await r.json();
       if(r.headers.get("x-library-setup")==="old"&&!loadLib.warned){loadLib.warned=true;toast("Library loaded in basic mode. Run the updated supabase-setup.sql in Supabase to get covers, artists and the demo page.",15000)}
@@ -1384,10 +1398,11 @@ async function loadLib(){
 }
 function renderLib(){
   const has=libAll.length>0,sorted=[...libAll].sort(byNew);
-  $("nvSearch").hidden=DEMO;$("allBtn").hidden=!has;$("recentHd").hidden=!has;$("allN").textContent=libAll.length;
+  $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=!has;$("allN").textContent=libAll.length;
   $("showAll").hidden=sorted.length<=RECENT;
   fillView($("lib"),sorted.slice(0,RECENT),()=>sorted);
   const st=sorted.filter(x=>x.demo);$("starHd").hidden=DEMO||!st.length;fillView($("stars"),DEMO?[]:st.slice(0,RECENT),()=>st);
+  if(typeof renderPlHome==="function")renderPlHome();
   const h=new Date().getHours();$("greet").textContent=h<5?"Still up?":h<12?"Good morning":h<18?"Good afternoon":"Good evening";
   if($("allDlg").open)renderAll();
 }
@@ -1468,7 +1483,7 @@ function offSoon(song,id){
 addEventListener("offline",()=>toast("You're offline. Songs you played recently still work.",5000));
 addEventListener("online",()=>toast("Back online.",2000));
 async function openFromLib(s,q){
-  const r=DEMO?await fetch("/api/demo/"+s.id):await api("/api/library/"+s.id);
+  const r=DEMO?await fetch((DEMO_PATH?"/api/demo/":"/api/guest/song/")+s.id):await api("/api/library/"+s.id);
   if(!r.ok)return toast("Could not open that song.",6000,true);
   const song=await r.json();
   const blob=song.yt?null:await offGet(s.id);
@@ -2358,7 +2373,7 @@ addEventListener("pointermove",e=>{const r=document.documentElement.style;r.setP
     for(let gy=Math.ceil(y0/G)*G;gy<y0+2*R;gy+=G){g.beginPath();for(let gx=x0-ST;gx<=x0+2*R+ST;gx+=ST){const p=warp(gx,gy);gx<=x0-ST+.1?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1])}g.stroke()}
   }
   const step=()=>{
-    x+=(tx-x)*.22;y+=(ty-y)*.22;fx.style.transform=`translate3d(${x}px,${y}px,0)`;draw();
+    x+=(tx-x)*.5;y+=(ty-y)*.5;fx.style.transform=`translate3d(${x}px,${y}px,0)`;draw();
     if(Math.abs(tx-x)+Math.abs(ty-y)>.3||(rip&&performance.now()-rip<1800))requestAnimationFrame(step);else run=false;
   };
   const go=()=>{if(!run){run=true;requestAnimationFrame(step)}};
@@ -2479,18 +2494,25 @@ $("qSearch").addEventListener("input",qShowRes);
 $("qSearch").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();qSearchYT()}});
 $("qGo").onclick=qSearchYT;
 
+/* ---------- admin switch: guests may see the library ---------- */
+async function loadSettings(){try{const r=await api("/api/settings");if(r.ok)$("gShow").checked=!!(await r.json()).guestLibrary}catch{}}
+$("gShow").onchange=async()=>{
+  const on=$("gShow").checked;
+  try{const r=await api("/api/settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({guestLibrary:on})});
+    if(!r.ok)throw new Error("error "+r.status);
+    toast(on?"Guests can now see and play your library and playlists.":"Guests now only see songs you starred for the demo page.",5000);
+  }catch(e){$("gShow").checked=!on;toast("Could not change that: "+e.message,6000,true)}
+};
 /* ---------- playlists (admin) ---------- */
-let playlists=[];
-const plOpen=new Set();
 function qTab(t){
-  const p=t==="p"&&!DEMO;
+  const p=t==="p";
   $("qPaneQ").hidden=p;$("qPaneP").hidden=!p;
   $("tQ").setAttribute("aria-selected",String(!p));$("tP").setAttribute("aria-selected",String(p));
   if(p)renderPl();
 }
 $("tQ").onclick=()=>qTab("q");$("tP").onclick=()=>qTab("p");
 async function loadPl(){
-  try{const r=await api("/api/playlists");if(r.ok){playlists=await r.json();renderPl()}}catch{}
+  try{const r=GUEST?await fetch("/api/guest/playlists"):await api("/api/playlists");if(r.ok){playlists=await r.json();renderPl()}}catch{}
 }
 async function savePl(){
   try{
@@ -2517,9 +2539,25 @@ function plMake(){
 }
 $("plMake").onclick=plMake;$("plName").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();plMake()}});
 $("qSavePl").onclick=()=>{qTab("p");$("plName").focus()};
+function renderPlHome(){
+  const box=$("plHome");box.innerHTML="";
+  $("plHd").hidden=$("plHome").hidden=!playlists.length||DEMO_PATH;
+  if(DEMO_PATH)return;
+  playlists.forEach(p=>{
+    const c=document.createElement("div");c.className="card";
+    const o=document.createElement("button");o.type="button";o.className="open";
+    const art=document.createElement("span");art.className="art";
+    const first=p.items.map(plEntry).find(Boolean);art.append(coverEl(first||{title:p.name}));
+    const pl=document.createElement("span");pl.className="pl";pl.innerHTML=IC.play;art.append(pl);
+    const b=document.createElement("b");b.textContent=p.name;
+    const sm=document.createElement("small");sm.textContent=`${p.items.length} song${p.items.length===1?"":"s"}`;
+    o.append(art,b,sm);o.onclick=()=>plPlay(p,false);c.append(o);box.append(c);
+  });
+}
 function renderPl(){
+  renderPlHome();
   const box=$("plList");if(!box)return;box.innerHTML="";
-  if(!playlists.length){box.innerHTML='<div class="plempty">No playlists yet. Build a queue, name it above and press Save queue.</div>';return}
+  if(!playlists.length){box.innerHTML=`<div class="plempty">${DEMO?"No playlists yet.":"No playlists yet. Build a queue, name it above and press Save queue."}</div>`;return}
   playlists.forEach(p=>{
     const w=document.createElement("div");w.className="plwrap";
     const row=document.createElement("div");row.className="item";
@@ -2530,17 +2568,17 @@ function renderPl(){
     row.append(b,
       mkAct("","play","Play this playlist",()=>plPlay(p,false)),
       mkAct("","qadd","Add to the end of the queue",()=>plPlay(p,true)),
-      mkAct("","edit","Rename",()=>{const n=prompt("Playlist name",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl()}}),
-      mkAct("del","trash","Delete playlist",()=>{if(confirm(`Delete the playlist "${p.name}"?`)){playlists=playlists.filter(x=>x!==p);savePl();renderPl()}}));
+      ...(DEMO?[]:[mkAct("","edit","Rename",()=>{const n=prompt("Playlist name",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl()}}),
+      mkAct("del","trash","Delete playlist",()=>{if(confirm(`Delete the playlist "${p.name}"?`)){playlists=playlists.filter(x=>x!==p);savePl();renderPl()}})]));
     w.append(row);
     if(plOpen.has(p.id)){
       const it=document.createElement("div");it.className="plitems";
       p.items.forEach((x,i)=>{
         const r=document.createElement("div");r.className="plit";
         const t=document.createElement("span");t.textContent=x.title||"Untitled";if(x.artist){const sm=document.createElement("small");sm.textContent=" · "+x.artist;t.append(sm)}
-        r.append(t,mkAct("del","close","Remove from this playlist",()=>{p.items.splice(i,1);savePl();renderPl()}));it.append(r);
+        r.append(t);if(!DEMO)r.append(mkAct("del","close","Remove from this playlist",()=>{p.items.splice(i,1);savePl();renderPl()}));it.append(r);
       });
-      if(curEntry){const a=document.createElement("button");a.type="button";a.className="pladdnow lbtn";a.textContent="+ Add the song that is playing";
+      if(curEntry&&!DEMO){const a=document.createElement("button");a.type="button";a.className="pladdnow lbtn";a.textContent="+ Add the song that is playing";
         a.onclick=()=>{p.items.push(plItem(curEntry));savePl();renderPl();toast("Added to “"+p.name+"”.",2000)};it.append(a)}
       w.append(it);
     }
