@@ -803,7 +803,10 @@ body.fx #curfx{opacity:1}
 .pladdnow{align-self:flex-start;color:var(--acc);font-size:12.5px;padding:6px 0}
 .acct{background:none!important;box-shadow:none!important;border:0!important;color:var(--dim);font:inherit;font-size:12px;letter-spacing:.06em;text-decoration:underline;text-underline-offset:3px;padding:4px 0;margin-top:4px;cursor:pointer;opacity:.8}
 .acct:hover{opacity:1;color:var(--text)}
-#lockGuest{margin-top:6px}
+#lockPick{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+#lockPick button{width:min(250px,86vw);padding:18px 18px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+#lockPick b{font-size:17px;letter-spacing:.04em}#lockPick small{font-size:12px;color:var(--dim);line-height:1.45}
+#lockAdmin{display:flex;flex-direction:column;align-items:center;gap:12px}
 #shDlg{width:min(380px,94vw)}.shb{padding:6px 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px}
 #shQr{width:min(250px,70vw);height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
 #shUrl{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:12.5px}
@@ -946,11 +949,17 @@ body.hasmini #intro{padding-bottom:96px}
 
 <section id="lock" hidden>
   <h1>Lyricode</h1>
-  <p class="sub">Private library. Enter your password.</p>
-  <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
-  <button id="unlock">Unlock</button>
+  <p class="sub" id="lockSub">Choose how you want to enter.</p>
+  <div id="lockPick">
+    <button id="pickAdmin" type="button"><b>Admin</b><small>Password. Full access to the library.</small></button>
+    <button id="pickGuest" type="button"><b>Guest</b><small>No password. Search YouTube and play. Nothing is saved.</small></button>
+  </div>
+  <div id="lockAdmin" hidden>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="unlock">Unlock</button>
+    <button id="lockBack" type="button" class="acct">Back</button>
+  </div>
   <div id="lockmsg" role="status"></div>
-  <button id="lockGuest" type="button" class="acct">Continue as guest</button>
 </section>
 
 <svg width="0" height="0" style="position:fixed;pointer-events:none" aria-hidden="true"><filter id="lensF" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="lensMap" x="0" y="0" width="220" height="220" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="28" xChannelSelector="R" yChannelSelector="G" color-interpolation-filters="sRGB"/></filter></svg>
@@ -1161,8 +1170,16 @@ async function api(u,o={}){
   if(r.status===401)showLock("Please enter your password.");
   return r;
 }
-function showLock(t){$("lock").hidden=false;$("lockmsg").textContent=t||"";$("pw").focus()}
-addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("lock").hidden)$("lockGuest").click()});
+const lockView=a=>{$("lockPick").hidden=a;$("lockAdmin").hidden=!a;$("lockSub").textContent=a?"Admin. Enter your password.":"Choose how you want to enter.";if(a)setTimeout(()=>$("pw").focus(),30)};
+function showLock(t){$("lock").hidden=false;$("lockmsg").textContent=t||"";lockView(true)}      // password step (also used when a saved password stops working)
+function showLogin(){$("lock").hidden=false;$("lockmsg").textContent="";$("pw").value="";lockView(false)}   // the login page: Admin or Guest
+$("pickAdmin").onclick=()=>{$("lockmsg").textContent="";lockView(true)};
+$("lockBack").onclick=()=>{$("lockmsg").textContent="";lockView(false)};
+$("pickGuest").onclick=async()=>{
+  try{sessionStorage.setItem("ls-role","guest")}catch{}
+  $("lock").hidden=true;if(!GUEST){enterGuest();await startApp()}
+};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("lock").hidden&&GUEST)$("lock").hidden=true});
 async function unlock(){
   accessKey=$("pw").value;
   const r=await fetch("/api/ping",{headers:H()}).catch(()=>null);
@@ -1182,11 +1199,11 @@ function enterGuest(){
 }
 function acctBtn(){const b=$("nvAcct");b.textContent=GUEST?"Admin sign in":"Sign out";b.hidden=false}
 $("nvAcct").onclick=()=>{
-  if(GUEST){showLock("");return}
-  store.set("ls-key","");store.set("ls-off","[]");
+  if(GUEST){showLogin();return}
+  store.set("ls-key","");store.set("ls-off","[]");try{sessionStorage.removeItem("ls-role")}catch{}
   (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).catch(()=>{}).then(()=>location.reload());
 };
-$("lockGuest").onclick=()=>{$("lock").hidden=true;if(!GUEST){enterGuest();loadLib()}};
+async function startApp(){await loadLib();if(!GUEST)loadPl();openFromUrl()}
 async function boot(){
   if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
   accessKey=store.get("ls-key")||"";
@@ -1195,10 +1212,12 @@ async function boot(){
     if(r&&r.status===401){accessKey="";store.set("ls-key","")}
     else if(r&&r.status===429){accessKey=""}
   }
-  if(DEMO||!accessKey)enterGuest();else acctBtn();
-  await loadLib();
-  if(!GUEST)loadPl();
-  openFromUrl();
+  let guestPicked=false;try{guestPicked=sessionStorage.getItem("ls-role")==="guest"}catch{}
+  const link=/[?&](yt|s)=/.test(location.search);            // a shared link or QR code goes straight in
+  if(DEMO||(!accessKey&&(guestPicked||link)))enterGuest();
+  else if(!accessKey){showLogin();return}                     // nobody signed in yet: show the login page
+  else acctBtn();
+  await startApp();
 }
 
 /* ---------- file reading: tags, cover art, duration, compression ---------- */
