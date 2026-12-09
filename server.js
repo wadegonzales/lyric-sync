@@ -347,6 +347,19 @@ app.put("/api/playlists", wrap(async (req, res) => {
   await store.putPlaylists(list);
   res.json({ ok: true });
 }));
+// --- Continue on another device: the admin's "now playing" (song, position, queue), kept in memory.
+let handoff = null;
+app.get("/api/handoff", (req, res) => res.json({ now: Date.now(), h: handoff }));
+app.put("/api/handoff", (req, res) => {
+  const b = req.body || {}, s = b.song || {};
+  const str = (v, n) => String(v == null ? "" : v).slice(0, n);
+  const ent = (e) => ({ id: /^[a-f0-9]{16}$/.test(e && e.id) ? e.id : null, title: str(e && e.title, 200), artist: str(e && e.artist, 200), cover: str(e && e.cover, 400),
+    yt: /^[\w-]{11}$/.test(e && e.yt) ? e.yt : "", vid: /^[\w-]{11}$/.test(e && e.vid) ? e.vid : "", pend: !!(e && e.pend), lazy: str(e && e.lazy, 140) });
+  if (!(s.id || s.yt || s.vid)) return res.status(400).json({ error: "No song." });
+  handoff = { dev: str(b.dev, 40), name: str(b.name, 40), song: ent(s), t: Math.max(0, +b.t || 0), playing: !!b.playing, ts: Date.now(),
+    queue: (Array.isArray(b.queue) ? b.queue : []).slice(0, 60).map(ent), qPos: Math.max(0, Math.min(59, +b.qPos || 0)) };
+  res.json({ ok: true, ts: handoff.ts });
+});
 app.get("/api/ping", (req, res) => res.json({ ok: true }));
 // Open  https://your-site/api/storage-check?k=YOUR_PASSWORD  to test Supabase without spending any API credit
 app.get("/api/storage-check", wrap(async (req, res) => {
