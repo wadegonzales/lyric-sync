@@ -55,6 +55,10 @@ h1{text-shadow:var(--tsh)}
 #hand{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(92vw,460px);padding:10px 10px 10px 14px;background:var(--panel,var(--bg));color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.55)}
 #hand[hidden]{display:none}#hand .ht{min-width:0;flex:1}#hand b{display:block;font:600 13.5px/1.3 'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hand small{display:block;opacity:.6;font:400 11px/1.4 'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hand .go{border:0;border-radius:999px;background:var(--acc);color:#000;font:700 12.5px 'JetBrains Mono',monospace;padding:9px 14px;cursor:pointer;flex:none}#hand .x{border:0;background:transparent;color:var(--dim,inherit);font-size:18px;cursor:pointer;padding:4px 8px}
+#tabDlg{width:min(720px,96vw)}.tabb{padding:4px 18px 20px;display:flex;flex-direction:column;gap:10px;max-height:78vh;overflow:auto}.tabb p{margin:0;font-size:13px;opacity:.85}.tabb .tabn{font-size:11.5px;opacity:.55}
+#tabBody{display:flex;flex-wrap:wrap;gap:10px}.tb{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left}.tb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.tb .th{display:flex;gap:10px;align-items:baseline;margin-bottom:4px}.tb .th b{color:var(--acc);font:700 14px 'JetBrains Mono',monospace}.tb .th i{font:italic 400 10.5px 'JetBrains Mono',monospace;opacity:.55}
+.tb pre{margin:0;font:500 13px/1.25 'JetBrains Mono',monospace;color:var(--text)}.tb.st pre{opacity:.7}
 @font-face{font-family:'Banks Miles Single Line';src:url(/fonts/BanksMilesSingleLine.ttf) format('truetype');font-weight:100 900;font-display:swap}
 .menu .fnt{font-size:14px;white-space:nowrap;min-width:230px}.menu .fnt i{font-style:normal;font-size:20px;width:30px;text-align:center;flex:none;line-height:1}.menu .fnt small{display:block;opacity:.55;font:400 10px 'JetBrains Mono',monospace}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 15px/1.5 'JetBrains Mono',ui-monospace,monospace;overflow:hidden}
@@ -1137,6 +1141,15 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
     <p id="chListT">Chords in this song</p><div id="chList"></div><p id="chKey"></p>
   </div>
 </dialog>
+<dialog id="tabDlg" aria-labelledby="tabT">
+  <div class="dh"><button class="ib back3d" id="tabX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="tabT">Guitar tabs</h2></div>
+  <div class="tabb">
+    <p id="tabInfo"></p><p id="tabMsg" hidden></p>
+    <div class="shrow"><button type="button" id="tabRun" class="lbtn">Find picking and write tabs</button></div>
+    <div id="tabBody"></div>
+    <p class="tabn">Tabs are worked out from the recording, so they are a guide, not a transcription. They work best on a solo guitar. Frets are counted from the capo, and follow your tuning and capo choice in the chord window. Tap a block to play from there.</p>
+  </div>
+</dialog>
 <button id="chStat" type="button" hidden></button>
 
 <dialog id="kbDlg" aria-labelledby="kbT">
@@ -1195,7 +1208,7 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
     <div class="dd"><button class="ib" id="bMore" aria-label="More" title="More: sync, edit, lyric card, download" aria-haspopup="true" aria-expanded="false"></button>
       <div class="menu up" id="mMore" hidden>
         <div class="mrow"><button class="ib sm" id="sm" title="Lyrics later" aria-label="Lyrics later">−</button><label id="soBox" title="Type the seconds, or hold − / +"><span>sync</span><input id="so" type="number" inputmode="decimal" step="0.1" min="-60" max="60" value="0.0" aria-label="Sync offset in seconds"><span>s</span></label><button class="ib sm" id="sp" title="Lyrics earlier" aria-label="Lyrics earlier">+</button></div>
-        <div class="mrow"><button class="ib priv" id="bEdit" aria-label="Edit lyrics" title="Edit lyrics (E)" aria-pressed="false"></button><button class="ib priv" id="bTap" aria-label="Tap to sync" title="Tap to sync the timing" hidden></button><button class="ib priv" id="bUndo" aria-label="Undo last lyric change" title="Undo (Ctrl+Z)" hidden></button><button class="ib" id="bChord" aria-label="Chords" title="Chords (C)" aria-pressed="false" hidden></button><button class="ib" id="bShare" aria-label="Share link and QR code" title="Share link and QR code"></button><button class="ib" id="bCard" aria-label="Save a lyric card" title="Save a lyric card (image)"></button><button class="ib" id="dl" aria-label="Download .lrc" title="Download .lrc"></button></div>
+        <div class="mrow"><button class="ib priv" id="bEdit" aria-label="Edit lyrics" title="Edit lyrics (E)" aria-pressed="false"></button><button class="ib priv" id="bTap" aria-label="Tap to sync" title="Tap to sync the timing" hidden></button><button class="ib priv" id="bUndo" aria-label="Undo last lyric change" title="Undo (Ctrl+Z)" hidden></button><button class="ib" id="bChord" aria-label="Chords" title="Chords (C)" aria-pressed="false" hidden></button><button class="ib" id="bTab" aria-label="Guitar tabs" title="Guitar tabs: plucking and fingerstyle" hidden></button><button class="ib" id="bShare" aria-label="Share link and QR code" title="Share link and QR code"></button><button class="ib" id="bCard" aria-label="Save a lyric card" title="Save a lyric card (image)"></button><button class="ib" id="dl" aria-label="Download .lrc" title="Download .lrc"></button></div>
       </div></div>
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
   </div>
@@ -1658,7 +1671,7 @@ $("allBtn").onclick=()=>{renderAll();$("allDlg").showModal()};
     if(matchMedia("(prefers-reduced-motion:reduce)").matches)return _close.call(this,r);
     this.classList.add("closing");setTimeout(()=>{this.classList.remove("closing");_close.call(this,r)},260);
   };
-  [$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg")].forEach(d=>d.addEventListener("cancel",e=>{e.preventDefault();d.close()}));
+  [$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg"),$("tabDlg")].forEach(d=>d.addEventListener("cancel",e=>{e.preventDefault();d.close()}));
 }
 $("showAll").onclick=()=>$("allBtn").click();
 function setView(v){view=v;store.set("ls-view",v);["vGrid","vGrid2"].forEach(i=>$(i).setAttribute("aria-pressed",String(v==="grid")));["vList","vList2"].forEach(i=>$(i).setAttribute("aria-pressed",String(v==="list")));renderLib()}
@@ -1667,7 +1680,7 @@ $("nvSearch").onclick=()=>{$("allBtn").click();setTimeout(()=>$("q").focus(),60)
 $("nvUp").onclick=()=>$("drop").click();
 $("nvHome").onclick=()=>$("home").scrollTo({top:0,behavior:"smooth"});
 $("allX").onclick=()=>$("allDlg").close();
-[$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg")].forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));   // click the dim backdrop to close
+[$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg"),$("tabDlg")].forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));   // click the dim backdrop to close
 $("q").oninput=renderAll;$("fSort").onchange=$("fSrc").onchange=$("fDemo").onchange=renderAll;
 $("auto").checked=store.get("ls-auto")==="1";$("auto").onchange=()=>store.set("ls-auto",$("auto").checked?"1":"0");
 $("exp").onclick=async()=>{const r=await api("/api/export");if(!r.ok)return toast("Export failed.",5000,true);save(await r.blob(),"lyricode-backup.json")};
@@ -2216,6 +2229,7 @@ function setVisual(m){
 const CH_NN=["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"],CH_SUF=["","m","7","maj7","m7","sus2","sus4"];
 const CH_TONES=[[0,4,7],[0,3,7],[0,4,7,10],[0,4,7,11],[0,3,7,10],[0,2,7],[0,5,7]];
 let chData=null,chOn=store.get("ls-chords")!=="0",chBusy=false,chWorker=null,chK=-1,chLit=[],chT=0,chSel="",chVi=0,chCtx=null;
+IC.tab=svg('<path d="M3 5h18M3 9.3h18M3 13.6h18M3 18h18"/><path d="M8 3.5v4M13 11.5v4M17 7v4" stroke-width="2.6"/>');
 IC.chord=svg('<path d="M7 3v18M12 3v18M17 3v18M5 8h14M5 14h14"/><circle cx="12" cy="11" r="1.7" fill="currentColor" stroke="none"/>');
 $("bChord").innerHTML=IC.chord;
 /* the analysis runs in a Web Worker so the page stays smooth */
@@ -2478,7 +2492,7 @@ function chUI(){
   const ok=!!curSong&&!curSong.yt&&!!curId&&(!!chData||canDetect());
   $("bChord").hidden=!ok;$("bChord").setAttribute("aria-pressed",String(chHas()));
   $("bChord").title=chData?"Show or hide chords (C)":"Add chords";
-  $("chNow").hidden=!chHas();chK=-2;
+  $("bTab").hidden=!(chData&&!!curSong&&!curSong.yt&&!!curId);$("chNow").hidden=!chHas();chK=-2;
 }
 function chLoad(song){
   if(chWorker){try{chWorker.terminate()}catch{}chWorker=null}chBusy=false;$("chStat").hidden=true;chLit=[];
@@ -2522,6 +2536,152 @@ async function chDetect(){
   }catch(err){toast(String(err&&err.message||err),5000,true)}
   finally{chBusy=false;$("chStat").hidden=true}
 }
+
+/* ---------- tabs: finds plucked / fingerpicked parts and writes them as guitar tab ---------- */
+function TABW(){
+  const mk=N=>{const lg=Math.log2(N),rev=new Uint16Array(N),cs=new Float32Array(N/2),sn=new Float32Array(N/2);
+    for(let i=0;i<N;i++){let r=0;for(let b=0;b<lg;b++)if(i&(1<<b))r|=1<<(lg-1-b);rev[i]=r}
+    for(let i=0;i<N/2;i++){cs[i]=Math.cos(2*Math.PI*i/N);sn[i]=-Math.sin(2*Math.PI*i/N)}
+    const re=new Float32Array(N),im=new Float32Array(N);
+    return{re,im,run(x,o,len,win){re.fill(0);im.fill(0);for(let i=0;i<len;i++){const j=o+i;re[rev[i]]=j>=0&&j<x.length?x[j]*win[i]:0}
+      for(let sz=2;sz<=N;sz<<=1){const h=sz>>1,st=N/sz;for(let i=0;i<N;i+=sz)for(let j=0,k=0;j<h;j++,k+=st){const a=i+j,b=a+h,tr=re[b]*cs[k]-im[b]*sn[k],ti=re[b]*sn[k]+im[b]*cs[k];re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}}}};
+  self.onmessage=function(e){
+    const x=e.data.pcm,sr=e.data.sr,N1=1024,H=256,W=2048,NB=8192;
+    const hn=n=>{const w=new Float32Array(n);for(let i=0;i<n;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/(n-1));return w},h1=hn(N1),h2=hn(W);
+    const F1=mk(N1),nF=Math.max(0,Math.floor((x.length-N1)/H)+1);
+    if(nF<20){postMessage({on:[]});return}
+    const lo1=Math.max(1,Math.floor(100*N1/sr)),hi1=Math.min(N1/2-1,Math.floor(2500*N1/sr));
+    let prev=new Float32Array(N1/2);const flux=new Float32Array(nF);
+    for(let f=0;f<nF;f++){
+      F1.run(x,f*H,N1,h1);let s=0;
+      for(let b=lo1;b<=hi1;b++){const m=Math.log(1+30*Math.hypot(F1.re[b],F1.im[b]));const d=m-prev[b];if(d>0)s+=d;prev[b]=m}
+      flux[f]=s;if(f%200===0)postMessage({p:f/nF*.45});
+    }
+    const srt=Array.from(flux).sort((a,b)=>a-b),p95=srt[Math.floor(srt.length*.95)]||1;
+    const pk=[];
+    for(let f=3;f<nF-3;f++){
+      const v=flux[f];if(v<.22*p95)continue;
+      let mx=true,mean=0,c=0;for(let d=-8;d<=8;d++){const g=f+d;if(g<0||g>=nF)continue;mean+=flux[g];c++;if(d&&Math.abs(d)<=3&&flux[g]>v)mx=false}
+      if(!mx||v<mean/c*1.35)continue;
+      if(pk.length&&f-pk[pk.length-1]<4)continue;pk.push(f);
+    }
+    let er=0;for(let i=0;i<x.length;i+=7)er+=x[i]*x[i];const gr=Math.sqrt(er/(x.length/7))||1;
+    const FB=mk(NB),pre=new Float32Array(NB/2),post=new Float32Array(NB/2);
+    const blo=Math.floor(75*NB/sr),bhi=Math.min(NB/2-2,Math.floor(1100*NB/sr)),out=[];
+    const spec=(o,dst)=>{FB.run(x,o,W,h2);for(let b=0;b<NB/2;b++)dst[b]=Math.hypot(FB.re[b],FB.im[b])};
+    pk.forEach((f,ix)=>{
+      const o=f*H+256;let e=0;for(let i=0;i<W;i+=4){const v=x[o+i]||0;e+=v*v}
+      if(Math.sqrt(e/(W/4))<gr*.12)return;
+      spec(o-W-768,pre);spec(o,post);
+      let mx=0;for(let b=blo;b<=bhi;b++)if(post[b]>mx)mx=post[b];if(mx<=0)return;
+      const ps=[];
+      for(let b=blo+1;b<bhi;b++){
+        const v=post[b];if(v<.15*mx||v<post[b-1]||v<post[b+1])continue;
+        const pm=Math.max(pre[b-2],pre[b-1],pre[b],pre[b+1],pre[b+2]);if(v<1.6*pm)continue;        // only what is new since just before
+        const a=Math.log(post[b-1]+1e-9),c=Math.log(post[b]+1e-9),d=Math.log(post[b+1]+1e-9),q=(a-d)/(2*(a-2*c+d)||1e-9);
+        ps.push({f:(b+Math.max(-.5,Math.min(.5,q)))*sr/NB,m:v});
+      }
+      const sup=f=>{let t=0;for(let k=1;k<=5;k++){const c=Math.round(f*k*NB/sr),r=Math.max(1,Math.round(c*.012));let m=0;for(let b=c-r;b<=c+r;b++)if(b>0&&b<NB/2&&post[b]>m)m=post[b];t+=m/Math.sqrt(k)}return t};
+      const notes=[];let left=ps.slice(),first=0;
+      for(let n=0;n<4&&left.length;n++){
+        let bi=-1,bv=-1;left.forEach((p,i)=>{const v=sup(p.f);if(v>bv){bv=v;bi=i}});
+        if(n===0)first=bv;else if(bv<.35*first)break;
+        const best=left[bi];notes.push(best);
+        left=left.filter(p=>{const r=p.f/best.f,k=Math.round(r);return !(k>=1&&k<=6&&Math.abs(r-k)<.04*k)});
+      }
+      if(!notes.length)return;
+      notes.sort((a,b)=>a.f-b.f);
+      out.push([Math.round(f*H/sr*100)/100,notes.length,Math.round(69+12*Math.log2(notes[0].f/440))]);
+      if(ix%40===0)postMessage({p:.45+ix/pk.length*.55});
+    });
+    postMessage({on:out});
+  };
+}
+const TAB_BASE=[40,45,50,55,59,64],TAB_STR=["e","B","G","D","A","E"];   // low E to high e (midi); shown high e on top
+const tabAdj=()=>TAB_BASE.map(m=>m-chDown+chCapo);
+function tabFret(m0,v){                                 // where on the neck to play this sounding note: prefer the strings of the chord's own shape (also fixes octave slips)
+  const adj=tabAdj(),pl=v?v.filter(f=>f>0):[],mid=pl.length?pl.reduce((a,b)=>a+b,0)/pl.length:2;
+  let best=null,bs=1e9;
+  [0,-12,12].forEach(sh=>{const m=m0+sh;
+    for(let s=0;s<6;s++){const f=m-adj[s];if(f<0||f>14)continue;
+      const inShape=v&&v[s]===f,sc=(inShape?0:4)+(sh?2.2:0)+Math.abs(f-mid)*.6+(f>9?2:0);
+      if(sc<bs){bs=sc;best={s,f}}}});
+  return best;
+}
+function tabBuild(on){                                  // onsets + chords -> sections (plucked or strummed) and the single notes
+  const cs=chData.chords,segs=[],notes=[];
+  cs.forEach(c=>{
+    const [a,b]=c,list=on.filter(o=>o[0]>=a-.05&&o[0]<b),n=list.length,single=list.filter(o=>o[1]<=2),rate=n/Math.max(.5,b-a);
+    const pick=n>=3&&single.length/n>=.6&&rate>=1.2;
+    segs.push([a,b,pick?"p":"s"]);
+    if(pick)single.forEach(o=>{if(o[2]>=38&&o[2]<=88)notes.push([o[0],o[2]])});
+  });
+  return{v:1,s:segs,n:notes};
+}
+let tabBusy=false,tabWorker=null;
+async function tabDetect(){
+  if(tabBusy||!chData||!curId||curSong.yt)return;
+  const id=curId,AC=window.AudioContext||window.webkitAudioContext;tabBusy=true;tabUI();
+  const say=t=>{$("tabMsg").textContent=t};
+  try{
+    say("Reading the audio…");
+    const r=await fetch(player.currentSrc||player.src);if(!r.ok)throw new Error("Couldn't read the audio ("+r.status+").");
+    const raw=await r.arrayBuffer();let ctx;try{ctx=new AC({sampleRate:11025})}catch{ctx=new AC()}
+    const ab=await new Promise((ok,no)=>{const p=ctx.decodeAudioData(raw,ok,no);if(p&&p.catch)p.catch(no)});if(ctx.close)ctx.close();
+    const f=Math.max(1,Math.round(ab.sampleRate/11025)),n=Math.floor(ab.length/f),pcm=new Float32Array(n),cn=ab.numberOfChannels;
+    for(let c=0;c<cn;c++){const d=ab.getChannelData(c);for(let i=0;i<n;i++){let s=0;for(let j=0;j<f;j++)s+=d[i*f+j];pcm[i]+=s/f/cn}}
+    say("Listening for plucked notes… 0%");
+    const res=await new Promise((ok,no)=>{
+      const w=tabWorker=new Worker(URL.createObjectURL(new Blob(["("+TABW.toString()+")()"],{type:"text/javascript"})));
+      w.onmessage=e=>{if(e.data.p!=null)say("Listening for plucked notes… "+Math.round(e.data.p*100)+"%");else{ok(e.data);w.terminate()}};
+      w.onerror=()=>no(new Error("The tab listener failed to start."));w.postMessage({pcm,sr:ab.sampleRate/f},[pcm.buffer]);
+    });
+    tabWorker=null;if(curId!==id)return;
+    chData.tab=tabBuild(res.on);curSong.chords=chData;
+    const sv=await api("/api/chords/"+id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({chords:chData.chords,key:chData.key,src:chData.src,tab:chData.tab})});
+    if(!sv.ok)toast("Tabs found, but saving failed. They'll be gone on reload.",5000,true);
+  }catch(err){toast(String(err&&err.message||err),5000,true)}
+  finally{tabBusy=false;tabUI()}
+}
+function tabBlock(seg,i){
+  const [a,b,k]=seg,name=chData.chords.find(c=>c[0]===a&&c[1]===b)?.[2]||"",shown=chX(name),v=(chVoicings(shown)[0])||null;
+  const d=document.createElement("button");d.type="button";d.className="tb "+(k==="p"?"pk":"st");d.dataset.a=a;d.dataset.b=b;
+  const cols=k==="p"?Math.max(3,Math.min(14,Math.round((b-a)*3))):2,W=cols*2,L=TAB_STR.map(()=>Array(W).fill("-"));
+  if(k==="p"){
+    chData.tab.n.filter(o=>o[0]>=a-.05&&o[0]<b).forEach(o=>{
+      const m=tabFret(o[1],v);if(!m)return;
+      const c=Math.max(0,Math.min(cols-1,Math.round((o[0]-a)/Math.max(.3,b-a)*(cols-1)))),line=L[5-m.s],t=String(m.f);
+      for(let j=0;j<t.length&&c*2+j<W;j++)line[c*2+j]=t[j];
+    });
+  }else if(v){v.forEach((f,s)=>{if(f>=0){const t=String(f);L[5-s][1]=t[t.length-1]}else L[5-s][1]="x"})}
+  const h=document.createElement("div");h.className="th";h.innerHTML="<b></b><i></i>";h.firstChild.textContent=shown;h.lastChild.textContent=k==="p"?"picked":"strum";
+  const pre=document.createElement("pre");pre.textContent=L.map((r,j)=>TAB_STR[j]+"|"+r.join("")+"|").join("\n");
+  d.append(h,pre);
+  d.onclick=()=>{try{player.currentTime=Math.max(0,a-.1);player.play()}catch{}};
+  return d;
+}
+function tabRender(){
+  const box=$("tabBody");box.innerHTML="";
+  if(!chData||!chData.tab||!chData.tab.s.length){$("tabInfo").textContent="Not analysed yet.";return}
+  const t=chData.tab,np=t.s.filter(s=>s[2]==="p").length;
+  $("tabInfo").textContent=np?np+" of "+t.s.length+" chord sections sound plucked or fingerpicked. The rest are shown as strummed chord shapes.":"No plucking found. This song sounds strummed, so only the chord shapes are shown.";
+  t.s.forEach((s,i)=>box.append(tabBlock(s,i)));
+}
+function tabUI(){
+  const has=!!(chData&&chData.tab&&chData.tab.s.length);
+  $("tabRun").disabled=tabBusy;$("tabRun").textContent=tabBusy?"Analysing…":has?"Analyse again":"Find picking and write tabs";
+  $("tabMsg").hidden=!tabBusy;if(!tabBusy)tabRender();
+}
+let tabLit=null;
+setInterval(()=>{
+  if(!$("tabDlg").open||!chData||!chData.tab)return;
+  const t=player.currentTime||0;let hit=null;
+  $("tabBody").querySelectorAll(".tb").forEach(e=>{const on=t>=+e.dataset.a&&t<+e.dataset.b;e.classList.toggle("on",on);if(on)hit=e});
+  if(hit&&hit!==tabLit){tabLit=hit;try{hit.scrollIntoView({block:"nearest",behavior:"smooth"})}catch{}}
+},250);
+$("bTab").innerHTML=IC.tab;
+function tabOpen(){closeMenus();if(!chData){toast("Add chords first.",2200);return}$("tabDlg").showModal();tabUI()}
+$("bTab").onclick=tabOpen;$("tabX").onclick=()=>$("tabDlg").close();$("tabRun").onclick=tabDetect;
 
 /* ---------- chords from screenshots of a chord sheet ---------- */
 function chNorm(n){
