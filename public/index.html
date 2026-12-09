@@ -881,7 +881,9 @@ body.hasmini #intro{padding-bottom:96px}
 @media(max-width:600px){#mini{right:12px;left:12px;width:auto;bottom:calc(12px + env(safe-area-inset-bottom))}#mini .ib{width:34px;height:34px}}
 
 /* chords */
-.chs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:.55em 0 .2em}
+.chs{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ln.hasch{position:relative}.ln.hasch .tx{line-height:2.55}
+.chs .ch{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap}
 .ch{font:600 clamp(12px,.4em,20px)/1 'JetBrains Mono',monospace;color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,transparent);border:1px solid color-mix(in srgb,var(--acc) 50%,transparent);border-radius:8px;padding:.32em .65em;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
 .ch:hover{background:color-mix(in srgb,var(--acc) 24%,transparent)}
 .ch.on{background:var(--acc);color:#000;border-color:var(--acc);box-shadow:0 0 16px color-mix(in srgb,var(--acc) 70%,transparent)}
@@ -2325,7 +2327,7 @@ const chHas=()=>!!chData&&chOn;
 function chipsFor(li,i){
   let box=li.querySelector(":scope>.chs");
   li.chEls=[];
-  if(!chHas()){if(box)box.remove();return}
+  if(!chHas()){if(box)box.remove();li.classList.remove("hasch");return}
   if(!box){box=document.createElement("span");box.className="chs";li.prepend(box)}
   box.innerHTML="";
   const s=VS[i]-off-LEAD-.25,e=(i+1<lines.length?VS[i+1]:VE[i]+2)-off-LEAD-.25,arr=chData.chords,out=[];
@@ -2334,12 +2336,39 @@ function chipsFor(li,i){
     const last=out[out.length-1];
     if(last&&last.n===c[2])last.b=c[1];else out.push({n:c[2],a:c[0],b:c[1]});
   }
+  const txt=li.querySelector(".tx").textContent,toks=tokens(i),offs=[];let pos=0;
+  toks.forEach(t=>{const k=txt.indexOf(t.t,pos);offs.push(k<0?pos:k);if(k>=0)pos=k+t.t.length});
+  const where=a=>{const tl=a+off+LEAD;let k=0;for(let j=0;j<toks.length;j++){if(toks[j].s<=tl+.08)k=j;else break}return offs[k]||0};
   out.slice(0,8).forEach(c=>{
-    const b=document.createElement("button");b.type="button";b.className="ch";b.textContent=chX(c.n);b.title="Show "+chX(c.n)+" on the guitar";
+    const b=document.createElement("button");b.ci=where(c.a);b.type="button";b.className="ch";b.textContent=chX(c.n);b.title="Show "+chX(c.n)+" on the guitar";
     b.onclick=ev=>{ev.stopPropagation();chOpen(chX(c.n))};b.a=c.a;b.b=c.b;box.appendChild(b);li.chEls.push(b);
   });
-  if(!out.length)box.remove();
+  if(!out.length){box.remove();li.classList.remove("hasch")}else{li.classList.add("hasch");chLayout(li)}
 }
+/* put each chord right above the word where it changes (measured from the real text, so wrapping and zoom just work) */
+function chLayout(li){
+  const box=li&&li.querySelector(":scope>.chs");if(!box||!li.chEls||!li.chEls.length)return;
+  const tx=li.querySelector(".tx"),c0=li.chEls[0];
+  /* the lines sit in a 3D scene, so use a chip as the ruler: where does left/top 0 land on screen, and how far does 100px move it */
+  c0.style.left="0px";c0.style.top="0px";const o0=c0.getBoundingClientRect();
+  c0.style.left="100px";c0.style.top="100px";const o1=c0.getBoundingClientRect();
+  const sx=(o1.left-o0.left)/100||1,sy=(o1.top-o0.top)/100||1;
+  const nodes=[];let tot=0,nd;const w=document.createTreeWalker(tx,NodeFilter.SHOW_TEXT);
+  while((nd=w.nextNode())){nodes.push([nd,tot]);tot+=nd.length}
+  const rows=[];
+  li.chEls.forEach(ch=>{
+    let b=null;
+    for(const [n2,st] of nodes){if(ch.ci<st+n2.length){const r=document.createRange();r.setStart(n2,ch.ci-st);r.setEnd(n2,ch.ci-st+1);b=r.getClientRects()[0]||r.getBoundingClientRect();break}}
+    if(!b||(!b.width&&!b.height))return;
+    const h=ch.offsetHeight||20,top=(b.top-o0.top)/sy-h-(b.height/sy)*.06;
+    ch.style.top=Math.round(top)+"px";ch._x=(b.left-o0.left)/sx-2;ch._r=Math.round(top/6);
+    let row=rows.find(r=>Math.abs(r.k-ch._r)<=1);if(!row){row={k:ch._r,list:[]};rows.push(row)}row.list.push(ch);
+  });
+  rows.forEach(row=>{let edge=-1e9;row.list.sort((a,b)=>a._x-b._x).forEach(ch=>{const x=Math.max(ch._x,edge);ch.style.left=Math.round(x)+"px";edge=x+ch.offsetWidth+5})});
+}
+const chRelayout=()=>{if(chHas())lis.forEach(chLayout)};
+try{new ResizeObserver(()=>{clearTimeout(chRelayout.t);chRelayout.t=setTimeout(chRelayout,120)}).observe(ul)}catch{}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(chRelayout);
 function chSoon(){
   if(!chHas())return;clearTimeout(chT);
   chT=setTimeout(()=>{lis.forEach((li,i)=>chipsFor(li,i));if(active>=0&&lis[active])center(blockOf[active],active)},140);
