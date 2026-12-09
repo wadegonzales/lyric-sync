@@ -895,6 +895,7 @@ body.hasmini #intro{padding-bottom:96px}
 .chsvg .fl{stroke:color-mix(in srgb,var(--text) 28%,transparent);stroke-width:1.5}.chsvg .st{stroke:color-mix(in srgb,var(--text) 55%,transparent);stroke-width:1.6}
 .chsvg .nut{fill:var(--text)}.chsvg .dot{fill:var(--acc)}.chsvg .mk{fill:var(--text);stroke:var(--text);font:600 18px 'JetBrains Mono',monospace}.chsvg .mk.o{fill:none;stroke-width:2}
 .chsvg text.mk{stroke:none}.chsvg .fn{fill:var(--dim);font:500 13px 'JetBrains Mono',monospace}
+.chtune{align-items:center;gap:12px;font-size:12.5px;color:var(--dim)}.chtune select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}.capo{display:inline-flex;align-items:center;gap:6px}.capo .lbtn{padding:4px 10px}
 #chNotes,#chVn,#chKey{margin:0;font-size:12.5px;color:var(--dim)}
 #chList{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#chListT{margin:4px 0 0;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 #chList .ch{font-size:13px}
@@ -1061,6 +1062,7 @@ body.hasmini #intro{padding-bottom:96px}
     <p id="chNotes"></p>
     <div class="chd"><button type="button" id="chPrev" class="lbtn" aria-label="Previous shape">‹</button><div id="chDia"></div><button type="button" id="chNext" class="lbtn" aria-label="Next shape">›</button></div>
     <p id="chVn"></p>
+    <div class="shrow chtune"><label>Tuning <select id="chTun"><option value="0">Standard</option><option value="1">½ step down (Eb)</option><option value="2">1 step down (D)</option><option value="3">1½ steps down (Db)</option><option value="-1">½ step up</option><option value="-2">1 step up</option></select></label><span class="capo"><button type="button" id="chCapoM" class="lbtn" aria-label="Capo lower">−</button><span id="chCapoV">No capo</span><button type="button" id="chCapoP" class="lbtn" aria-label="Capo higher">+</button></span></div>
     <div class="shrow"><button type="button" id="chPlay" class="lbtn">Strum</button><button type="button" id="chRe" class="lbtn" hidden>Detect again</button><button type="button" id="chClr" class="lbtn" hidden>Remove chords</button></div>
     <p id="chListT">Chords in this song</p><div id="chList"></div><p id="chKey"></p>
   </div>
@@ -2242,6 +2244,9 @@ const CH_OPEN={Esus2:"024400",C:"x32010",C7:"x32310",Cmaj7:"x32000",Csus2:"x3001
   A:"x02220",Am:"x02210",A7:"x02020",Amaj7:"x02120",Am7:"x02010",Asus2:"x02200",Asus4:"x02230",B7:"x21202",Bm7:"x20202"};
 const CH_E=[[0,2,2,1,0,0],[0,2,2,0,0,0],[0,2,0,1,0,0],[0,2,1,1,0,0],[0,2,0,0,0,0],null,[0,2,2,2,0,0]];
 const CH_A=[[-1,0,2,2,2,0],[-1,0,2,2,1,0],[-1,0,2,0,2,0],[-1,0,2,1,2,0],[-1,0,2,0,1,0],[-1,0,2,2,0,0],[-1,0,2,2,3,0]];
+let chDown=+store.get("ls-chdown")||0,chCapo=+store.get("ls-chcapo")||0;       // tuning: semitones the guitar is tuned DOWN (negative = up); capo fret
+const chShift=()=>chDown-chCapo;
+function chX(n){const m=/^([A-G][#b]?)(.*)$/.exec(n||"");if(!m||!chShift())return n;const fl={Db:"C#","D#":"Eb",Gb:"F#","G#":"Ab","A#":"Bb",Cb:"B"},r=CH_NN.indexOf(fl[m[1]]||m[1]);return r<0?n:CH_NN[((r+chShift())%12+12)%12]+m[2]}
 const chParse=n=>{const m=/^([A-G][#b]?)(.*)$/.exec(n||"");if(!m)return null;const fl={Db:"C#","D#":"Eb",Gb:"F#","G#":"Ab","A#":"Bb",Cb:"B"};const r=CH_NN.indexOf(fl[m[1]]||m[1]),q=CH_SUF.indexOf(m[2]);return r<0||q<0?null:{r,q}};
 function chVoicings(name){
   const p=chParse(name);if(!p)return[];const list=[],seen=new Set();
@@ -2267,13 +2272,15 @@ function chSvg(v){
   v.forEach((f,s)=>{if(f>0&&!(bar&&f===m&&s>=at[0]))o+=`<circle cx="${X(s)}" cy="${Y(f-base+1)}" r="11" class="dot"/>`});
   return o+"</svg>";
 }
+const chInv=n=>{const sh=chShift();if(!sh)return n;const m=/^([A-G][#b]?)(.*)$/.exec(n),r=CH_NN.indexOf(m[1]);return CH_NN[((r-sh)%12+12)%12]+m[2]};
 const chNotes=n=>{const p=chParse(n);return p?CH_TONES[p.q].map(i=>CH_NN[(p.r+i)%12]).join(" · "):""};
 function chStrum(v){
+  const adj=chCapo-chDown;
   const C=chCtx||(chCtx=new (window.AudioContext||window.webkitAudioContext)());if(C.resume)C.resume();
   const open=[40,45,50,55,59,64];let k=0;
   v.forEach((f,s)=>{
     if(f<0)return;
-    const fq=440*Math.pow(2,(open[s]+f-69)/12),n=Math.floor(C.sampleRate*1.6),len=Math.max(2,Math.round(C.sampleRate/fq)),ring=new Float32Array(len);
+    const fq=440*Math.pow(2,(open[s]+f+adj-69)/12),n=Math.floor(C.sampleRate*1.6),len=Math.max(2,Math.round(C.sampleRate/fq)),ring=new Float32Array(len);
     for(let i=0;i<len;i++)ring[i]=Math.random()*2-1;
     const buf=C.createBuffer(1,n,C.sampleRate),d=buf.getChannelData(0);let p=0;
     for(let i=0;i<n;i++){const a=ring[p],b=ring[(p+1)%len];d[i]=a;ring[p]=(a+b)*.4975;p=(p+1)%len}
@@ -2281,17 +2288,18 @@ function chStrum(v){
   });
 }
 function chShow(name,keepV){
-  const vs=chVoicings(name);chSel=name;if(!keepV)chVi=0;if(chVi>=vs.length)chVi=0;
+  const vs=chVoicings(name);chSel=name;if(!keepV&&!chShow.rt)chOrig=chInv(name);if(!keepV)chVi=0;if(chVi>=vs.length)chVi=0;
   $("chName").textContent=name;$("chNotes").textContent=chNotes(name);
   $("chDia").innerHTML=vs.length?chSvg(vs[chVi]):'<p class="hint">No shape for this chord.</p>';
   $("chVn").textContent=vs.length?"Shape "+(chVi+1)+" of "+vs.length:"";
   $("chPrev").hidden=$("chNext").hidden=vs.length<2;$("chPlay").hidden=!vs.length;
-  const tot={};if(chData)chData.chords.forEach(c=>tot[c[2]]=(tot[c[2]]||0)+c[1]-c[0]);
+  const tot={};if(chData)chData.chords.forEach(c=>{const x=chX(c[2]);tot[x]=(tot[x]||0)+c[1]-c[0]});
   const names=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]).slice(0,14);
   $("chList").innerHTML="";
   names.forEach(n=>{const b=document.createElement("button");b.type="button";b.className="ch"+(n===name?" on":"");b.textContent=n;b.onclick=()=>chShow(n);$("chList").appendChild(b)});
   $("chListT").hidden=!names.length;
-  $("chKey").textContent=chData&&chData.key?"Key of "+chData.key:"";
+  $("chKey").textContent=chData&&chData.key?"Key of "+chX(chData.key)+(chShift()?" (as you play it)":""):"";
+  $("chTun").value=String(chDown);$("chCapoV").textContent=chCapo?"Capo "+chCapo:"No capo";
   const adm=canDetect();$("chRe").hidden=!adm;$("chClr").hidden=!adm||!chData;
 }
 function chOpen(name){chShow(name);const d=$("chDlg");if(!d.open)d.showModal()}
@@ -2299,6 +2307,11 @@ $("chPrev").onclick=()=>{const n=chVoicings(chSel).length;chVi=(chVi+n-1)%n;chSh
 $("chNext").onclick=()=>{const n=chVoicings(chSel).length;chVi=(chVi+1)%n;chShow(chSel,1)};
 $("chPlay").onclick=()=>{const vs=chVoicings(chSel);if(vs.length)chStrum(vs[chVi])};
 $("chX").onclick=()=>$("chDlg").close();
+function chRetune(){store.set("ls-chdown",chDown);store.set("ls-chcapo",chCapo);chK=-2;lis.forEach((li,i)=>chipsFor(li,i));if(active>=0&&lis[active])center(blockOf[active],active);if($("chDlg").open){chShow.rt=1;chShow(chX(chOrig),0);chShow.rt=0}}
+let chOrig="";
+$("chTun").onchange=()=>{chDown=+$("chTun").value;chRetune()};
+$("chCapoM").onclick=()=>{chCapo=Math.max(0,chCapo-1);chRetune()};
+$("chCapoP").onclick=()=>{chCapo=Math.min(9,chCapo+1);chRetune()};
 $("chRe").onclick=()=>{$("chDlg").close();chDetect()};
 $("chClr").onclick=async()=>{
   $("chDlg").close();if(!curId)return;
@@ -2322,8 +2335,8 @@ function chipsFor(li,i){
     if(last&&last.n===c[2])last.b=c[1];else out.push({n:c[2],a:c[0],b:c[1]});
   }
   out.slice(0,8).forEach(c=>{
-    const b=document.createElement("button");b.type="button";b.className="ch";b.textContent=c.n;b.title="Show "+c.n+" on the guitar";
-    b.onclick=ev=>{ev.stopPropagation();chOpen(c.n)};b.a=c.a;b.b=c.b;box.appendChild(b);li.chEls.push(b);
+    const b=document.createElement("button");b.type="button";b.className="ch";b.textContent=chX(c.n);b.title="Show "+chX(c.n)+" on the guitar";
+    b.onclick=ev=>{ev.stopPropagation();chOpen(chX(c.n))};b.a=c.a;b.b=c.b;box.appendChild(b);li.chEls.push(b);
   });
   if(!out.length)box.remove();
 }
@@ -2336,7 +2349,7 @@ function chTick(now){
   const arr=chData.chords;let lo=0,hi=arr.length-1,k=-1;
   while(lo<=hi){const m=(lo+hi)>>1;if(arr[m][0]<=now){k=m;lo=m+1}else hi=m-1}
   if(k>=0&&now>arr[k][1]+.4)k=-1;
-  if(k!==chK){chK=k;$("chNow").textContent=k>=0?arr[k][2]:"–";$("chNow").dataset.n=k>=0?arr[k][2]:""}
+  if(k!==chK){chK=k;$("chNow").textContent=k>=0?chX(arr[k][2]):"–";$("chNow").dataset.n=k>=0?chX(arr[k][2]):""}
   const want=active>=0&&lis[active]&&lis[active].chEls?lis[active].chEls.filter(b=>now>=b.a-.05&&now<b.b):[];
   chLit.forEach(b=>{if(!want.includes(b))b.classList.remove("on")});
   want.forEach(b=>b.classList.add("on"));chLit=want;
@@ -2356,7 +2369,7 @@ $("bChord").onclick=()=>{
   if(!chData){if(canDetect())chDetect();else toast("This song has no chords yet.",2200);return}
   chOn=!chOn;store.set("ls-chords",chOn?"1":"0");chUI();rebuildKeep();toast(chOn?"Chords on.":"Chords off.",1400);
 };
-$("chNow").onclick=()=>{const n=$("chNow").dataset.n||(chData&&chData.chords[0]&&chData.chords[0][2]);if(n)chOpen(n)};
+$("chNow").onclick=()=>{const n=$("chNow").dataset.n||(chData&&chData.chords[0]&&chX(chData.chords[0][2]));if(n)chOpen(n)};
 $("chStat").onclick=()=>{if(chWorker){try{chWorker.terminate()}catch{}chWorker=null}chBusy=false;$("chStat").hidden=true;toast("Chord detection cancelled.",1800)};
 const chStat=t=>{$("chStat").textContent=t+"  ✕";$("chStat").hidden=false};
 async function chDetect(){
