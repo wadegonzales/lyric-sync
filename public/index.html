@@ -794,6 +794,10 @@ body.fx #curfx{opacity:1}
 .qtabs{display:flex;gap:6px;padding:4px 14px 8px;flex:none}
 .qtabs button{flex:1;padding:8px 10px;border-radius:999px;font:inherit;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);background:color-mix(in srgb,var(--text) 6%,transparent)!important;box-shadow:none!important;border:0!important}
 .qtabs button[aria-selected=true]{color:var(--text);background:color-mix(in srgb,var(--acc) 24%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)!important}
+#bShuf[aria-pressed=true],#bRep[aria-pressed=true],#qShuf[aria-pressed=true],#qRep[aria-pressed=true]{color:var(--acc)}
+#bShuf[aria-pressed=true] svg,#bRep[aria-pressed=true] svg,#qShuf[aria-pressed=true] svg,#qRep[aria-pressed=true] svg{filter:drop-shadow(0 0 6px var(--acc))}
+#bShuf[aria-pressed=false],#bRep[aria-pressed=false]{opacity:.7}
+#qShuf svg,#qRep svg{width:20px!important;height:20px!important}
 #qSavePl{align-self:center;color:var(--dim);font-size:12.5px;padding:8px 10px}
 .plnew{display:flex;gap:8px;flex:none}
 .plnew input{flex:1;min-width:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:13.5px}.plnew input:focus{outline:none;border-color:var(--acc)}
@@ -1005,7 +1009,7 @@ body.hasmini #intro{padding-bottom:96px}
 </dialog>
 
 <aside id="qDlg" aria-label="Queue" aria-hidden="true">
-  <div class="dh"><button class="ib back3d" id="qX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="qT">Queue</h2><span class="sp"></span><button class="ib tipb up" id="qClear" type="button" aria-label="Clear the songs after this one" data-tip="Clear upcoming"></button></div>
+  <div class="dh"><button class="ib back3d" id="qX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="qT">Queue</h2><span class="sp"></span><button class="ib" id="qShuf" type="button" aria-label="Shuffle" aria-pressed="false"></button><button class="ib" id="qRep" type="button" aria-label="Repeat" aria-pressed="false"></button><button class="ib tipb up" id="qClear" type="button" aria-label="Clear the songs after this one" data-tip="Clear upcoming"></button></div>
   <div class="qtabs" role="tablist"><button type="button" id="tQ" role="tab" aria-selected="true">Queue</button><button type="button" id="tP" role="tab" aria-selected="false">Playlists</button></div>
   <div class="qbody" id="qPaneQ">
     <div id="qAdd"><span class="ytb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 8v8l7-4z"/></svg></span><input id="qSearch" type="text" inputmode="search" enterkeyhint="search" placeholder="Add a song: search YouTube or your library" autocomplete="off" aria-label="Add a song to the queue"><button class="ib tipb up" id="qGo" type="button" aria-label="Search YouTube" data-tip="Search"></button></div>
@@ -1040,6 +1044,7 @@ body.hasmini #intro{padding-bottom:96px}
     <div><kbd>↑</kbd> <kbd>↓</kbd><span>Previous or next line</span></div>
     <div><kbd>N</kbd> / <kbd>P</kbd><span>Next or previous song</span></div>
     <div><kbd>Q</kbd><span>Show or hide the queue</span></div>
+    <div><kbd>S</kbd> / <kbd>R</kbd><span>Shuffle / repeat (off, all, one)</span></div>
     <div><kbd>/</kbd><span>Search YouTube (home)</span></div>
     <div><kbd>M</kbd><span>Mute</span></div>
     <div><kbd>F</kbd><span>Fullscreen</span></div>
@@ -1073,9 +1078,11 @@ body.hasmini #intro{padding-bottom:96px}
 </section>
 <div id="bar">
   <div class="tp">
+    <button class="ib" id="bShuf" aria-label="Shuffle" aria-pressed="false"></button>
     <button class="ib" id="prev" aria-label="Previous song" title="Previous (restart if past 3 s)"></button>
     <button class="ib" id="play" aria-label="Play or pause" title="Play / pause (Space)"></button>
     <button class="ib" id="next" aria-label="Next song" title="Next song"></button>
+    <button class="ib" id="bRep" aria-label="Repeat" aria-pressed="false"></button>
   </div>
   <div id="bcard">
     <button id="bcInfo" type="button" aria-label="Edit song info"><span class="bcv" id="bcCv"></span><span class="tt"><b id="bcT"></b><span id="bcA"></span></span></button>
@@ -1172,6 +1179,9 @@ const IC={
  ["bCard","card"],["dl","download"],["fs","expand"],["exp","download"],["infoCancel","close"],["infoSave","check"],["vGrid","grid"],["vList","rows"],["vGrid2","grid"],["vList2","rows"],["showAll","list"],["allIc","list"],["bVis","vis"],["prev","prev"],["next","next"],["bMore","more"],["bQueue","list"]].forEach(([id,k])=>$(id).innerHTML=IC[k]);
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
 IC.share=svg('<circle cx="6" cy="12" r="2.2"/><circle cx="17" cy="6" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="M8 11l7-4M8 13l7 4"/>');
+IC.shuffle=svg('<path d="M3 7h3c3 0 4 2 6 5s3 5 6 5h3"/><path d="M3 17h3c1.5 0 2.5-.6 3.4-1.6M13.4 8.6C14.3 7.6 15.5 7 17 7h4"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>');
+IC.repeat=svg('<path d="M4 11V9a3 3 0 013-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 01-3 3H5"/><path d="M8 21l-3-3 3-3"/>');
+IC.repeat1=svg('<path d="M4 11V9a3 3 0 013-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 01-3 3H5"/><path d="M8 21l-3-3 3-3"/><path d="M11 10.5l1.6-1.1v5.6" stroke-width="1.8"/>');
 IC.undo=svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>');
 $("bShare").innerHTML=IC.share;$("bUndo").innerHTML=IC.undo;$("nvQi").innerHTML=IC.queue;$("miQ").innerHTML=IC.queue;
 
@@ -1379,6 +1389,7 @@ async function handle(file){
 
 /* ---------- library: the main page shows the newest songs, the modal shows all of them ---------- */
 let playlists=[];const plOpen=new Set();
+let shufOn=store.get("ls-shuf")==="1",repMode=["off","all","one"].includes(store.get("ls-rep"))?store.get("ls-rep"):"off",shufHist=[];
 let libAll=[],queue=[],qPos=-1,curEntry=null,curId=null,curSong={},name="lyrics";
 let view=store.get("ls-view")==="list"?"list":"grid";
 const RECENT=6,byNew=(a,b)=>b.created-a.created;
@@ -1553,7 +1564,42 @@ $("unlock").onclick=unlock;$("pw").onkeydown=e=>{if(e.key==="Enter")unlock()};
 let player=new Audio();const LEAD=.1;
 let off=0,lastTs=0,lastPos=0,lastMs=0,playIco="",raf=0,seeking=false,active=-2;
 let lines=[],lis=[];const ul=$("lines");
-function playNext(){if(miniMode)stayMini=true;if(qPos>=0&&queue[qPos+1])playQ(qPos+1)}
+/* shuffle + repeat: off, repeat the whole queue, or repeat one song */
+function nextIndex(manual){
+  if(!queue.length)return -1;
+  if(shufOn&&queue.length>1){
+    const seen=new Set(shufHist);if(curEntry)seen.add(curEntry);
+    let pool=queue.filter(e=>!seen.has(e));
+    if(!pool.length){
+      if(repMode==="all"||manual){shufHist=[];pool=queue.filter(e=>e!==curEntry)}else return -1;
+    }
+    return queue.indexOf(pool[Math.floor(Math.random()*pool.length)]);
+  }
+  if(qPos>=0&&queue[qPos+1])return qPos+1;
+  return repMode==="all"?0:-1;
+}
+function goQ(n){
+  if(miniMode)stayMini=true;
+  if(n===qPos&&curEntry){player.currentTime=0;player.play();return}       // a one-song queue repeating itself
+  if(shufOn&&curEntry){shufHist.push(curEntry);if(shufHist.length>400)shufHist.shift()}
+  playQ(n);
+}
+function playNext(){
+  if(repMode==="one"){player.currentTime=0;player.play();return}
+  const n=nextIndex(false);if(n>=0)goQ(n);
+}
+function syncModes(){
+  const rp=repMode!=="off",label={off:"Repeat: off",all:"Repeat: the whole queue",one:"Repeat: this song"}[repMode];
+  [["bShuf","qShuf"],["bRep","qRep"]].forEach(([a,b],k)=>[$(a),$(b)].forEach(el=>{
+    el.innerHTML=k===0?IC.shuffle:(repMode==="one"?IC.repeat1:IC.repeat);
+    const on=k===0?shufOn:rp;el.setAttribute("aria-pressed",String(on));
+    const t=k===0?(shufOn?"Shuffle: on (S)":"Shuffle: off (S)"):label+" (R)";
+    el.setAttribute("aria-label",t);el.dataset.tip=t;el.removeAttribute("title");
+  }));
+}
+function toggleShuf(){shufOn=!shufOn;shufHist=[];store.set("ls-shuf",shufOn?"1":"0");syncModes();toast(shufOn?"Shuffle on":"Shuffle off",1400)}
+function cycleRep(){repMode=repMode==="off"?"all":repMode==="all"?"one":"off";store.set("ls-rep",repMode);syncModes();toast({off:"Repeat off",all:"Repeat the whole queue",one:"Repeat this song"}[repMode],1600)}
+["bShuf","qShuf"].forEach(i=>$(i).onclick=toggleShuf);["bRep","qRep"].forEach(i=>$(i).onclick=cycleRep);
 let vol=store.get("ls-vol")===null?1:Math.max(0,Math.min(1,+store.get("ls-vol")||0)),muted=store.get("ls-mute")==="1",gainNode=null;
 function applyVol(){                                 // volume goes through the audio graph when the spectrum is on (works on phones too)
   const v=muted?0:vol;
@@ -1574,12 +1620,20 @@ function showNp(){
 $("np").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
 $("bcInfo").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
 function playPrev(){
-  if(player.currentTime>3||qPos<1)player.currentTime=0;else{if(miniMode)stayMini=true;playQ(qPos-1)}
+  if(player.currentTime>3){player.currentTime=0;return}
+  if(shufOn){                                       // shuffle: go back through what actually played
+    let e;while(shufHist.length&&!(e=shufHist.pop(),queue.includes(e)))e=null;
+    if(e){if(miniMode)stayMini=true;playQ(queue.indexOf(e));return}
+    player.currentTime=0;return;
+  }
+  if(qPos<1){player.currentTime=0;return}
+  if(miniMode)stayMini=true;playQ(qPos-1);
 }
 function playNextBtn(){
-  if(miniMode)stayMini=true;
-  if(qPos>=0&&queue[qPos+1])playQ(qPos+1);else toast("That's the last song. Open the queue to add more.",3500);
+  const n=nextIndex(true);
+  if(n>=0)goQ(n);else toast("That's the last song. Turn on repeat, or open the queue to add more.",3500);
 }
+syncModes();
 $("prev").onclick=playPrev;$("next").onclick=playNextBtn;$("bQueue").onclick=openQ;
 /* YouTube: the official embedded player, wrapped to look like an <audio> element */
 let ytApi=null;
@@ -1618,7 +1672,7 @@ function makePlayer(url,id,cross){
   if(cross)a.crossOrigin="anonymous";                // lets the browser read the sound for the spectrum
   a.preload="auto";
   a.addEventListener("loadedmetadata",()=>{const p=+store.get("ls-pos-"+id);if(id&&p>3&&a.duration&&p<a.duration-8)a.currentTime=p},{once:true});
-  a.addEventListener("ended",()=>{if(id)store.set("ls-pos-"+id,0);if($("auto").checked)playNext()});
+  a.addEventListener("ended",()=>{if(id)store.set("ls-pos-"+id,0);if(repMode==="one"||$("auto").checked)playNext()});
   a.addEventListener("play",wake);a.addEventListener("pause",wake);
   a.onerror=()=>{
     if(!cross||a!==player)return toast("Could not play this audio.",7000,true);
@@ -1634,7 +1688,7 @@ function newPlayer(src,id){
   if(player.yt)player.destroy();
   if(curSong&&curSong.yt){
     const a=player=new YTA(curSong.yt);vizOn=false;
-    a.addEventListener("ended",()=>{if(id)store.set("ls-pos-"+id,0);if($("auto").checked)playNext()});
+    a.addEventListener("ended",()=>{if(id)store.set("ls-pos-"+id,0);if(repMode==="one"||$("auto").checked)playNext()});
     a.addEventListener("play",wake);a.addEventListener("pause",wake);
     a.addEventListener("loadedmetadata",()=>{const p=+store.get("ls-pos-"+id);if(id&&p>3&&a.duration&&p<a.duration-8)a.currentTime=p},{once:true});
     applyVol();return;
@@ -2640,6 +2694,8 @@ document.addEventListener("keydown",e=>{
   if(k==="q"||k==="Q"){e.preventDefault();openQ()}
   else if((k==="n"||k==="N")&&curEntry)playNextBtn();
   else if((k==="p"||k==="P")&&curEntry)playPrev();
+  else if(k==="s"||k==="S")toggleShuf();
+  else if(k==="r"||k==="R")cycleRep();
   else if(k==="/"&&!$("intro").hidden){e.preventDefault();$("ytUrl").focus()}
   else if(k===" "&&miniMode&&tg.tagName!=="BUTTON"){e.preventDefault();$("miPlay").click()}
   else if(k==="Escape"&&QD.open)setQ(false);
