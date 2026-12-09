@@ -915,6 +915,10 @@ body.hasmini #intro{padding-bottom:96px}
 [data-theme=album] #cvbg{filter:blur(46px) saturate(1.5) brightness(.62)}
 [data-theme=album] .bg i{opacity:.62}
 body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block}body.bars0 .lbx.t,body.bars0 .lbx.b{display:none}
+#cnDlg{width:min(520px,94vw)}.cnb{padding:4px 18px 18px;display:flex;flex-direction:column;gap:10px;max-height:min(80vh,720px);overflow:auto}
+.cnhead{display:flex;align-items:center;gap:14px}.cnhead img{width:64px;height:64px;border-radius:50%;object-fit:cover}.cnhead b{display:block;font-size:19px}.cnhead small{color:var(--dim);font-size:12.5px}
+.cnb h3{margin:8px 0 0;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:500}.cnb .shrow{justify-content:flex-start}.cnb .shrow .lbtn[disabled]{opacity:.4}
+.cnb .songs{display:flex;flex-direction:column}.item.chan .play img.cv{width:46px!important;height:46px!important;border-radius:50%!important;object-fit:cover;aspect-ratio:1}.item.chan .src{color:var(--yt,var(--acc))}
 </style>
 </head>
 <body>
@@ -1072,6 +1076,18 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
     <p class="hint" id="shHint">Scan the code or send the link. It opens and plays this song.</p>
     <input id="shUrl" type="text" readonly aria-label="Share link">
     <div class="shrow"><button type="button" id="shCopy" class="lbtn">Copy link</button><button type="button" id="shShare" class="lbtn">Share…</button><button type="button" id="shSave" class="lbtn">Save QR</button></div>
+  </div>
+</dialog>
+
+<dialog id="cnDlg" aria-labelledby="cnT">
+  <div class="dh"><button class="ib back3d" id="cnX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2>Channel</h2></div>
+  <div class="cnb">
+    <div class="cnhead"><img id="cnImg" alt=""><div><b id="cnT"></b><small>YouTube channel</small></div></div>
+    <div class="shrow"><button type="button" id="cnPlay" class="lbtn">Play their songs</button><button type="button" id="cnQueue" class="lbtn">Add all to queue</button><button type="button" id="cnRel" class="lbtn">Related songs</button></div>
+    <h3>Popular songs</h3><div id="cnList" class="songs"></div>
+    <h3 id="cnRelT" hidden>Related songs</h3>
+    <div class="shrow" id="cnRelAct" hidden><button type="button" id="cnRelAll" class="lbtn">Add all related to queue</button></div>
+    <div id="cnRelList" class="songs"></div>
   </div>
 </dialog>
 
@@ -1622,7 +1638,7 @@ $("allBtn").onclick=()=>{renderAll();$("allDlg").showModal()};
     if(matchMedia("(prefers-reduced-motion:reduce)").matches)return _close.call(this,r);
     this.classList.add("closing");setTimeout(()=>{this.classList.remove("closing");_close.call(this,r)},260);
   };
-  [$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp")].forEach(d=>d.addEventListener("cancel",e=>{e.preventDefault();d.close()}));
+  [$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg")].forEach(d=>d.addEventListener("cancel",e=>{e.preventDefault();d.close()}));
 }
 $("showAll").onclick=()=>$("allBtn").click();
 function setView(v){view=v;store.set("ls-view",v);["vGrid","vGrid2"].forEach(i=>$(i).setAttribute("aria-pressed",String(v==="grid")));["vList","vList2"].forEach(i=>$(i).setAttribute("aria-pressed",String(v==="list")));renderLib()}
@@ -1631,7 +1647,7 @@ $("nvSearch").onclick=()=>{$("allBtn").click();setTimeout(()=>$("q").focus(),60)
 $("nvUp").onclick=()=>$("drop").click();
 $("nvHome").onclick=()=>$("home").scrollTo({top:0,behavior:"smooth"});
 $("allX").onclick=()=>$("allDlg").close();
-[$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp")].forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));   // click the dim backdrop to close
+[$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg")].forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));   // click the dim backdrop to close
 $("q").oninput=renderAll;$("fSort").onchange=$("fSrc").onchange=$("fDemo").onchange=renderAll;
 $("auto").checked=store.get("ls-auto")==="1";$("auto").onchange=()=>store.set("ls-auto",$("auto").checked?"1":"0");
 $("exp").onclick=async()=>{const r=await api("/api/export");if(!r.ok)return toast("Export failed.",5000,true);save(await r.blob(),"lyricode-backup.json")};
@@ -2893,10 +2909,12 @@ function syncYtRow(){
 }
 async function ytResults(q,out,done){
   out.innerHTML='<div class="note">Searching YouTube…</div>';
+  const chP=chanFetch(q);
   try{
     const r=await api("/api/yt-search?q="+encodeURIComponent(q)),d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||"Search failed.");
     out.innerHTML="";
+    const chn=await chP;if(chn)out.append(chanRow(chn,done));
     if(!d.length){out.innerHTML='<div class="note">Nothing found on YouTube for that.</div>';return true}
     d.forEach(v=>{
       const row=document.createElement("div");row.className="item";
@@ -2989,6 +3007,15 @@ function syncQueue(song,id){                         // keep the queue pointing 
 }
 async function playQ(i){
   const e=queue[i];if(!e)return;qPos=i;
+  if(e.lazy&&!e.vid){                                 // a related song: find it on YouTube just before it plays
+    toast("Finding “"+e.title+"” on YouTube…",2500);
+    try{
+      const r=await api("/api/yt-search?q="+encodeURIComponent(e.lazy)),d=await r.json().catch(()=>({}));
+      if(!r.ok||!d.length)throw new Error(d.error||"Not found on YouTube.");
+      e.vid=d[0].id;if(!e.cover)e.cover=d[0].thumb;
+    }catch(err){toast("Couldn't play “"+e.title+"”: "+err.message,4000,true);const n=queue.indexOf(e);if(n>=0&&queue[n+1])goQ(n+1);return}
+    qPos=queue.indexOf(e);if(qPos<0)return;
+  }
   if(e.pend||(!e.id&&e.vid)){$("artist").value="";$("title").value="";return handleYT("https://www.youtube.com/watch?v="+e.vid)}   // a YouTube song that has not been looked up yet
   return openFromLib(e,queue);
 }
@@ -3071,10 +3098,13 @@ async function qSearchYT(){
   if(vid){qAddEntry({pend:true,id:null,vid,yt:"",title:"YouTube video",artist:q.replace(/^https?:\/\//,"").slice(0,40),cover:"https://i.ytimg.com/vi/"+vid+"/mqdefault.jpg"},false);$("qSearch").value="";$("qRes").hidden=true;return}
   let out=$("qYtOut");if(!out){qShowRes();out=$("qYtOut")}
   out.innerHTML='<div class="qnote">Searching YouTube…</div>';
+  const chP=chanFetch(q);
   try{
     const r=await api("/api/yt-search?q="+encodeURIComponent(q)),d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||"Search failed.");
+    const chn=await chP;
     out=$("qYtOut");if(!out)return;out.innerHTML="";
+    if(chn)out.append(chanRow(chn));
     if(!d.length){out.innerHTML='<div class="qnote">Nothing found on YouTube for that.</div>';return}
     d.forEach(v=>out.append(qResRow({pend:true,id:null,vid:v.id,yt:"",title:v.title,artist:v.channel,cover:v.thumb},"YouTube")));
   }catch(e){out=$("qYtOut");if(out)out.innerHTML='<div class="qnote"></div>',out.firstChild.textContent=e.message}
@@ -3082,6 +3112,64 @@ async function qSearchYT(){
 $("qSearch").addEventListener("input",qShowRes);
 $("qSearch").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();qSearchYT()}});
 $("qGo").onclick=qSearchYT;
+
+/* ---------- artist channels: channel card in YouTube results, its songs, related songs ---------- */
+const chanFetch=async q=>{try{const r=await api("/api/yt-channel?q="+encodeURIComponent(q));if(!r.ok)return null;return (await r.json()).channel||null}catch{return null}};
+function chanRow(ch,done){
+  const row=document.createElement("div");row.className="item chan";
+  const b=document.createElement("button");b.className="play";b.type="button";
+  b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small>Channel · tap for songs and related songs</small></span><span class="n"><span class="src">Channel</span></span>';
+  b.querySelector("img").src=ch.thumb||"";b.querySelector("b").textContent=ch.title;
+  b.onclick=()=>{done&&done();openChannel(ch)};row.append(b);return row;
+}
+let cn={ch:null,songs:[],rel:[]};
+const cnEntry=v=>({pend:true,id:null,vid:v.id,yt:"",title:v.title,artist:v.channel||cn.ch.title,cover:v.thumb});
+const cnRelEntry=t=>({pend:true,id:null,vid:"",lazy:(t.artist+" "+t.title).slice(0,120),yt:"",title:t.title,artist:t.artist,cover:t.cover||""});
+function cnRows(box,list,mk,kind,onPlay){
+  box.innerHTML="";
+  list.forEach((v,i)=>{
+    const e=mk(v),row=qResRow(e,kind);
+    if(onPlay)row.querySelector(".play").onclick=()=>onPlay(i);
+    box.append(row);
+  });
+}
+function cnPlayFrom(i){
+  if(!cn.songs.length)return;
+  queue=cn.songs.slice(i).map(cnEntry);qPos=-1;curEntry=null;renderQ();$("cnDlg").close();playQ(0);
+}
+async function openChannel(ch){
+  cn={ch,songs:[],rel:[]};
+  $("cnT").textContent=ch.title;$("cnImg").src=ch.thumb||"";$("cnImg").hidden=!ch.thumb;
+  $("cnList").innerHTML='<div class="note">Loading their songs…</div>';
+  $("cnRelT").hidden=$("cnRelAct").hidden=true;$("cnRelList").innerHTML="";$("cnRel").disabled=false;
+  ["cnPlay","cnQueue"].forEach(i=>$(i).disabled=true);
+  if(!$("cnDlg").open)$("cnDlg").showModal();
+  try{
+    const r=await api("/api/yt-channel/"+encodeURIComponent(ch.id)+"/songs"),d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||"Couldn't load their songs.");
+    if(cn.ch!==ch)return;
+    cn.songs=d;
+    if(!d.length){$("cnList").innerHTML='<div class="note">No songs found on this channel.</div>';return}
+    cnRows($("cnList"),d,cnEntry,"YouTube",cnPlayFrom);
+    ["cnPlay","cnQueue"].forEach(i=>$(i).disabled=false);
+  }catch(e){if(cn.ch===ch){$("cnList").innerHTML="";const n=document.createElement("div");n.className="note";n.textContent=e.message;$("cnList").append(n)}}
+}
+$("cnPlay").onclick=()=>cnPlayFrom(0);
+$("cnQueue").onclick=()=>{cn.songs.forEach(v=>queue.push(cnEntry(v)));renderQ();toast("Added "+cn.songs.length+" songs to the queue.",2400)};
+$("cnRel").onclick=async()=>{
+  const ch=cn.ch;if(!ch)return;$("cnRel").disabled=true;$("cnRelT").hidden=false;
+  $("cnRelList").innerHTML='<div class="note">Finding related songs…</div>';
+  try{
+    const r=await api("/api/related?artist="+encodeURIComponent(ch.title)),d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||"Couldn't load related songs.");
+    if(cn.ch!==ch)return;
+    cn.rel=d;
+    if(!d.length){$("cnRelList").innerHTML='<div class="note">No related songs found for this artist.</div>';return}
+    cnRows($("cnRelList"),d,cnRelEntry,"Related",null);$("cnRelAct").hidden=false;
+  }catch(e){$("cnRelList").innerHTML="";const n=document.createElement("div");n.className="note";n.textContent=e.message;$("cnRelList").append(n);$("cnRel").disabled=false}
+};
+$("cnRelAll").onclick=()=>{cn.rel.forEach(t=>queue.push(cnRelEntry(t)));renderQ();toast("Queued "+cn.rel.length+" related songs.",2400)};
+$("cnX").onclick=()=>$("cnDlg").close();
 
 /* ---------- admin switch: guests may see the library ---------- */
 async function loadSettings(){try{const r=await api("/api/settings");if(r.ok)$("gShow").checked=!!(await r.json()).guestLibrary}catch{}}
