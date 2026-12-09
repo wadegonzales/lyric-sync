@@ -541,7 +541,14 @@ app.put("/api/chords/:id", validId, wrap(async (req, res) => {
   if (!arr) return res.status(400).json({ error: "Bad chords." });
   const chords = arr.filter((c) => Array.isArray(c) && Number.isFinite(+c[0]) && Number.isFinite(+c[1]) && CHORD_RE.test(String(c[2])))
     .map((c) => [Math.round(c[0] * 100) / 100, Math.round(c[1] * 100) / 100, String(c[2])]);
-  await store.putChords(req.params.id, { v: 1, chords, key: String(b.key || "").slice(0, 4), created: Date.now(), src: b.src === "sheet" ? "sheet" : "auto" });
+  const r2 = (x) => Math.round(x * 100) / 100, ok = (x) => Number.isFinite(+x);
+  let tab = null;                                      // plucking / fingerstyle analysis: [start,end,"p"|"s"] sections and [time,midi] single notes
+  if (b.tab && Array.isArray(b.tab.s) && Array.isArray(b.tab.n)) {
+    tab = { v: 1,
+      s: b.tab.s.slice(0, 4000).filter((x) => Array.isArray(x) && ok(x[0]) && ok(x[1]) && (x[2] === "p" || x[2] === "s")).map((x) => [r2(+x[0]), r2(+x[1]), x[2]]),
+      n: b.tab.n.slice(0, 12000).filter((x) => Array.isArray(x) && ok(x[0]) && ok(x[1]) && +x[1] >= 28 && +x[1] <= 96).map((x) => [r2(+x[0]), Math.round(+x[1])]) };
+  }
+  await store.putChords(req.params.id, { v: 1, chords, key: String(b.key || "").slice(0, 4), created: Date.now(), src: b.src === "sheet" ? "sheet" : "auto", ...(tab ? { tab } : {}) });
   res.json({ ok: true, count: chords.length });
 }));
 
