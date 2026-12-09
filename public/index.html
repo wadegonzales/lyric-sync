@@ -910,6 +910,11 @@ body.hasmini #intro{padding-bottom:96px}
 .cib .shrow{justify-content:flex-start}.cib button[hidden],.cib h3[hidden]{display:none}
 #lockTh{position:fixed;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:8}
 #thDd .nv .lb{display:none}#thDd{display:flex;align-items:center}#thDd .menu{z-index:20}
+/* album blend: the whole look is built from the cover (or YouTube thumbnail) */
+[data-theme=album]{--bg:#07080b;--text:#ece8f2;--dim:#77737f;--acc:#b58cff;--a2:#5fd0e8;--line:#262431;--cmt:#9aa7b8;--b1:#3a2a6a;--b2:#1a5a6a;--b3:#201a3a;--v1:#8a6cff;--v2:#47d0e6;--panel:#0b0a10aa;--barbg:#000b;--err:#ff9a86;--tsh:0 0 12px color-mix(in srgb,var(--acc) 35%,transparent)}
+[data-theme=album] #cvbg{filter:blur(46px) saturate(1.5) brightness(.62)}
+[data-theme=album] .bg i{opacity:.62}
+body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block}body.bars0 .lbx.t,body.bars0 .lbx.b{display:none}
 </style>
 </head>
 <body>
@@ -928,6 +933,7 @@ body.hasmini #intro{padding-bottom:96px}
       <div class="zoom"><span class="lab" title="Brightness of upcoming lines">◐</span><input id="gr" type="range" min="10" max="40" step="2" aria-label="Upcoming lines brightness"><b id="gv">22%</b></div>
       <label class="tg"><input type="checkbox" id="tSpec"> Spectrum background</label>
       <label class="tg"><input type="checkbox" id="tCv"> Album background and colours</label>
+      <label class="tg"><input type="checkbox" id="tBars"> Black bars (top and bottom)</label>
       <label class="tg"><input type="checkbox" id="tYv"> Show the YouTube video</label>
       <label class="tg"><input type="checkbox" id="tStars"> Shooting stars on top</label>
       <div class="zoom"><span class="lab" title="Star blur">✦</span><input id="sbl" type="range" min="0" max="10" step="1" aria-label="Star blur"><b id="sbv">2px</b></div>
@@ -1242,6 +1248,7 @@ const IC={
 [["bTheme","theme"],["bCam","cam"],["bStyle","style"],["bZoom","zoom"],["follow","follow"],["bEdit","edit"],["bTap","tap"],
  ["bCard","card"],["dl","download"],["fs","expand"],["exp","download"],["infoCancel","close"],["infoSave","check"],["vGrid","grid"],["vList","rows"],["vGrid2","grid"],["vList2","rows"],["showAll","list"],["allIc","list"],["bVis","vis"],["prev","prev"],["next","next"],["bMore","more"],["bQueue","list"]].forEach(([id,k])=>$(id).innerHTML=IC[k]);
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
+IC.album=svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3a9 9 0 0 1 6.4 2.6" opacity=".6"/>');
 IC.share=svg('<circle cx="6" cy="12" r="2.2"/><circle cx="17" cy="6" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="M8 11l7-4M8 13l7 4"/>');
 IC.shuffle=svg('<path d="M3 7h3c3 0 4 2 6 5s3 5 6 5h3"/><path d="M3 17h3c1.5 0 2.5-.6 3.4-1.6M13.4 8.6C14.3 7.6 15.5 7 17 7h4"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>');
 IC.repeat=svg('<path d="M4 11V9a3 3 0 013-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 01-3 3H5"/><path d="M8 21l-3-3 3-3"/>');
@@ -1784,11 +1791,12 @@ setInterval(()=>{                                  // lock screen: play state an
 const skip=dt=>{player.currentTime=Math.max(0,Math.min(player.duration||1e9,player.currentTime+dt))};
 function jumpLine(dir){if(!lines.length)return;const n=Math.max(0,Math.min(lines.length-1,(active<0?-1:active)+dir));follow();player.currentTime=Math.max(0,VS[n]-LEAD)}
 let cvOn=store.get("ls-cv")!=="0";
-function clearCv(){const r=document.documentElement;r.classList.remove("cvtheme");["--acc","--a2","--v1","--v2"].forEach(k=>r.style.removeProperty(k))}
+const isAlbum=()=>document.documentElement.dataset.theme==="album",cvActive=()=>cvOn||isAlbum();
+function clearCv(){const r=document.documentElement;r.classList.remove("cvtheme");["--acc","--a2","--v1","--v2","--b1","--b2","--b3"].forEach(k=>r.style.removeProperty(k))}
 function applyCv(c){const r=document.documentElement;
-  if(!c||!cvOn||stageEl.hidden)return clearCv();
-  r.style.setProperty("--acc",c[0]);r.style.setProperty("--a2",c[1]);r.style.setProperty("--v1",c[0]);r.style.setProperty("--v2",c[1]);r.classList.add("cvtheme")}
-function setCvBg(url){$("cvbg").style.backgroundImage=url?`url(${JSON.stringify(url)})`:"";document.body.classList.toggle("hascv",!!url&&cvOn)}
+  if(!c||!cvActive()||stageEl.hidden)return clearCv();
+  r.style.setProperty("--acc",c[0]);r.style.setProperty("--a2",c[1]);r.style.setProperty("--v1",c[0]);r.style.setProperty("--v2",c[1]);r.classList.add("cvtheme");if(isAlbum()){r.style.setProperty("--b1",c[0]);r.style.setProperty("--b2",c[1]);r.style.setProperty("--b3",`color-mix(in srgb,${c[0]} 50%,${c[1]})`)}}
+function setCvBg(url){$("cvbg").style.backgroundImage=url?`url(${JSON.stringify(url)})`:"";document.body.classList.toggle("hascv",!!url&&cvActive())}
 function openSong(song,src,id){
   lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);
   chLoad(song);songCols=null;applyViz();clearCv();
@@ -2413,6 +2421,7 @@ function chSoon(){
 }
 function chTick(now){
   if(!chHas()){return}
+  if(active!==chTick.a){chTick.a=active;clearTimeout(chTick.t);const li=lis[active];chTick.t=setTimeout(()=>li&&chLayout(li),800)}   // measure again once the line's entrance animation has settled
   const arr=chData.chords;let lo=0,hi=arr.length-1,k=-1;
   while(lo<=hi){const m=(lo+hi)>>1;if(arr[m][0]<=now){k=m;lo=m+1}else hi=m-1}
   if(k>=0&&now>arr[k][1]+.4)k=-1;
@@ -2756,15 +2765,29 @@ function fillMenu(m,items,pick){
 const mark=(m,k)=>m.querySelectorAll("button").forEach(b=>b.setAttribute("aria-checked",b.dataset.k===k));
 const CAMS={flat:{n:"2D",y:0,x:0,z:0},left:{n:"Left",y:16,x:28,z:-1.5},front:{n:"Front",y:0,x:30,z:0},right:{n:"Right",y:-16,x:28,z:1.5},angle:{n:"Angle",y:-10,x:40,z:-5}};
 let cam=CAMS[store.get("ls-cam")]?store.get("ls-cam"):"front",zoom=+store.get("ls-zoom")||100,ghost=+store.get("ls-ghost")||22;
-const THEMES=[["cinematic","Cinematic"],["dark","Dark"],["void","Very dark"],["light","Light"]];
+const THEMES=[["cinematic","Cinematic"],["album","Album blend"],["dark","Dark"],["void","Very dark"],["light","Light"]];
 fillMenu($("mTheme"),THEMES,t=>setTheme(t));
 ["mThemeH","mThemeL"].forEach(id=>fillMenu($(id),THEMES,t=>setTheme(t)));   // same theme picker on the home page and the login page
 wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
 $("bThemeH").firstChild.innerHTML=IC.theme;$("bThemeL").innerHTML=IC.theme;
 fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>setCam(m));
 fillMenu($("mStyle"),[["line","Line by line"],["type","Fast typing"],["word","Word glow"]],s=>setStyle(s));
+/* album blend turns on the aurora and falling stars (and remembers what you had, to give it back when you leave) */
+function albumFx(on){
+  let prev=null;try{prev=JSON.parse(store.get("ls-albprev")||"null")}catch{}
+  if(on){
+    if(prev)return;
+    store.set("ls-albprev",JSON.stringify({viz:vizWanted,stars:starsOn,vis:vmode}));
+    if(vmode!=="aurora")setVisual("aurora");if(!starsOn)setStars(true);if(!vizWanted)setViz(true);
+  }else if(prev){
+    store.set("ls-albprev","");if(prev.vis)setVisual(prev.vis);setStars(!!prev.stars);setViz(!!prev.viz);
+  }
+}
+let bars=store.get("ls-bars");
+const barsEff=()=>bars==="1"||(bars===null&&document.documentElement.dataset.theme==="cinematic"&&!matchMedia("(max-width:700px)").matches);
+function applyBars(){document.body.classList.toggle("bars1",bars==="1");document.body.classList.toggle("bars0",bars==="0");$("tBars").checked=barsEff()}
 function setTheme(t){
-  document.documentElement.dataset.theme=t;store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
+  document.documentElement.dataset.theme=t;albumFx(t==="album");applyBars();store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
   clearCv();const cs=getComputedStyle(document.documentElement);themeCols=[cs.getPropertyValue("--v1").trim(),cs.getPropertyValue("--v2").trim()];applyViz();applyCv(songCols);
 }
 function applyCam(){
@@ -2794,7 +2817,8 @@ addEventListener("mousemove",e=>{
 $("zr").oninput=e=>setZoom(+e.target.value);$("zOut").onclick=()=>setZoom(zoom-10);$("zIn").onclick=()=>setZoom(zoom+10);
 $("gr").oninput=e=>setGhost(+e.target.value);
 document.body.classList.toggle("ytshow",store.get("ls-ytv")==="1");$("tYv").checked=store.get("ls-ytv")==="1";$("tYv").onchange=e=>{store.set("ls-ytv",e.target.checked?"1":"0");document.body.classList.toggle("ytshow",e.target.checked)};
-$("tCv").checked=cvOn;$("tCv").onchange=e=>{cvOn=e.target.checked;store.set("ls-cv",cvOn?"1":"0");document.body.classList.toggle("hascv",cvOn&&!!curSong.cover&&!stageEl.hidden);applyCv(songCols)};
+$("tBars").onchange=e=>{bars=e.target.checked?"1":"0";store.set("ls-bars",bars);applyBars()};
+$("tCv").checked=cvOn;$("tCv").onchange=e=>{cvOn=e.target.checked;store.set("ls-cv",cvOn?"1":"0");document.body.classList.toggle("hascv",cvActive()&&!!curSong.cover&&!stageEl.hidden);applyCv(songCols)};
 $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);$("sbl").oninput=e=>setSBlur(+e.target.value);$("ssp").oninput=e=>setSSpeed(+e.target.value);
 
 VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),VIS,m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;mark($("mVis"),vmode);
