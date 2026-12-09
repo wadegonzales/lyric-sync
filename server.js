@@ -500,6 +500,23 @@ Rules:
 - Copy chord names exactly as written (Am7, F#m, Cadd9, D/F#, Bbmaj7). Do not invent or fix chords.
 - Skip section labels like [Chorus] or Verse 2, capo notes, tab, chord diagrams, ads, buttons and page chrome.
 - If a section is marked as repeated (x2) just return it once.`;
+const TAB_PROMPT = `You read screenshots of guitar tablature. Copy the tab exactly as plain text, keeping every 6-line block (strings e, B, G, D, A, E from top to bottom), the bar lines "|" and all fret numbers and symbols (h p b r / \\ ~ x) in their original column positions. Start each line with its string letter, like e|--0--1--|. Skip lyrics, chord names, headings and anything that is not tab. Leave a blank line between blocks. Output only the tab text, nothing else.`;
+app.post("/api/tabsheet/read", wrap(async (req, res) => {
+  const imgs = Array.isArray(req.body && req.body.images) ? req.body.images.slice(0, 4) : [];
+  if (!imgs.length || !imgs.every((u) => typeof u === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(u)))
+    return res.status(400).json({ error: "Send up to 4 screenshots (JPG, PNG or WebP)." });
+  try {
+    const r = await openai.chat.completions.create({
+      model: process.env.VISION_MODEL || "gpt-4o", temperature: 0, max_tokens: 4096,
+      messages: [{ role: "system", content: TAB_PROMPT },
+        { role: "user", content: [{ type: "text", text: "Here are the screenshots of the tab." }, ...imgs.map((u) => ({ type: "image_url", image_url: { url: u, detail: "high" } }))] }],
+    });
+    res.json({ text: String(r.choices[0].message.content || "").replace(/```[a-z]*/g, "").slice(0, 30000) });
+  } catch (e) {
+    console.error("tabsheet:", e && e.message);
+    res.status(502).json({ error: "I couldn't read those screenshots right now. Check the OpenAI key and spending limit, then try again." });
+  }
+}));
 app.post("/api/chordsheet/read", wrap(async (req, res) => {
   const imgs = Array.isArray(req.body && req.body.images) ? req.body.images.slice(0, 4) : [];
   if (!imgs.length || !imgs.every((u) => typeof u === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(u)))
@@ -536,7 +553,17 @@ app.put("/api/chords/:id", validId, wrap(async (req, res) => {
   const s = await store.get(req.params.id);
   if (!s || s.yt) return res.status(404).json({ error: "Not found." });
   const b = req.body || {};
-  if (b.clear === true) { await store.putChords(req.params.id, { v: 1, chords: [], key: "" }); return res.json({ ok: true }); }
+  const prevC = (await store.getChords(req.params.id).catch(() => null)) || {};
+  const rowOk = /^[-\dhpbrxs\/\\~()<>.^*=\s]{0,160}$/;
+  let sheetTab = prevC.sheetTab || null;                  // the player's own pasted tab (kept when chords are redone)
+  if (b.sheetTab === null) sheetTab = null;
+  else if (b.sheetTab && Array.isArray(b.sheetTab.b)) {
+    const bars = b.sheetTab.b.slice(0, 500).filter((x) => Array.isArray(x) && Array.isArray(x[1]) && x[1].length === 6 && x[1].every((r) => typeof r === "string" && rowOk.test(r)))
+      .map((x) => [Number.isFinite(+x[0]) && +x[0] >= 0 ? Math.round(+x[0] * 100) / 100 : -1, x[1]]);
+    sheetTab = bars.length ? { v: 1, b: bars } : null;
+  }
+  const keepSheet = sheetTab ? { sheetTab } : {};
+  if (b.clear === true) { await store.putChords(req.params.id, { v: 1, chords: [], key: "", ...keepSheet }); return res.json({ ok: true }); }
   const arr = Array.isArray(b.chords) ? b.chords.slice(0, 4000) : null;
   if (!arr) return res.status(400).json({ error: "Bad chords." });
   const chords = arr.filter((c) => Array.isArray(c) && Number.isFinite(+c[0]) && Number.isFinite(+c[1]) && CHORD_RE.test(String(c[2])))
@@ -548,7 +575,7 @@ app.put("/api/chords/:id", validId, wrap(async (req, res) => {
       s: b.tab.s.slice(0, 4000).filter((x) => Array.isArray(x) && ok(x[0]) && ok(x[1]) && (x[2] === "p" || x[2] === "s")).map((x) => [r2(+x[0]), r2(+x[1]), x[2]]),
       n: b.tab.n.slice(0, 12000).filter((x) => Array.isArray(x) && ok(x[0]) && ok(x[1]) && +x[1] >= 28 && +x[1] <= 96).map((x) => [r2(+x[0]), Math.round(+x[1])]) };
   }
-  await store.putChords(req.params.id, { v: 1, chords, key: String(b.key || "").slice(0, 4), created: Date.now(), src: b.src === "sheet" ? "sheet" : "auto", ...(tab ? { tab } : {}) });
+  await store.putChords(req.params.id, { v: 1, chords, key: String(b.key || "").slice(0, 4), created: Date.now(), src: b.src === "sheet" ? "sheet" : "auto", ...(tab ? { tab } : {}), ...keepSheet });
   res.json({ ok: true, count: chords.length });
 }));
 
