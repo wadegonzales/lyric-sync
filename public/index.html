@@ -908,6 +908,8 @@ body.hasmini #intro{padding-bottom:96px}
 #chImpTh button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:15px;line-height:1}
 #chImpMsg{margin:0;font-size:12.5px;color:var(--dim);min-height:1em}#chImpMsg.err{color:#ff8a7a}#chImpRes p{margin:0 0 4px;font-size:13px}
 .cib .shrow{justify-content:flex-start}.cib button[hidden],.cib h3[hidden]{display:none}
+#lockTh{position:fixed;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:8}
+#thDd .nv .lb{display:none}#thDd{display:flex;align-items:center}#thDd .menu{z-index:20}
 </style>
 </head>
 <body>
@@ -949,6 +951,7 @@ body.hasmini #intro{padding-bottom:96px}
     <div class="ng">
       <button class="nv" id="allBtn" aria-haspopup="dialog" hidden><i id="allIc"></i><span class="lb">Songs</span><span class="cnt" id="allN"></span></button>
       <button class="nv" id="nvQ"><i id="nvQi"></i><span class="lb">Queue</span><span class="cnt" id="nvQn" hidden></span></button>
+      <div class="dd" id="thDd"><button class="nv" id="bThemeH" type="button" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"><i></i><span class="lb">Theme</span></button><div class="menu" id="mThemeH" role="menu" hidden></div></div>
       <button class="nv priv" id="nvUp"><i data-ic="upload"></i><span class="lb">Upload</span></button>
       <button class="nv" id="nvAcct" type="button" aria-label="Admin sign in"><i id="acctIc"></i><span class="lb" id="acctLb">Admin sign in</span></button>
     </div>
@@ -991,6 +994,7 @@ body.hasmini #intro{padding-bottom:96px}
 </section>
 
 <section id="lock" hidden>
+  <div class="dd" id="lockTh"><button class="ib" id="bThemeL" type="button" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mThemeL" role="menu" hidden></div></div>
   <h1>Lyricode</h1>
   <p class="sub" id="lockSub">Choose how you want to enter.</p>
   <div id="lockPick">
@@ -2372,22 +2376,33 @@ function chipsFor(li,i){
 function chLayout(li){
   const box=li&&li.querySelector(":scope>.chs");if(!box||!li.chEls||!li.chEls.length)return;
   const tx=li.querySelector(".tx"),c0=li.chEls[0];
+  li.chEls.forEach(c=>c.style.display="");                  // a hidden chip can't be measured
   /* the lines sit in a 3D scene, so use a chip as the ruler: where does left/top 0 land on screen, and how far does 100px move it */
   c0.style.left="0px";c0.style.top="0px";const o0=c0.getBoundingClientRect();
   c0.style.left="100px";c0.style.top="100px";const o1=c0.getBoundingClientRect();
   const sx=(o1.left-o0.left)/100||1,sy=(o1.top-o0.top)/100||1;
+  c0.style.left="0px";c0.style.top="0px";
   const nodes=[];let tot=0,nd;const w=document.createTreeWalker(tx,NodeFilter.SHOW_TEXT);
   while((nd=w.nextNode())){nodes.push([nd,tot]);tot+=nd.length}
-  const rows=[];
+  const items=[];
   li.chEls.forEach(ch=>{
     let b=null;
     for(const [n2,st] of nodes){if(ch.ci<st+n2.length){const r=document.createRange();r.setStart(n2,ch.ci-st);r.setEnd(n2,ch.ci-st+1);b=r.getClientRects()[0]||r.getBoundingClientRect();break}}
-    if(!b||(!b.width&&!b.height))return;
-    const h=ch.offsetHeight||20,top=(b.top-o0.top)/sy-h-(b.height/sy)*.06;
-    ch.style.top=Math.round(top)+"px";ch._x=(b.left-o0.left)/sx-2;ch._r=Math.round(top/6);
-    let row=rows.find(r=>Math.abs(r.k-ch._r)<=1);if(!row){row={k:ch._r,list:[]};rows.push(row)}row.list.push(ch);
+    if(!b||(!b.width&&!b.height)){ch.style.display="none";return}
+    ch.style.display="";const h=ch.offsetHeight||20;
+    ch._t=(b.top-o0.top)/sy-h-(b.height/sy)*.06;ch._x=(b.left-o0.left)/sx-2;items.push(ch);
   });
-  rows.forEach(row=>{let edge=-1e9;row.list.sort((a,b)=>a._x-b._x).forEach(ch=>{const x=Math.max(ch._x,edge);ch.style.left=Math.round(x)+"px";edge=x+ch.offsetWidth+5})});
+  /* no two chips may sit on top of each other: slide a chip right until it clears every chip already placed near it */
+  const placed=[];
+  items.sort((a,b)=>(Math.abs(a._t-b._t)>8?a._t-b._t:a._x-b._x)).forEach(ch=>{
+    const wd=ch.offsetWidth||30,h=ch.offsetHeight||20,W=li.offsetWidth||1e9,t0=ch._t;let x=0,lv=0;
+    for(;lv<4;lv++){                                        // too crowded for one row: stack the extra chips one level higher
+      const t=t0-lv*(h+4);x=Math.max(0,ch._x);let moved=true,guard=0;
+      while(moved&&guard++<20){moved=false;for(const q of placed){if(Math.abs(q.t-t)<h*.9&&x<q.x+q.w+5&&x+wd+5>q.x){x=q.x+q.w+5;moved=true}}}
+      if(x+wd<=W||lv===3){ch._t=t;break}
+    }
+    x=Math.max(0,x);ch.style.left=Math.round(x)+"px";ch.style.top=Math.round(ch._t)+"px";placed.push({x,w:wd,t:ch._t});
+  });
 }
 const chRelayout=()=>{if(chHas())lis.forEach(chLayout)};
 try{new ResizeObserver(()=>{clearTimeout(chRelayout.t);chRelayout.t=setTimeout(chRelayout,120)}).observe(ul)}catch{}
@@ -2741,11 +2756,15 @@ function fillMenu(m,items,pick){
 const mark=(m,k)=>m.querySelectorAll("button").forEach(b=>b.setAttribute("aria-checked",b.dataset.k===k));
 const CAMS={flat:{n:"2D",y:0,x:0,z:0},left:{n:"Left",y:16,x:28,z:-1.5},front:{n:"Front",y:0,x:30,z:0},right:{n:"Right",y:-16,x:28,z:1.5},angle:{n:"Angle",y:-10,x:40,z:-5}};
 let cam=CAMS[store.get("ls-cam")]?store.get("ls-cam"):"front",zoom=+store.get("ls-zoom")||100,ghost=+store.get("ls-ghost")||22;
-fillMenu($("mTheme"),[["cinematic","Cinematic"],["dark","Dark"],["void","Very dark"],["light","Light"]],t=>setTheme(t));
+const THEMES=[["cinematic","Cinematic"],["dark","Dark"],["void","Very dark"],["light","Light"]];
+fillMenu($("mTheme"),THEMES,t=>setTheme(t));
+["mThemeH","mThemeL"].forEach(id=>fillMenu($(id),THEMES,t=>setTheme(t)));   // same theme picker on the home page and the login page
+wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
+$("bThemeH").firstChild.innerHTML=IC.theme;$("bThemeL").innerHTML=IC.theme;
 fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>setCam(m));
 fillMenu($("mStyle"),[["line","Line by line"],["type","Fast typing"],["word","Word glow"]],s=>setStyle(s));
 function setTheme(t){
-  document.documentElement.dataset.theme=t;store.set("ls-theme",t);mark($("mTheme"),t);
+  document.documentElement.dataset.theme=t;store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
   clearCv();const cs=getComputedStyle(document.documentElement);themeCols=[cs.getPropertyValue("--v1").trim(),cs.getPropertyValue("--v2").trim()];applyViz();applyCv(songCols);
 }
 function applyCam(){
