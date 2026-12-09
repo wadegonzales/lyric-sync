@@ -47,6 +47,8 @@ h1{text-shadow:var(--tsh)}
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes grain{0%{transform:translate(0,0)}8.3%{transform:translate(-4%,-7%)}16.6%{transform:translate(-9%,3%)}25%{transform:translate(6%,-9%)}33.3%{transform:translate(-2%,8%)}41.6%{transform:translate(9%,2%)}50%{transform:translate(-7%,-3%)}58.3%{transform:translate(3%,9%)}66.6%{transform:translate(-9%,-8%)}75%{transform:translate(8%,5%)}83.3%{transform:translate(-5%,7%)}91.6%{transform:translate(5%,-5%)}}
 *{box-sizing:border-box}
+@font-face{font-family:'Banks Miles Single Line';src:url(/fonts/BanksMilesSingleLine.ttf) format('truetype');font-weight:100 900;font-display:swap}
+.menu .fnt{font-size:14px;white-space:nowrap;min-width:230px}.menu .fnt i{font-style:normal;font-size:20px;width:30px;text-align:center;flex:none;line-height:1}.menu .fnt small{display:block;opacity:.55;font:400 10px 'JetBrains Mono',monospace}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 15px/1.5 'JetBrains Mono',ui-monospace,monospace;overflow:hidden}
 [hidden]{display:none!important}
 
@@ -111,7 +113,7 @@ button:hover,button:focus-visible{border-color:var(--acc);outline:none}
 :-webkit-full-screen #bar,:-webkit-full-screen #opts,:-webkit-full-screen #back,:-webkit-full-screen #follow,:-webkit-full-screen #tap{display:none}
 #opts{position:fixed;top:14px;right:16px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 /* lyric lines: whole line lights up when sung; upcoming lines wait at low opacity; view moves per pause-group */
-.ln{--d:0;text-align:center;font:500 calc(clamp(22px,3.7vw,54px) * var(--zoom,1))/1.5 'JetBrains Mono',monospace;cursor:pointer;color:var(--text);
+.ln{--d:0;text-align:center;font:var(--lfw,500) calc(clamp(22px,3.7vw,54px) * var(--zoom,1) * var(--lfs,1))/1.5 var(--lfont,'JetBrains Mono',monospace);cursor:pointer;color:var(--text);
   opacity:var(--ghost,.22);filter:blur(calc(min(var(--d),3) * 1.2px));transition:opacity .12s steps(3),filter .16s steps(4)}
 .ln.bs{margin-top:1em}
 .ln.lit{opacity:calc(1 - min(var(--d),4) * .2)}
@@ -308,7 +310,7 @@ dialog[open]::backdrop{animation:pop .2s steps(4)}
   /* lyrics: smaller text, a plane that fits the screen, no wasted letterbox */
   #screen{width:100vw}
   #lines{padding:0 5vw}
-  .ln{font-size:calc(clamp(17px,5.2vw,26px) * var(--zoom,1))}
+  .ln{font-size:calc(clamp(17px,5.2vw,26px) * var(--zoom,1) * var(--lfs,1))}
   .row{gap:.7em}.ts{font-size:.45em}
   .lbx{display:none}
   /* controls: full-width seek bar, one tidy row of buttons below */
@@ -333,11 +335,11 @@ dialog[open]::backdrop{animation:pop .2s steps(4)}
   #infoDlg{width:100vw}
   .menu{right:-8px}
 }
-@media (max-width:360px){#dl{display:none}#bar .ib{width:34px;height:34px}.ln{font-size:calc(17px * var(--zoom,1))}}
+@media (max-width:360px){#dl{display:none}#bar .ib{width:34px;height:34px}.ln{font-size:calc(17px * var(--zoom,1) * var(--lfs,1))}}
 @media (max-height:480px) and (orientation:landscape){            /* phone on its side */
   #bar{padding:6px 14px;flex-wrap:nowrap}#seek{order:0;flex:1 1 auto}
   #np,.lbx{display:none}#follow{bottom:70px}
-  #screen{width:100vw}#lines{padding:0 5vw}.ln{font-size:calc(clamp(16px,3.4vw,26px) * var(--zoom,1))}#opts{top:6px}#back{top:6px}
+  #screen{width:100vw}#lines{padding:0 5vw}.ln{font-size:calc(clamp(16px,3.4vw,26px) * var(--zoom,1) * var(--lfs,1))}#opts{top:6px}#back{top:6px}
 }
 @media (pointer:coarse){button,.ib,.songs .ico{min-height:38px}.songs .play{min-height:56px}}
 /* ===== v9: Spotify-style home + visual modes ===== */
@@ -933,6 +935,7 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
   <div class="dd"><button class="ib" id="bTheme" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mTheme" role="menu" hidden></div></div>
   <div class="dd"><button class="ib" id="bCam" aria-label="Camera angle" title="Camera angle" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mCam" role="menu" hidden></div></div>
   <div class="dd"><button class="ib" id="bStyle" aria-label="Lyric style" title="Lyric style" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mStyle" role="menu" hidden></div></div>
+  <div class="dd"><button class="ib" id="bFont" aria-label="Lyrics font" title="Lyrics font" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mFont" role="menu" hidden></div></div>
   <div class="dd"><button class="ib" id="bVis" aria-label="Sound visual" title="Sound visual" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mVis" role="menu" hidden></div></div>
   <div class="dd"><button class="ib" id="bZoom" aria-label="View" title="View: zoom, brightness, effects" aria-haspopup="true" aria-expanded="false"></button>
     <div class="menu" id="mZoom" hidden>
@@ -1229,6 +1232,7 @@ const IC={
   theme:svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'),
   cam:svg('<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>'),
   style:svg('<path d="M4 18l5-12 5 12M5.8 14h6.4M17 10v8M17 10h3"/>'),
+  font:svg('<path d="M5 6V4.5h14V6M12 4.5V19M9 19h6"/>'),
   zoom:svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8.5 11h5M11 8.5v5"/>'),
   back:svg('<path d="M15 5l-7 7 7 7"/>'),
   follow:svg('<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>'),
@@ -1268,7 +1272,7 @@ const IC={
   check:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   vis:svg('<path d="M5 20v-7M9 20V6M13 20V10M17 20V4M21 20v-9"/>')
 };
-[["bTheme","theme"],["bCam","cam"],["bStyle","style"],["bZoom","zoom"],["follow","follow"],["bEdit","edit"],["bTap","tap"],
+[["bTheme","theme"],["bFont","font"],["bCam","cam"],["bStyle","style"],["bZoom","zoom"],["follow","follow"],["bEdit","edit"],["bTap","tap"],
  ["bCard","card"],["dl","download"],["fs","expand"],["exp","download"],["infoCancel","close"],["infoSave","check"],["vGrid","grid"],["vList","rows"],["vGrid2","grid"],["vList2","rows"],["showAll","list"],["allIc","list"],["bVis","vis"],["prev","prev"],["next","next"],["bMore","more"],["bQueue","list"]].forEach(([id,k])=>$(id).innerHTML=IC[k]);
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
 IC.album=svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3a9 9 0 0 1 6.4 2.6" opacity=".6"/>');
@@ -2801,6 +2805,36 @@ wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
 $("bThemeH").firstChild.innerHTML=IC.theme;$("bThemeL").innerHTML=IC.theme;
 fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>setCam(m));
 fillMenu($("mStyle"),[["line","Line by line"],["type","Fast typing"],["word","Word glow"]],s=>setStyle(s));
+/* ---------- lyrics font ---------- */
+const FONTS=[
+ ["jb","JetBrains Mono","'JetBrains Mono',monospace",500,1,null],
+ ["banks","Banks Miles Single Line","'Banks Miles Single Line','JetBrains Mono',monospace",400,1.18,null],
+ ["inter","Inter","'Inter',system-ui,sans-serif",600,1,"Inter:wght@400;600;800"],
+ ["grot","Space Grotesk","'Space Grotesk',system-ui,sans-serif",500,1,"Space+Grotesk:wght@400;500;700"],
+ ["play","Playfair Display","'Playfair Display',Georgia,serif",600,1.05,"Playfair+Display:wght@500;600;800"],
+ ["bebas","Bebas Neue","'Bebas Neue',Impact,sans-serif",400,1.2,"Bebas+Neue"],
+ ["cave","Caveat","'Caveat',cursive",600,1.35,"Caveat:wght@500;700"]
+];
+let fontK=store.get("ls-font");if(!FONTS.some(f=>f[0]===fontK))fontK="jb";
+const fontLoaded={};
+function loadFont(f){
+  if(!f[5]||fontLoaded[f[0]])return;fontLoaded[f[0]]=1;
+  const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+f[5]+"&display=swap";document.head.appendChild(l);
+}
+function setFont(k){
+  const f=FONTS.find(x=>x[0]===k)||FONTS[0];fontK=f[0];store.set("ls-font",fontK);loadFont(f);
+  const r=document.documentElement.style;r.setProperty("--lfont",f[2]);r.setProperty("--lfw",f[3]);r.setProperty("--lfs",f[4]);
+  mark($("mFont"),fontK);
+  if(document.fonts&&document.fonts.load)document.fonts.load("32px "+f[2].split(",")[0]).catch(()=>{}).then(()=>{if(active>-2)setActive(active);chRelayout()});
+  if(active>-2)setActive(active);setTimeout(()=>{chRelayout()},250);
+}
+FONTS.forEach(f=>{
+  const b=document.createElement("button");b.dataset.k=f[0];b.className="fnt";b.setAttribute("role","menuitemradio");
+  b.innerHTML="<i>Aa</i><span></span>";b.lastChild.textContent=f[1];b.firstChild.style.fontFamily=f[2];
+  b.onclick=()=>{setFont(f[0]);closeMenus();b.blur()};$("mFont").appendChild(b);
+});
+wire($("bFont"),$("mFont"));
+$("bFont").addEventListener("click",()=>FONTS.forEach(loadFont));   // load the preview fonts only when the menu is opened
 /* album blend turns on the aurora and falling stars (and remembers what you had, to give it back when you leave) */
 function albumFx(on){
   let prev=null;try{prev=JSON.parse(store.get("ls-albprev")||"null")}catch{}
@@ -2851,7 +2885,7 @@ $("tCv").checked=cvOn;$("tCv").onchange=e=>{cvOn=e.target.checked;store.set("ls-
 $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);$("sbl").oninput=e=>setSBlur(+e.target.value);$("ssp").oninput=e=>setSSpeed(+e.target.value);
 
 VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),VIS,m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;mark($("mVis"),vmode);
-setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setView(view);setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
+setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont(fontK);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setView(view);setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
 boot();
 
 /* labels show only when an icon is clicked */
