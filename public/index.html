@@ -56,7 +56,7 @@ h1{text-shadow:var(--tsh)}
 #hand[hidden]{display:none}#hand .ht{min-width:0;flex:1}#hand b{display:block;font:600 13.5px/1.3 'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hand small{display:block;opacity:.6;font:400 11px/1.4 'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hand .go{border:0;border-radius:999px;background:var(--acc);color:#000;font:700 12.5px 'JetBrains Mono',monospace;padding:9px 14px;cursor:pointer;flex:none}#hand .x{border:0;background:transparent;color:var(--dim,inherit);font-size:18px;cursor:pointer;padding:4px 8px}
 #tabDlg{width:min(720px,96vw)}.tabb{padding:4px 18px 20px;display:flex;flex-direction:column;gap:10px;max-height:78vh;overflow:auto}.tabb p{margin:0;font-size:13px;opacity:.85}.tabb .tabn{font-size:11.5px;opacity:.55}
-#tabBody{display:flex;flex-wrap:wrap;gap:10px}.tb{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left}.tb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+#tabBody,.tbw{display:flex;flex-wrap:wrap;gap:10px}#tabTxt{width:100%;box-sizing:border-box;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:500 12.5px/1.3 'JetBrains Mono',monospace;resize:vertical;white-space:pre;overflow:auto}.tabsw .lbtn[aria-pressed=true]{color:var(--acc)}#tabTapB.on{color:#000;background:var(--acc);border-radius:8px}.err{color:var(--err)}.tb{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left}.tb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .tb .th{display:flex;gap:10px;align-items:baseline;margin-bottom:4px}.tb .th b{color:var(--acc);font:700 14px 'JetBrains Mono',monospace}.tb .th i{font:italic 400 10.5px 'JetBrains Mono',monospace;opacity:.55}
 .tb pre{margin:0;font:500 13px/1.25 'JetBrains Mono',monospace;color:var(--text)}.tb.st pre{opacity:.7}
 @font-face{font-family:'Banks Miles Single Line';src:url(/fonts/BanksMilesSingleLine.ttf) format('truetype');font-weight:100 900;font-display:swap}
@@ -1144,10 +1144,30 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
 <dialog id="tabDlg" aria-labelledby="tabT">
   <div class="dh"><button class="ib back3d" id="tabX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="tabT">Guitar tabs</h2></div>
   <div class="tabb">
-    <p id="tabInfo"></p><p id="tabMsg" hidden></p>
-    <div class="shrow"><button type="button" id="tabRun" class="lbtn">Find picking and write tabs</button></div>
-    <div id="tabBody"></div>
-    <p class="tabn">Tabs are worked out from the recording, so they are a guide, not a transcription. They work best on a solo guitar. Frets are counted from the capo, and follow your tuning and capo choice in the chord window. Tap a block to play from there.</p>
+    <div class="shrow tabsw"><button type="button" id="tabM1" class="lbtn" aria-pressed="true">My tab</button><button type="button" id="tabM2" class="lbtn" aria-pressed="false">Detected from the recording</button></div>
+    <div id="tabP1">
+      <div id="tabAdd">
+        <p class="hint">Paste your tab here as text, or paste, drop or choose screenshots of it (up to 4). Then sync it to the song.</p>
+        <textarea id="tabTxt" rows="7" spellcheck="false" placeholder="e|--0---1---|&#10;B|--1---1---|&#10;G|--2---2---|&#10;D|--2---3---|&#10;A|--0---3---|&#10;E|----------|"></textarea>
+        <div class="shrow"><button type="button" id="tabPick" class="lbtn">Choose screenshots</button><button type="button" id="tabGo" class="lbtn" disabled>Add tab</button></div>
+        <input type="file" id="tabFile" accept="image/*" multiple hidden>
+        <div id="tabTh"></div><p id="tabAddMsg" class="hint"></p>
+      </div>
+      <div id="tabSync" hidden>
+        <div class="shrow"><button type="button" id="tabTapB" class="lbtn">Tap to sync</button><button type="button" id="tabDone" class="lbtn" hidden>Done</button></div>
+        <div class="shrow"><button type="button" id="tabStart" class="lbtn">Start = now</button><button type="button" id="tabEnd" class="lbtn">End = now</button><button type="button" id="tabSpread" class="lbtn">Spread evenly</button></div>
+        <div class="shrow"><button type="button" id="tabMinus" class="lbtn">Shift −0.25s</button><button type="button" id="tabPlus" class="lbtn">Shift +0.25s</button><button type="button" id="tabClr" class="lbtn">Clear sync</button><button type="button" id="tabNew" class="lbtn">Remove tab</button></div>
+        <p id="tabSyncMsg" class="hint"></p>
+      </div>
+      <div id="tabBars" class="tbw"></div>
+    </div>
+    <div id="tabP2" hidden>
+      <p id="tabInfo"></p><p id="tabMsg" hidden></p>
+      <div class="shrow"><button type="button" id="tabRun" class="lbtn">Find picking and write tabs</button></div>
+      <div id="tabBody" class="tbw"></div>
+      <p class="tabn">Detected tabs are worked out from the recording, so they are a guide, not a transcription. They work best on a solo guitar. Frets are counted from the capo.</p>
+    </div>
+    <p class="tabn">Tap a block to play from there. The block being played lights up.</p>
   </div>
 </dialog>
 <button id="chStat" type="button" hidden></button>
@@ -2492,11 +2512,11 @@ function chUI(){
   const ok=!!curSong&&!curSong.yt&&!!curId&&(!!chData||canDetect());
   $("bChord").hidden=!ok;$("bChord").setAttribute("aria-pressed",String(chHas()));
   $("bChord").title=chData?"Show or hide chords (C)":"Add chords";
-  $("bTab").hidden=!(chData&&!!curSong&&!curSong.yt&&!!curId);$("chNow").hidden=!chHas();chK=-2;
+  $("bTab").hidden=!(!!curSong&&!curSong.yt&&!!curId);$("chNow").hidden=!chHas();chK=-2;
 }
 function chLoad(song){
   if(chWorker){try{chWorker.terminate()}catch{}chWorker=null}chBusy=false;$("chStat").hidden=true;chLit=[];
-  const c=song&&!song.yt&&song.chords;chData=c&&Array.isArray(c.chords)&&c.chords.length?c:null;
+  const c=song&&!song.yt&&song.chords;chData=c&&Array.isArray(c.chords)&&c.chords.length?c:null;tabSheetLoad(song);
 }
 $("bChord").onclick=()=>{
   closeMenus();
@@ -2669,7 +2689,7 @@ function tabRender(){
 }
 function tabUI(){
   const has=!!(chData&&chData.tab&&chData.tab.s.length);
-  $("tabRun").disabled=tabBusy;$("tabRun").textContent=tabBusy?"Analysing…":has?"Analyse again":"Find picking and write tabs";
+  if(tabMode==="1"&&!tabBusy)return;$("tabRun").disabled=tabBusy||!chData;$("tabRun").textContent=tabBusy?"Analysing…":has?"Analyse again":"Find picking and write tabs";
   $("tabMsg").hidden=!tabBusy;if(!tabBusy)tabRender();
 }
 let tabLit=null;
@@ -2680,8 +2700,124 @@ setInterval(()=>{
   if(hit&&hit!==tabLit){tabLit=hit;try{hit.scrollIntoView({block:"nearest",behavior:"smooth"})}catch{}}
 },250);
 $("bTab").innerHTML=IC.tab;
-function tabOpen(){closeMenus();if(!chData){toast("Add chords first.",2200);return}$("tabDlg").showModal();tabUI()}
+function tabOpen(){closeMenus();$("tabDlg").showModal();tabSetMode(tabSheet||!(chData&&chData.tab&&chData.tab.s.length)?"1":"2")}
 $("bTab").onclick=tabOpen;$("tabX").onclick=()=>$("tabDlg").close();$("tabRun").onclick=tabDetect;
+
+/* ---------- your own tab: paste text or screenshots, then sync it to the song ---------- */
+let tabSheet=null,tabMode="",tabTap=-1,tabSt=null,tabEn=null,tabImgs=[],tabSaveT=0;
+function tabParse(text){
+  const L=String(text||"").replace(/\t/g,"  ").split(/\r?\n/),isTab=l=>{const m=/^\s*([A-Ga-g][#b]?)?\s*[|:]([-\dhpbrxs\/\\~()<>.^*=|:\s]*)$/.exec(l);return !!m&&((m[2].match(/-/g)||[]).length>=3)};
+  const bars=[];let g=[];
+  const flush=()=>{
+    for(let i=0;i+6<=g.length;i+=6){
+      let rows=g.slice(i,i+6).map(l=>{const m=/^\s*([A-Ga-g][#b]?)?\s*[|:]?(.*)$/.exec(l);return{lab:m[1]||"",s:m[2].replace(/[:*]/g,"")}});
+      if(rows[0].lab==="E"&&rows[5].lab==="e")rows=rows.reverse();                // written low string first: flip so the high e is on top
+      const seg=rows.map(r=>r.s.split("|").map(x=>x.replace(/\s+$/,"")));
+      const n=Math.min(...seg.map(s=>s.filter((x,k)=>x.length||k<s.length-1).length));
+      for(let k=0;k<n;k++){const col=seg.map(s=>s[k]||"");const w=Math.max(...col.map(x=>x.length));if(w<1)continue;bars.push([-1,col.map(x=>x.padEnd(w,"-").slice(0,160))])}
+    }
+    g=[];
+  };
+  L.forEach(l=>{if(isTab(l))g.push(l);else if(g.length)flush()});flush();
+  return bars;
+}
+const tabFmt=t=>t<0?"—":Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+function tabSaveSheet(now){
+  clearTimeout(tabSaveT);
+  const go=async()=>{
+    if(!curId||curSong.yt)return;
+    const body={chords:chData?chData.chords:[],key:chData?chData.key:"",src:chData?chData.src:undefined,tab:chData?chData.tab:undefined,sheetTab:tabSheet?{b:tabSheet.b}:null};
+    try{const r=await api("/api/chords/"+curId,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)toast("Couldn't save your tab.",4000,true)}catch{toast("Couldn't save your tab.",4000,true)}
+    const c=curSong.chords||(curSong.chords={});c.sheetTab=tabSheet;
+  };
+  if(now)return go();tabSaveT=setTimeout(go,700);
+}
+function tabSheetLoad(song){tabSheet=song&&!song.yt&&song.chords&&song.chords.sheetTab&&song.chords.sheetTab.b&&song.chords.sheetTab.b.length?song.chords.sheetTab:null;tabTap=-1;tabSt=null;tabEn=null;tabImgs=[]}
+function tabBarEl(bar,i){
+  const d=document.createElement("button");d.type="button";d.className="tb pk";d.dataset.i=i;
+  const h=document.createElement("div");h.className="th";h.innerHTML="<b></b><i></i>";h.firstChild.textContent=String(i+1);h.lastChild.textContent=tabFmt(bar[0]);
+  const pre=document.createElement("pre");pre.textContent=bar[1].map((r,j)=>(j===0?"e":TAB_STR[j])+"|"+r+"|").join("\n");
+  d.append(h,pre);
+  d.onclick=()=>{
+    if(tabTap>=0){tabTap=i;tabSheetUI();return}
+    if(bar[0]>=0){try{player.currentTime=Math.max(0,bar[0]-.1);player.play()}catch{}}else toast("This bar isn't synced yet. Use Tap to sync.",2500);
+  };
+  return d;
+}
+function tabSheetUI(){
+  const has=!!tabSheet;
+  $("tabAdd").hidden=has;$("tabSync").hidden=!has;
+  const box=$("tabBars");box.innerHTML="";
+  if(has){
+    tabSheet.b.forEach((b,i)=>box.append(tabBarEl(b,i)));
+    const syn=tabSheet.b.filter(b=>b[0]>=0).length;
+    $("tabTapB").textContent=tabTap>=0?"Tap now: bar "+(tabTap+1):"Tap to sync";$("tabTapB").classList.toggle("on",tabTap>=0);$("tabDone").hidden=tabTap<0;
+    $("tabSyncMsg").textContent=tabTap>=0?"Play the song and tap the button at the start of each bar. Tap a bar to jump back to it.":
+      `${tabSheet.b.length} bars · ${syn} synced.  Spread range: ${tabFmt(tabSt==null?0:tabSt)} – ${tabFmt(tabEn==null?(player.duration||0):tabEn)}`;
+  }
+  const th=$("tabTh");th.innerHTML="";
+  tabImgs.forEach((u,k)=>{const d=document.createElement("div");d.className="th";const im=new Image();im.src=u;const x=document.createElement("button");x.type="button";x.textContent="×";x.setAttribute("aria-label","Remove screenshot");x.onclick=()=>{tabImgs.splice(k,1);tabSheetUI()};d.append(im,x);th.append(d)});
+  $("tabGo").disabled=!tabImgs.length&&!$("tabTxt").value.trim();
+}
+async function tabImgAdd(files){
+  for(const f of files){
+    if(!/^image\//.test(f.type))continue;if(tabImgs.length>=4){toast("Four screenshots at most.",2500,true);break}
+    try{const bmp=await createImageBitmap(f),k=Math.min(1,1800/Math.max(bmp.width,bmp.height)),cv=document.createElement("canvas");
+      cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.drawImage(bmp,0,0,cv.width,cv.height);tabImgs.push(cv.toDataURL("image/jpeg",.78))}
+    catch{toast("I couldn't open one of those images.",3000,true)}
+  }
+  tabSheetUI();
+}
+async function tabAddGo(){
+  const m=$("tabAddMsg");m.textContent="";m.className="hint";$("tabGo").disabled=true;
+  try{
+    let text=$("tabTxt").value;
+    if(tabImgs.length){
+      m.textContent="Reading the screenshots… this takes up to a minute.";
+      const r=await api("/api/tabsheet/read",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({images:tabImgs})}),j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||"Couldn't read the screenshots.");
+      text=(text?text+"\n\n":"")+j.text;
+    }
+    const bars=tabParse(text);
+    if(!bars.length)throw new Error("I couldn't find tab lines in that. Each line should look like e|--0--1--|");
+    tabSheet={v:1,b:bars};tabImgs=[];$("tabTxt").value="";m.textContent="";tabSaveSheet(true);toast(bars.length+" bars added. Now sync them to the song.",3500);
+  }catch(err){m.textContent=String(err&&err.message||err);m.className="err"}
+  tabSheetUI();
+}
+function tabSetMode(k){tabMode=k;$("tabP1").hidden=k!=="1";$("tabP2").hidden=k!=="2";$("tabM1").setAttribute("aria-pressed",String(k==="1"));$("tabM2").setAttribute("aria-pressed",String(k==="2"));if(k==="1")tabSheetUI();else tabUI()}
+$("tabM1").onclick=()=>tabSetMode("1");$("tabM2").onclick=()=>tabSetMode("2");
+$("tabTxt").addEventListener("input",()=>{$("tabGo").disabled=!tabImgs.length&&!$("tabTxt").value.trim()});
+$("tabPick").onclick=()=>$("tabFile").click();$("tabFile").onchange=e=>{tabImgAdd([...e.target.files]);e.target.value=""};
+$("tabDlg").addEventListener("paste",e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length){e.preventDefault();tabImgAdd(fs)}});
+$("tabDlg").addEventListener("dragover",e=>e.preventDefault());
+$("tabDlg").addEventListener("drop",e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();tabImgAdd([...e.dataTransfer.files])}});
+$("tabGo").onclick=tabAddGo;
+$("tabTapB").onclick=()=>{
+  if(!tabSheet)return;
+  if(tabTap<0){tabTap=Math.max(0,tabSheet.b.findIndex(b=>b[0]<0));if(tabSheet.b.every(b=>b[0]>=0))tabTap=0;try{player.play()}catch{}tabSheetUI();return}
+  tabSheet.b[tabTap][0]=Math.round(Math.max(0,(player.currentTime||0)-.05)*100)/100;tabTap++;
+  if(tabTap>=tabSheet.b.length){tabTap=-1;tabSaveSheet(true);toast("All bars synced.",2500)}
+  tabSheetUI();
+};
+$("tabDone").onclick=()=>{tabTap=-1;tabSaveSheet(true);tabSheetUI()};
+$("tabStart").onclick=()=>{tabSt=Math.round((player.currentTime||0)*100)/100;tabSheetUI()};
+$("tabEnd").onclick=()=>{tabEn=Math.round((player.currentTime||0)*100)/100;tabSheetUI()};
+$("tabSpread").onclick=()=>{
+  if(!tabSheet)return;const a=tabSt==null?0:tabSt,b=tabEn==null?(player.duration||0):tabEn,n=tabSheet.b.length;
+  if(!(b>a+n*.2)){toast("Set a start and end first. Seek to where the tab starts and press Start = now, then do the same for the end.",5000,true);return}
+  tabSheet.b.forEach((x,i)=>{x[0]=Math.round((a+(b-a)*i/n)*100)/100});tabSaveSheet(true);tabSheetUI();toast("Bars spread evenly. Fine-tune with Tap to sync or the shift buttons.",4000);
+};
+const tabShift=d=>{if(!tabSheet)return;tabSheet.b.forEach(x=>{if(x[0]>=0)x[0]=Math.max(0,Math.round((x[0]+d)*100)/100)});tabSaveSheet();tabSheetUI()};
+$("tabMinus").onclick=()=>tabShift(-.25);$("tabPlus").onclick=()=>tabShift(.25);
+$("tabClr").onclick=()=>{if(!tabSheet)return;tabSheet.b.forEach(x=>x[0]=-1);tabSaveSheet(true);tabSheetUI()};
+$("tabNew").onclick=()=>{if(!confirm("Remove this tab from the song?"))return;tabSheet=null;tabSaveSheet(true);tabSheetUI()};
+setInterval(()=>{                                       // follow the song: light the bar being played
+  if(!$("tabDlg").open||tabMode!=="1"||!tabSheet)return;
+  const t=player.currentTime||0;let cur=-1;tabSheet.b.forEach((b,i)=>{if(b[0]>=0&&b[0]<=t+.05&&(cur<0||b[0]>=tabSheet.b[cur][0]))cur=i});
+  const els=$("tabBars").children;let hit=null;
+  for(let i=0;i<els.length;i++){const on=i===cur;els[i].classList.toggle("on",on);if(on)hit=els[i]}
+  if(hit&&hit!==tabLit&&tabTap<0){tabLit=hit;try{hit.scrollIntoView({block:"nearest",behavior:"smooth"})}catch{}}
+},250);
 
 /* ---------- chords from screenshots of a chord sheet ---------- */
 function chNorm(n){
