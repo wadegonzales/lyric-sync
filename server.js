@@ -303,7 +303,7 @@ app.get("/api/demo/:id", validId, wrap(async (req, res) => {
 app.use(express.static("public"));
 
 // --- Guests can search/play YouTube and open a shared song. Everything else needs your password (admin).
-const OPEN_API = [/^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
+const OPEN_API = [/^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
 app.use("/api", (req, res, next) => (OPEN_API.some((r) => r.test(req.path)) ? next() : auth(req, res, next)));
 app.get("/api/shared/:id", validId, wrap(async (req, res) => {
   if (!shareOk(req.params.id, req.query.t)) return res.status(403).json({ error: "This share link is not valid." });
@@ -377,6 +377,84 @@ app.get("/api/library/:id", validId, wrap(async (req, res) => {
 }));
 // Chords detected in the browser from the audio file, saved so they only have to be worked out once
 const CHORD_RE = /^[A-G][#b]?(m|7|maj7|m7|sus2|sus4)?$/;
+// --- Artist channels: find a channel for the search, its top songs, and related songs (Deezer's free API, no key) ---
+const normName = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/\b(official|vevo|music|topic|channel|tv)\b/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const chanMatches = (q, title) => { const a = normName(q), b = normName(title); return !!a && !!b && (a.includes(b) || (a.length >= 3 && b.includes(a))); };
+const chCache = new Map();
+const cached = (k, ttl) => { const h = chCache.get(k); return h && Date.now() - h.t < ttl ? h.v : null; };
+const keep = (k, v) => { chCache.set(k, { t: Date.now(), v }); if (chCache.size > 300) chCache.delete(chCache.keys().next().value); return v; };
+function ytGate(req, res, cost = 1) {                          // same per-IP limit and guest daily budget as the video search
+  const now = Date.now(), recent = (ytHits.get(req.ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 30) { res.status(429).json({ error: "Too many searches. Wait a minute." }); return false; }
+  recent.push(now); ytHits.set(req.ip, recent);
+  if (!keyOk(req)) {
+    const day = new Date().toISOString().slice(0, 10);
+    if (day !== guestDay) { guestDay = day; guestN = 0; }
+    if (guestN + cost > GUEST_DAILY) { res.status(429).json({ error: "Guest searches are used up for today." }); return false; }
+    guestN += cost;
+  }
+  return true;
+}
+async function ytApi(path, params) {
+  const u = new URL("https://www.googleapis.com/youtube/v3/" + path);
+  Object.entries({ ...params, key: process.env.YOUTUBE_API_KEY }).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u, { signal: AbortSignal.timeout(8000) }), d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const why = d.error && d.error.errors && d.error.errors[0] && d.error.errors[0].reason;
+    const e = new Error(why === "quotaExceeded" ? "Today's free YouTube search quota is used up. It resets daily." : "YouTube search failed (" + (why || r.status) + ").");
+    e.status = why === "quotaExceeded" ? 429 : 502; throw e;
+  }
+  return d;
+}
+app.get("/api/yt-channel", wrap(async (req, res) => {
+  if (!process.env.YOUTUBE_API_KEY) return res.json({ channel: null });
+  const q = String(req.query.q || "").trim().slice(0, 80);
+  if (q.length < 2 || q.split(/\s+/).length > 6) return res.json({ channel: null });
+  const k = "c:" + q.toLowerCase(), hit = cached(k, 6 * 3600000);
+  if (hit) return res.json(hit);
+  if (!ytGate(req, res, 1)) return;
+  try {
+    const d = await ytApi("search", { part: "snippet", type: "channel", maxResults: "3", q });
+    const c = (d.items || []).find((i) => i.id && i.id.channelId && chanMatches(q, i.snippet.channelTitle || i.snippet.title));
+    res.json(keep(k, { channel: c ? { id: c.id.channelId, title: unent(c.snippet.channelTitle || c.snippet.title),
+      thumb: (c.snippet.thumbnails.medium || c.snippet.thumbnails.default || {}).url || "" } : null }));
+  } catch (e) { res.status(e.status || 502).json({ error: e.message }); }
+}));
+app.get("/api/yt-channel/:id/songs", wrap(async (req, res) => {
+  if (!process.env.YOUTUBE_API_KEY) return res.status(501).json({ error: "YouTube search is not set up yet." });
+  const k = "s:" + req.params.id, hit = cached(k, 24 * 3600000);
+  if (hit) return res.json(hit);
+  if (!ytGate(req, res, 1)) return;
+  try {
+    const d = await ytApi("search", { part: "snippet", type: "video", channelId: req.params.id, order: "viewCount", maxResults: "20", videoEmbeddable: "true" });
+    res.json(keep(k, (d.items || []).filter((i) => i.id && i.id.videoId).map((i) => ({
+      id: i.id.videoId, title: unent(i.snippet.title), channel: unent(i.snippet.channelTitle),
+      thumb: (i.snippet.thumbnails.medium || i.snippet.thumbnails.default || {}).url || `https://i.ytimg.com/vi/${i.id.videoId}/mqdefault.jpg`,
+    }))));
+  } catch (e) { res.status(e.status || 502).json({ error: e.message }); }
+}));
+app.get("/api/related", wrap(async (req, res) => {
+  const name = String(req.query.artist || "").trim().slice(0, 80);
+  if (name.length < 2) return res.json([]);
+  const k = "r:" + name.toLowerCase(), hit = cached(k, 24 * 3600000);
+  if (hit) return res.json(hit);
+  const now = Date.now(), recent = (ytHits.get(req.ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 30) return res.status(429).json({ error: "Too many searches. Wait a minute." });
+  recent.push(now); ytHits.set(req.ip, recent);
+  const dz = async (p) => { const r = await fetch("https://api.deezer.com/" + p, { signal: AbortSignal.timeout(6000) }); return r.json(); };
+  try {
+    const a = ((await dz("search/artist?limit=3&q=" + encodeURIComponent(name))).data || []).find((x) => chanMatches(name, x.name) || chanMatches(x.name, name));
+    if (!a) return res.json(keep(k, []));
+    const rel = ((await dz(`artist/${a.id}/related?limit=8`)).data || []).slice(0, 8);
+    const tops = await Promise.all(rel.map(async (r) => ((await dz(`artist/${r.id}/top?limit=3`).catch(() => ({}))).data || [])
+      .map((t) => ({ title: String(t.title_short || t.title || "").slice(0, 120), artist: r.name, cover: (t.album && t.album.cover_medium) || r.picture_medium || "" }))));
+    const out = [];                                            // one song per related artist first, then the rest, so it stays varied
+    for (let i = 0; i < 3; i++) tops.forEach((t) => { if (t[i] && t[i].title) out.push(t[i]); });
+    res.json(keep(k, out.slice(0, 18)));
+  } catch { res.status(502).json({ error: "Couldn't load related songs right now." }); }
+}));
+
 // Read chords + lyrics out of screenshots of a chord sheet (admin only). The page lines the result up with the song's own lyric timing.
 const SHEET_PROMPT = `You read screenshots of guitar chord sheets (lyrics with chord names written above the words).
 Return ONLY JSON: {"key": "" or the key if the sheet states one (like "Am"), "lines": [{"text": "...", "chords": [{"name": "Am", "word": 0}]}]}
