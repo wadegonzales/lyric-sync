@@ -176,7 +176,7 @@ if (useSb) {
       if (row.lines) row.line_count = row.lines.length;
       await write((r) => sb.from("songs").update(r).eq("id", id), row);
     },
-    async remove(s) { if (!s.yt) await bucket.remove([s.id + s.ext]); await sb.from("songs").delete().eq("id", s.id); },
+    async remove(s) { try { await bucket.remove(["_chords_" + s.id + ".json"]); } catch {} if (!s.yt) await bucket.remove([s.id + s.ext]); await sb.from("songs").delete().eq("id", s.id); },
     async getPlaylists() {                            // saved playlists live in one small file inside the bucket
       const { data, error } = await bucket.download("_playlists.json");
       if (error || !data) return [];
@@ -184,6 +184,14 @@ if (useSb) {
     },
     async putPlaylists(list) {
       ok(await bucket.upload("_playlists.json", Buffer.from(JSON.stringify(list)), { contentType: "application/json", upsert: true }));
+    },
+    async getChords(id) {                              // detected chords live next to the song in the bucket
+      const { data, error } = await bucket.download("_chords_" + id + ".json");
+      if (error || !data) return null;
+      try { return JSON.parse(await data.text()); } catch { return null; }
+    },
+    async putChords(id, o) {
+      ok(await bucket.upload("_chords_" + id + ".json", Buffer.from(JSON.stringify(o)), { contentType: "application/json", upsert: true }));
     },
     async getSettings() {
       const { data, error } = await bucket.download("_settings.json");
@@ -222,9 +230,11 @@ if (useSb) {
     },
     async putMeta(song) { fs.writeFileSync(jsonPath(song.id), JSON.stringify(song)); },
     async patch(id, obj) { const s = read(id); fs.writeFileSync(jsonPath(id), JSON.stringify({ ...s, ...obj })); },
-    async remove(s) { fs.rmSync(path.join(LIB, s.id + s.ext), { force: true }); fs.rmSync(jsonPath(s.id), { force: true }); },
+    async remove(s) { fs.rmSync(path.join(LIB, s.id + ".chords"), { force: true }); fs.rmSync(path.join(LIB, s.id + s.ext), { force: true }); fs.rmSync(jsonPath(s.id), { force: true }); },
     async getPlaylists() { try { return JSON.parse(fs.readFileSync(path.join(LIB, "playlists.dat"), "utf8")); } catch { return []; } },
     async putPlaylists(list) { fs.writeFileSync(path.join(LIB, "playlists.dat"), JSON.stringify(list)); },
+    async getChords(id) { try { return JSON.parse(fs.readFileSync(path.join(LIB, id + ".chords"), "utf8")); } catch { return null; } },
+    async putChords(id, o) { fs.writeFileSync(path.join(LIB, id + ".chords"), JSON.stringify(o)); },
     async getSettings() { try { return JSON.parse(fs.readFileSync(path.join(LIB, "settings.dat"), "utf8")); } catch { return {}; } },
     async putSettings(o) { fs.writeFileSync(path.join(LIB, "settings.dat"), JSON.stringify(o)); },
   };
@@ -279,13 +289,15 @@ async function lrclib(artist, title, duration) {
   return hit ? parseLrc(hit.syncedLyrics, hit.duration) : null;
 }
 
+const withChords = async (s) => (s && !s.yt ? { ...s, chords: await store.getChords(s.id).catch(() => null) } : s);
+
 // --- Open routes (no password): health ping, the demo page and demo songs
 app.get("/healthz", (req, res) => res.type("text").send("ok"));
 app.get("/demo", (req, res) => res.sendFile(path.join(process.cwd(), "public", "index.html")));
 app.get("/api/demo", wrap(async (req, res) => res.json(await store.list(true))));
 app.get("/api/demo/:id", validId, wrap(async (req, res) => {
   const s = await store.get(req.params.id);
-  s && s.demo ? res.json(s) : res.status(404).json({ error: "Not found." });
+  s && s.demo ? res.json(await withChords(s)) : res.status(404).json({ error: "Not found." });
 }));
 
 app.use(express.static("public"));
@@ -296,7 +308,7 @@ app.use("/api", (req, res, next) => (OPEN_API.some((r) => r.test(req.path)) ? ne
 app.get("/api/shared/:id", validId, wrap(async (req, res) => {
   if (!shareOk(req.params.id, req.query.t)) return res.status(403).json({ error: "This share link is not valid." });
   const s = await store.get(req.params.id);
-  s ? res.json(s) : res.status(404).json({ error: "That song is no longer available." });
+  s ? res.json(await withChords(s)) : res.status(404).json({ error: "That song is no longer available." });
 }));
 app.post("/api/share/:id", validId, wrap(async (req, res) => {
   if (!(await store.get(req.params.id))) return res.status(404).json({ error: "Not found." });
@@ -312,7 +324,7 @@ const cleanItem = (x) => ({
 app.get("/api/guest/library", wrap(async (req, res) => res.json(await store.list(!(await getSet()).guestLibrary))));
 app.get("/api/guest/song/:id", validId, wrap(async (req, res) => {
   const g = await getSet(), s = await store.get(req.params.id);
-  s && (g.guestLibrary || s.demo) ? res.json(s) : res.status(404).json({ error: "Not found." });
+  s && (g.guestLibrary || s.demo) ? res.json(await withChords(s)) : res.status(404).json({ error: "Not found." });
 }));
 app.get("/api/guest/playlists", wrap(async (req, res) => res.json((await getSet()).guestLibrary ? await store.getPlaylists() : [])));
 app.get("/api/settings", wrap(async (req, res) => res.json(await getSet())));
@@ -361,7 +373,21 @@ app.get("/api/export", wrap(async (req, res) => {      // lyrics backup (not the
 
 app.get("/api/library/:id", validId, wrap(async (req, res) => {
   const s = await store.get(req.params.id);
-  s ? res.json(s) : res.status(404).json({ error: "Not found." });
+  s ? res.json(await withChords(s)) : res.status(404).json({ error: "Not found." });
+}));
+// Chords detected in the browser from the audio file, saved so they only have to be worked out once
+const CHORD_RE = /^[A-G][#b]?(m|7|maj7|m7|sus2|sus4)?$/;
+app.put("/api/chords/:id", validId, wrap(async (req, res) => {
+  const s = await store.get(req.params.id);
+  if (!s || s.yt) return res.status(404).json({ error: "Not found." });
+  const b = req.body || {};
+  if (b.clear === true) { await store.putChords(req.params.id, { v: 1, chords: [], key: "" }); return res.json({ ok: true }); }
+  const arr = Array.isArray(b.chords) ? b.chords.slice(0, 4000) : null;
+  if (!arr) return res.status(400).json({ error: "Bad chords." });
+  const chords = arr.filter((c) => Array.isArray(c) && Number.isFinite(+c[0]) && Number.isFinite(+c[1]) && CHORD_RE.test(String(c[2])))
+    .map((c) => [Math.round(c[0] * 100) / 100, Math.round(c[1] * 100) / 100, String(c[2])]);
+  await store.putChords(req.params.id, { v: 1, chords, key: String(b.key || "").slice(0, 4), created: Date.now() });
+  res.json({ ok: true, count: chords.length });
 }));
 
 app.put("/api/library/:id", validId, wrap(async (req, res) => {
