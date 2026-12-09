@@ -303,7 +303,7 @@ app.get("/api/demo/:id", validId, wrap(async (req, res) => {
 app.use(express.static("public"));
 
 // --- Guests can search/play YouTube and open a shared song. Everything else needs your password (admin).
-const OPEN_API = [/^\/yt-search$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
+const OPEN_API = [/^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
 app.use("/api", (req, res, next) => (OPEN_API.some((r) => r.test(req.path)) ? next() : auth(req, res, next)));
 app.get("/api/shared/:id", validId, wrap(async (req, res) => {
   if (!shareOk(req.params.id, req.query.t)) return res.status(403).json({ error: "This share link is not valid." });
@@ -408,6 +408,15 @@ app.post("/api/chordsheet/read", wrap(async (req, res) => {
     chords: (Array.isArray(l && l.chords) ? l.chords : []).slice(0, 24).map((c) => ({ name: String((c && c.name) || "").slice(0, 14), word: Math.max(0, Math.min(80, parseInt(c && c.word, 10) || 0)) })).filter((c) => c.name),
   })).filter((l) => l.text.trim() || l.chords.length);
   res.json({ lines, key: String(out.key || "").slice(0, 4) });
+}));
+
+// YouTube thumbnails through our own origin, so the page can read their colours (the browser blocks that on a foreign image)
+app.get("/api/thumb/:vid", wrap(async (req, res) => {
+  const vid = req.params.vid;
+  if (!/^[\w-]{11}$/.test(vid)) return res.status(404).end();
+  const r = await fetch(`https://i.ytimg.com/vi/${vid}/mqdefault.jpg`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!r || !r.ok) return res.status(404).end();
+  res.set({ "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=604800" }).send(Buffer.from(await r.arrayBuffer()));
 }));
 
 app.put("/api/chords/:id", validId, wrap(async (req, res) => {
