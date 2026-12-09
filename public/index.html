@@ -1352,7 +1352,7 @@ async function readTags(file){                      // MP3 ID3v2: title, artist 
   }catch{}
   return out;
 }
-const loadImg=url=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=url});
+const loadImg=(url,cors)=>new Promise((ok,no)=>{const im=new Image();if(cors)im.crossOrigin="anonymous";im.onload=()=>ok(im);im.onerror=no;im.src=url});
 function lift([r,g,b]){const mx=Math.max(r,g,b)||1,f=mx<170?170/mx:1;return "#"+[r,g,b].map(v=>Math.min(255,Math.round(v*f)).toString(16).padStart(2,"0")).join("")}
 function pickColors(d){                             // two lively, different colours from the cover
   const bk=Array.from({length:12},()=>({w:0,r:0,g:0,b:0}));
@@ -1369,8 +1369,14 @@ function pickColors(d){                             // two lively, different col
   return [col(f),col(s)];
 }
 async function coverColors(url){
-  try{const im=await loadImg(url),c=document.createElement("canvas");c.width=c.height=32;
-    const x=c.getContext("2d");x.drawImage(im,0,0,32,32);return pickColors(x.getImageData(0,0,32,32).data)}catch{return null}
+  if(!url)return null;
+  const yt=/^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\//.exec(url),far=/^https?:/i.test(url)&&new URL(url,location.href).origin!==location.origin;
+  const tries=far?[[url,true],...(yt?[["/api/thumb/"+yt[1],false]]:[])]:[[url,false]];   // a foreign image can't be read by the page, so YouTube thumbnails fall back to our own copy
+  for(const [u,cors] of tries){
+    try{const im=await loadImg(u,cors),c=document.createElement("canvas");c.width=c.height=32;
+      const x=c.getContext("2d");x.drawImage(im,0,0,32,32);const r=pickColors(x.getImageData(0,0,32,32).data);if(r)return r}catch{}
+  }
+  return null;
 }
 async function coverSmall(blob){                    // 128 px square JPEG to keep the library light
   try{
