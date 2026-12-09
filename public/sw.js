@@ -3,7 +3,7 @@
 // Library lists and song lyrics: network first too, and the last copy is used when offline.
 // Never cached here: uploads, YouTube lookups/search, share and password calls. Audio is kept by the page itself (see "ls-audio").
 const V = "ls-v2";
-const API_KEEP = [/^\/api\/library(\/[a-f0-9]{16})?$/, /^\/api\/demo(\/[a-f0-9]{16})?$/, /^\/api\/playlists$/, /^\/api\/shared\/[a-f0-9]{16}$/];
+const API_KEEP = [/^\/api\/library(\/[a-f0-9]{16})?$/, /^\/api\/demo(\/[a-f0-9]{16})?$/, /^\/api\/playlists$/, /^\/api\/guest\/(library|playlists)$/, /^\/api\/guest\/song\/[a-f0-9]{16}$/, /^\/api\/shared\/[a-f0-9]{16}$/];
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== "ls-audio").map((k) => caches.delete(k)))).then(() => self.clients.claim())
