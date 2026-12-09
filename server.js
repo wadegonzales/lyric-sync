@@ -56,6 +56,16 @@ function keyOk(req) {
 const SHARE_SECRET = KEY || "lyricode-dev";
 const shareTok = (id) => crypto.createHmac("sha256", SHARE_SECRET).update("share:" + id).digest("base64url").slice(0, 22);
 const shareOk = (id, t) => { const a = Buffer.from(String(t || "")), b = Buffer.from(shareTok(id)); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+// Admin switch: may guests see and play your whole library and playlists? (default yes; off = guests only see starred demo songs)
+let settingsCache = null;
+async function getSet() {
+  if (!settingsCache) {
+    let o = {};
+    try { o = (await store.getSettings()) || {}; } catch {}
+    settingsCache = { guestLibrary: o.guestLibrary !== false };
+  }
+  return settingsCache;
+}
 function auth(req, res, next) {
   if (!KEY) return useSb ? res.status(503).json({ error: "Set ACCESS_KEY on the server first." }) : next();
   const now = Date.now();
@@ -175,6 +185,14 @@ if (useSb) {
     async putPlaylists(list) {
       ok(await bucket.upload("_playlists.json", Buffer.from(JSON.stringify(list)), { contentType: "application/json", upsert: true }));
     },
+    async getSettings() {
+      const { data, error } = await bucket.download("_settings.json");
+      if (error || !data) return {};
+      try { return JSON.parse(await data.text()); } catch { return {}; }
+    },
+    async putSettings(o) {
+      ok(await bucket.upload("_settings.json", Buffer.from(JSON.stringify(o)), { contentType: "application/json", upsert: true }));
+    },
     async probe() {                                   // used by /api/storage-check
       const n = "_check.mp3";
       ok(await bucket.upload(n, Buffer.from("ok"), { contentType: "audio/mpeg", upsert: true }));
@@ -207,12 +225,14 @@ if (useSb) {
     async remove(s) { fs.rmSync(path.join(LIB, s.id + s.ext), { force: true }); fs.rmSync(jsonPath(s.id), { force: true }); },
     async getPlaylists() { try { return JSON.parse(fs.readFileSync(path.join(LIB, "playlists.dat"), "utf8")); } catch { return []; } },
     async putPlaylists(list) { fs.writeFileSync(path.join(LIB, "playlists.dat"), JSON.stringify(list)); },
+    async getSettings() { try { return JSON.parse(fs.readFileSync(path.join(LIB, "settings.dat"), "utf8")); } catch { return {}; } },
+    async putSettings(o) { fs.writeFileSync(path.join(LIB, "settings.dat"), JSON.stringify(o)); },
   };
   app.get("/audio/:id", validId, async (req, res) => {          // local mode only: stream with seeking
     const s = await store.get(req.params.id);
     if (!s) return res.status(404).end();
     const send = () => res.sendFile(path.join(LIB, s.id + s.ext));
-    (s.demo || shareOk(s.id, req.query.t)) ? send() : auth(req, res, send);
+    (s.demo || shareOk(s.id, req.query.t) || (await getSet()).guestLibrary) ? send() : auth(req, res, send);
   });
 }
 
@@ -271,7 +291,7 @@ app.get("/api/demo/:id", validId, wrap(async (req, res) => {
 app.use(express.static("public"));
 
 // --- Guests can search/play YouTube and open a shared song. Everything else needs your password (admin).
-const OPEN_API = [/^\/yt-search$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/];
+const OPEN_API = [/^\/yt-search$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
 app.use("/api", (req, res, next) => (OPEN_API.some((r) => r.test(req.path)) ? next() : auth(req, res, next)));
 app.get("/api/shared/:id", validId, wrap(async (req, res) => {
   if (!shareOk(req.params.id, req.query.t)) return res.status(403).json({ error: "This share link is not valid." });
@@ -288,6 +308,20 @@ const cleanItem = (x) => ({
   title: String((x && x.title) || "").slice(0, 200), artist: String((x && x.artist) || "").slice(0, 200),
   cover: /^https:\/\/[^\s]{1,300}$/.test((x && x.cover) || "") ? x.cover : "",
 });
+// Guest views (read only): the library, one song, and the playlists, when the admin switch allows it
+app.get("/api/guest/library", wrap(async (req, res) => res.json(await store.list(!(await getSet()).guestLibrary))));
+app.get("/api/guest/song/:id", validId, wrap(async (req, res) => {
+  const g = await getSet(), s = await store.get(req.params.id);
+  s && (g.guestLibrary || s.demo) ? res.json(s) : res.status(404).json({ error: "Not found." });
+}));
+app.get("/api/guest/playlists", wrap(async (req, res) => res.json((await getSet()).guestLibrary ? await store.getPlaylists() : [])));
+app.get("/api/settings", wrap(async (req, res) => res.json(await getSet())));
+app.put("/api/settings", wrap(async (req, res) => {
+  const g = await getSet();
+  if (typeof (req.body && req.body.guestLibrary) === "boolean") g.guestLibrary = req.body.guestLibrary;
+  await store.putSettings(g);
+  res.json(g);
+}));
 app.get("/api/playlists", wrap(async (req, res) => res.json(await store.getPlaylists())));
 app.put("/api/playlists", wrap(async (req, res) => {
   const src = Array.isArray(req.body && req.body.playlists) ? req.body.playlists.slice(0, 100) : null;
