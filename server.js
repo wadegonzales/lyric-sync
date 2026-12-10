@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import OpenAI, { toFile } from "openai";
+import { spawn } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 
 const app = express();
@@ -14,7 +15,8 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
 // --- Protection: file size + type, and a per-IP rate limit ---------------
-const MAX_MB = 25;
+const MAX_MB = +process.env.MAX_UPLOAD_MB || 150;             // big files are shrunk on the server (see shrinkAudio)
+const WHISPER_MB = 24;
 const ALLOWED_EXT = [".mp3", ".wav", ".m4a", ".ogg", ".flac", ".webm", ".mp4"];
 const MIME = { ".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "audio/ogg",
                ".flac": "audio/flac", ".webm": "audio/webm", ".mp4": "audio/mp4" };
@@ -30,6 +32,39 @@ const upload = multer({
     cb(ok ? null : new Error("Only audio files are allowed (MP3, WAV, M4A, OGG, FLAC)."), ok);
   },
 });
+
+// --- Big files: shrink to mono MP3 with ffmpeg, and feed Whisper in pieces under its 25 MB limit
+let FFMPEG = process.env.FFMPEG_PATH || "";
+if (!FFMPEG) { try { FFMPEG = (await import("ffmpeg-static")).default || ""; } catch { FFMPEG = ""; } }
+const runFfmpeg = (args) => new Promise((done) => {
+  if (!FFMPEG) return done({ code: -1, err: "ffmpeg is not installed" });
+  let err = ""; const p = spawn(FFMPEG, ["-hide_banner", "-nostdin", ...args]);
+  p.stderr.on("data", (d) => { err += d; if (err.length > 20000) err = err.slice(-10000); });
+  p.on("error", (e) => done({ code: -1, err: String(e.message || e) }));
+  p.on("close", (code) => done({ code, err }));
+});
+async function audioSeconds(file) {
+  const { err } = await runFfmpeg(["-i", file]);                 // no output file: prints the stream info, then exits with an error
+  const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(err);
+  return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : 0;
+}
+async function shrinkAudio(src) {                               // -> { file, kbps, secs }
+  const secs = await audioSeconds(src);
+  const kbps = secs ? Math.max(32, Math.min(96, Math.floor((22.5e6 * 8) / secs / 1000))) : 56;
+  const out = src + ".small.mp3";
+  const r = await runFfmpeg(["-y", "-i", src, "-vn", "-map_metadata", "-1", "-ac", "1", "-ar", kbps >= 48 ? "32000" : "24000", "-c:a", "libmp3lame", "-b:a", kbps + "k", out]);
+  if (r.code !== 0) { fs.rm(out, () => {}); throw new Error("Could not compress that file. Is it a valid audio file?"); }
+  return { file: out, kbps, secs: secs || 0 };
+}
+async function splitAudio(src, kbps) {                          // pieces of about 20 MB each
+  const seg = Math.max(300, Math.floor((20e6 * 8) / (kbps * 1000)));
+  const base = src + ".part";
+  const r = await runFfmpeg(["-y", "-i", src, "-f", "segment", "-segment_time", String(seg), "-c", "copy", "-reset_timestamps", "1", base + "%03d.mp3"]);
+  if (r.code !== 0) throw new Error("Could not split that file for transcription.");
+  const dir = path.dirname(src), pre = path.basename(base);
+  const parts = fs.readdirSync(dir).filter((f) => f.startsWith(pre)).sort().map((f) => path.join(dir, f));
+  return { parts, seg };
+}
 
 const hits = new Map();
 function rateLimit(req, res, next) {
@@ -763,7 +798,7 @@ app.get("/api/yt-search", wrap(async (req, res) => {
 // --- Transcribe: library first, then LRCLIB, then Whisper (skips every paid step if already saved)
 app.post("/api/transcribe", rateLimit, upload.single("audio"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No audio file uploaded." });
-  const tmp = req.file.path, b = req.body || {};
+  const tmp = req.file.path, b = req.body || {}, extra = [];
   try {
     const id = ID_RE.test(b.origHash || "") ? b.origHash : await hashFile(tmp);
     const cached = await store.get(id);
@@ -773,54 +808,75 @@ app.post("/api/transcribe", rateLimit, upload.single("audio"), async (req, res) 
     const title = String(b.title || path.parse(req.file.originalname).name).trim().slice(0, 200);
     const artist = String(b.artist || "").trim().slice(0, 200);
     let lines = null, source = "", language = "";
+    const work = { file: tmp, name: req.file.originalname, size: req.file.size, kbps: 0 };   // what we keep and transcribe: the upload, or its small copy
+    let compressed = false;
+    if (req.file.size > WHISPER_MB * 1024 * 1024) {
+      if (!FFMPEG) return res.status(501).json({ error: "NOFFMPEG" });
+      const sm = await shrinkAudio(tmp);
+      extra.push(sm.file); compressed = true;
+      Object.assign(work, { file: sm.file, name: "song.mp3", size: fs.statSync(sm.file).size, kbps: sm.kbps });
+    }
 
     if (b.lookup === "1") {
       try { lines = await lrclib(artist, title, +b.duration || 0); if (lines) source = "lrclib"; }
       catch (err) { console.error("LRCLIB lookup failed:", err.message); }
     }
     if (!lines) {
-      const file = await toFile(fs.createReadStream(tmp), req.file.originalname);
-      const result = await openai.audio.transcriptions.create({
-        file,
-        model: "whisper-1",
-        response_format: "verbose_json",
-        timestamp_granularities: ["segment", "word"],
-        ...(b.language ? { language: String(b.language).slice(0, 5) } : {}),
-        ...(artist || title ? { prompt: [artist, title].filter(Boolean).join(" - ") } : {}),
-      });
-      const words = result.words || [];
-      let wi = 0;
-      lines = result.segments.map((s) => {
-        const ws = [];
-        while (wi < words.length && words[wi].start < s.end - 0.001) {
-          ws.push({ w: words[wi].word.trim(), s: words[wi].start, e: words[wi].end });
-          wi++;
+      const whisper = async (p, name, offset) => {
+        const file = await toFile(fs.createReadStream(p), name);
+        const result = await openai.audio.transcriptions.create({
+          file, model: "whisper-1", response_format: "verbose_json", timestamp_granularities: ["segment", "word"],
+          ...(b.language ? { language: String(b.language).slice(0, 5) } : {}),
+          ...(artist || title ? { prompt: [artist, title].filter(Boolean).join(" - ") } : {}),
+        });
+        const words = result.words || [];
+        let wi = 0;
+        const ls = result.segments.map((s) => {
+          const ws = [];
+          while (wi < words.length && words[wi].start < s.end - 0.001) {
+            ws.push({ w: words[wi].word.trim(), s: words[wi].start + offset, e: words[wi].end + offset });
+            wi++;
+          }
+          return { start: s.start + offset, end: s.end + offset, text: s.text.trim(), words: ws };
+        });
+        return { ls, language: result.language };
+      };
+      if (work.size <= WHISPER_MB * 1024 * 1024) {
+        const r = await whisper(work.file, work.name, 0);
+        lines = r.ls; language = r.language;
+      } else {                                                      // still too big for one Whisper call: transcribe in pieces and join them
+        const { parts, seg } = await splitAudio(work.file, work.kbps);
+        extra.push(...parts);
+        lines = [];
+        for (let i = 0; i < parts.length; i++) {
+          const r = await whisper(parts[i], "part" + i + ".mp3", i * seg);
+          lines.push(...r.ls); if (!language) language = r.language;
         }
-        return { start: s.start, end: s.end, text: s.text.trim(), words: ws };
-      });
-      source = "whisper"; language = result.language;
+      }
+      source = "whisper";
     }
 
     const cover = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.cover || "") && b.cover.length < 60000 ? b.cover : "";
     const song = { id, lines, language, created: Date.now(), title, artist, cover, source, demo: false,
-                   ext: ALLOWED_EXT.includes(e) ? e : ".mp3" };
+                   ext: compressed ? ".mp3" : ALLOWED_EXT.includes(e) ? e : ".mp3" };
     let saved = false, saveError;
     if (b.save === "1") {
       try {
         if ((await store.count()) >= MAX_SONGS) throw new Error(`Library is full (${MAX_SONGS} songs).`);
-        await store.put(song, tmp);
+        await store.put(song, work.file);
         saved = true;
       } catch (err) {                                 // never throw away lyrics you already paid for
         console.error("Save failed:", err);
         saveError = err.message || String(err);
       }
     }
-    res.json({ ...song, saved, saveError });
+    res.json({ ...song, saved, saveError, compressed });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: err.message || "Transcription failed." });
   } finally {
     fs.unlink(tmp, () => {});
+    for (const f of extra) fs.unlink(f, () => {});
   }
 });
 
