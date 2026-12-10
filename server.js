@@ -633,6 +633,32 @@ async function lrclibAny(artist, title) {
   }
   return null;
 }
+// Captions that the uploader or community wrote (not YouTube's auto-generated ones, which are too error-prone for lyrics)
+async function ytCaptions(vid) {
+  const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept-Language": "en-US,en;q=0.9", Cookie: "CONSENT=YES+1" };
+  const page = await fetch("https://www.youtube.com/watch?v=" + vid + "&hl=en", { headers: UA, signal: AbortSignal.timeout(9000) }).then((r) => (r.ok ? r.text() : ""));
+  const m = page.match(/"captionTracks":(\[.*?\])(?=,"audioTracks"|,"translationLanguages"|,"defaultAudioTrackIndex")/);
+  if (!m) return null;
+  let tracks; try { tracks = JSON.parse(m[1]); } catch { return null; }
+  const manual = tracks.filter((t) => t.kind !== "asr" && t.baseUrl);
+  if (!manual.length) return null;
+  const pick = manual.find((t) => /^en/i.test(t.languageCode)) || manual[0];
+  const u = new URL(pick.baseUrl.replace(/\\u0026/g, "&")); u.searchParams.set("fmt", "json3");
+  if (!/(^|\.)youtube\.com$/.test(u.hostname)) return null;
+  const j = await fetch(u, { headers: UA, signal: AbortSignal.timeout(9000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!j || !Array.isArray(j.events)) return null;
+  const lines = [];
+  for (const e of j.events) {
+    if (!e.segs || e.tStartMs == null) continue;
+    const text = e.segs.map((s) => s.utf8 || "").join("").replace(/\s+/g, " ").trim();
+    if (!text || /^[\[\(♪♫\s]*(music|instrumental|applause|laughter|silence)?[\]\)♪♫\s]*$/i.test(text)) continue;
+    const start = e.tStartMs / 1000, end = start + (e.dDurationMs || 2500) / 1000;
+    if (lines.length && lines[lines.length - 1].text === text && start - lines[lines.length - 1].end < 0.5) { lines[lines.length - 1].end = end; continue; }
+    lines.push({ start, end, text: text.slice(0, 300) });
+  }
+  for (let i = 0; i < lines.length - 1; i++) if (lines[i].end > lines[i + 1].start) lines[i].end = lines[i + 1].start;
+  return lines.length >= 6 ? { lines: lines.slice(0, 400), lang: pick.languageCode || "" } : null;   // fewer than 6 lines is likely subtitles, not a song
+}
 const guestHits = new Map();
 app.post("/api/youtube", wrap(async (req, res) => {
   const admin = keyOk(req);
@@ -663,6 +689,9 @@ app.post("/api/youtube", wrap(async (req, res) => {
     source = "manual";
   } else {
     try { lines = await lrclibAny(artist, title); if (lines) source = "lrclib"; } catch (err) { console.error("LRCLIB lookup failed:", err.message); }
+    if (!lines) {                                               // nothing online: try the video's own written captions
+      try { const c = await ytCaptions(vid); if (c) { lines = c.lines; source = "captions"; } } catch (err) { console.error("Captions lookup failed:", err.message); }
+    }
   }
   const cover = `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`;
   if (!lines) return res.json({ needsLyrics: true, yt: vid, title, artist, cover });
