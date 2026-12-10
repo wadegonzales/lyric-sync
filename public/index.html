@@ -59,6 +59,22 @@ h1{text-shadow:var(--tsh)}
 #tabBody,.tbw{display:flex;flex-wrap:wrap;gap:10px}#tabTxt{width:100%;box-sizing:border-box;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:500 12.5px/1.3 'JetBrains Mono',monospace;resize:vertical;white-space:pre;overflow:auto}.tabsw .lbtn[aria-pressed=true]{color:var(--acc)}#tabTapB.on{color:#000;background:var(--acc);border-radius:8px}.err{color:var(--err)}.tb{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left}.tb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .tb .th{display:flex;gap:10px;align-items:baseline;margin-bottom:4px}.tb .th b{color:var(--acc);font:700 14px 'JetBrains Mono',monospace}.tb .th i{font:italic 400 10.5px 'JetBrains Mono',monospace;opacity:.55}
 .tb pre{margin:0;font:500 13px/1.25 'JetBrains Mono',monospace;color:var(--text)}.tb.st pre{opacity:.7}
+/* no-lyrics mode: the big cover, title, seek and controls in the middle of the screen */
+#av{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.2vh,22px);padding:64px 20px calc(20px + env(safe-area-inset-bottom));pointer-events:none;overflow:hidden}
+#av[hidden]{display:none}#av>*{pointer-events:auto}
+#av .avc{width:min(56vh,86vw,540px);aspect-ratio:1;flex:none;border-radius:18px;overflow:hidden;background:var(--panel,#161616);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07);cursor:pointer;display:block;padding:0;border:0}
+#av .avc .cv{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;border-radius:0}#av .avc .cv b{font-size:clamp(60px,18vh,160px)}
+#av .avt{text-align:center;max-width:min(92vw,640px);display:flex;flex-direction:column;gap:3px;background:none;border:0;color:var(--text);cursor:default;padding:0}#av .avt.ed{cursor:pointer}
+#av .avt b{font:600 clamp(19px,3vw,30px)/1.25 'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:var(--tsh)}#av .avt small{color:var(--dim);font-size:clamp(12.5px,1.7vw,16px)}
+#av .avs{display:flex;gap:12px;align-items:center;width:min(92vw,540px);font:12px 'JetBrains Mono',monospace;color:var(--dim)}
+#avSeek{flex:1;height:16px;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;accent-color:var(--acc)}
+#avSeek::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--text) var(--p,0%),color-mix(in srgb,var(--text) 24%,transparent) var(--p,0%))}
+#avSeek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--text);border:0}
+#avSeek::-moz-range-track{height:4px;border-radius:4px;background:color-mix(in srgb,var(--text) 24%,transparent)}#avSeek::-moz-range-progress{height:4px;border-radius:4px;background:var(--text)}#avSeek::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--text)}
+#av .avb{display:flex;gap:14px;align-items:center;justify-content:center}#av .avb .ib{width:46px;height:46px}#av .avb #avPlay{width:66px;height:66px}#av .avb #avPlay svg{width:30px!important;height:30px!important}
+#av .avx{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr #np,body.nolyr #bar,body.nolyr #chStat{display:none!important}
+@media(max-height:560px){#av .avc{width:min(40vh,60vw)}#av{gap:8px;padding-top:50px}#av .avb #avPlay{width:54px;height:54px}}
 @font-face{font-family:'Banks Miles Single Line';src:url(/fonts/BanksMilesSingleLine.ttf) format('truetype');font-weight:100 900;font-display:swap}
 .menu .fnt{font-size:14px;white-space:nowrap;min-width:230px}.menu .fnt i{font-style:normal;font-size:20px;width:30px;text-align:center;flex:none;line-height:1}.menu .fnt small{display:block;opacity:.55;font:400 10px 'JetBrains Mono',monospace}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 15px/1.5 'JetBrains Mono',ui-monospace,monospace;overflow:hidden}
@@ -1214,6 +1230,13 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
   <button id="chNow" type="button" aria-label="Current chord" hidden>–</button>
   <div id="persp"><div id="par"><div id="screen"><ul id="lines"></ul></div></div></div>
 </section>
+<div id="av" hidden>
+  <button class="avc" id="avCv" type="button" aria-label="Show the lyrics" title="Click to show the lyrics"></button>
+  <button class="avt" id="avTt" type="button"><b id="avT"></b><small id="avA"></small></button>
+  <div class="avs"><span id="avCur">0:00</span><input id="avSeek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="avDur">0:00</span></div>
+  <div class="avb"><button class="ib" id="avShuf" aria-label="Shuffle" aria-pressed="false"></button><button class="ib" id="avPrev" aria-label="Previous song"></button><button class="ib" id="avPlay" aria-label="Play or pause"></button><button class="ib" id="avNext" aria-label="Next song"></button><button class="ib" id="avRep" aria-label="Repeat" aria-pressed="false"></button></div>
+  <div class="avx"><button class="ib" id="avQ" aria-label="All songs" title="All songs"></button><button class="ib" id="avVol" aria-label="Mute" title="Mute (M)"></button><button class="ib" id="avFs" aria-label="Fullscreen" title="Fullscreen (F)"></button><button class="ib lbtn" id="avBack" type="button">Show lyrics</button></div>
+</div>
 <div id="bar">
   <div class="tp">
     <button class="ib" id="bShuf" aria-label="Shuffle" aria-pressed="false"></button>
@@ -1223,7 +1246,7 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
     <button class="ib" id="bRep" aria-label="Repeat" aria-pressed="false"></button>
   </div>
   <div id="bcard">
-    <button id="bcInfo" type="button" aria-label="Edit song info"><span class="bcv" id="bcCv"></span><span class="tt"><b id="bcT"></b><span id="bcA"></span></span></button>
+    <button id="bcInfo" type="button" aria-label="Big cover, no lyrics" title="Click: big cover, no lyrics"><span class="bcv" id="bcCv"></span><span class="tt"><b id="bcT"></b><span id="bcA"></span></span></button>
     <span id="time">0:00 / 0:00</span>
     <div class="dd"><button class="ib" id="bMore" aria-label="More" title="More: sync, edit, lyric card, download" aria-haspopup="true" aria-expanded="false"></button>
       <div class="menu up" id="mMore" hidden>
@@ -1761,10 +1784,9 @@ $("vsl").oninput=e=>setVol(e.target.value/100);$("vol").onclick=toggleMute;
 function showNp(){
   const t=curSong.title||"",a=curSong.artist||"";
   $("npT").textContent=t;$("npA").textContent=a;$("npA").hidden=!a;$("np").hidden=!t;$("np").classList.toggle("ed",!DEMO&&!!curId);
-  $("bcCv").replaceChildren(coverEl(curSong));$("bcT").textContent=t;$("bcA").textContent=a;$("bcA").hidden=!a;$("bcInfo").classList.toggle("ed",!DEMO&&!!curId);
+  $("bcCv").replaceChildren(coverEl(curSong));$("bcT").textContent=t;$("bcA").textContent=a;$("bcA").hidden=!a;$("bcInfo").classList.toggle("ed",true);if(albumMode)avFill();
 }
 $("np").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
-$("bcInfo").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
 function playPrev(){
   if(player.currentTime>3){player.currentTime=0;return}
   if(shufOn){                                       // shuffle: go back through what actually played
@@ -3162,6 +3184,39 @@ $("handGo").onclick=handResume;$("handX").onclick=()=>{$("hand").hidden=true};
 let handWas=false,handN=0;setInterval(()=>{const pl=!!player&&!player.paused;if(handWas&&!pl)handPush(true);else if(++handN%2===0)handPush(false);handWas=pl},2500);setInterval(handPoll,6000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)handPoll()});
 setTimeout(handPoll,2500);
+/* ---------- no-lyrics mode ---------- */
+let albumMode=false,avSeeking=false,avIco="",avRep="",avVolIco="";
+function avFill(){
+  if(!curSong)return;
+  $("avCv").replaceChildren(coverEl(curSong));$("avT").textContent=curSong.title||"";$("avA").textContent=curSong.artist||"";$("avA").hidden=!curSong.artist;
+  $("avTt").classList.toggle("ed",!DEMO&&!!curId);
+}
+function setAlbum(on){
+  albumMode=!!on;document.body.classList.toggle("nolyr",albumMode);
+  if(albumMode){avFill();avIco="";avRep="";avVolIco="";$("avPrev").innerHTML=$("prev").innerHTML;$("avNext").innerHTML=$("next").innerHTML;$("avShuf").innerHTML=$("bShuf").innerHTML;$("avQ").innerHTML=$("bQueue").innerHTML;$("avFs").innerHTML=$("fs").innerHTML}
+  avSync();
+  if(!albumMode)setTimeout(()=>{if(typeof chRelayout==="function")chRelayout()},200);
+}
+function avSync(){
+  const show=albumMode&&!stageEl.hidden;if(show===$("av").hidden)$("av").hidden=!show;
+  if(!show)return;
+  const d=player.duration||0,t=player.currentTime||0;
+  if(!avSeeking){const v=d?t/d*1000:0;$("avSeek").value=v;$("avSeek").style.setProperty("--p",v/10+"%")}
+  $("avCur").textContent=fmtT(t);$("avDur").textContent=fmtT(d);
+  const ic=player.paused?"play":"pause";if(ic!==avIco){avIco=ic;$("avPlay").innerHTML=IC[ic]}
+  const r=$("bRep").innerHTML;if(r!==avRep){avRep=r;$("avRep").innerHTML=r}
+  $("avShuf").setAttribute("aria-pressed",$("bShuf").getAttribute("aria-pressed"));$("avRep").setAttribute("aria-pressed",$("bRep").getAttribute("aria-pressed"));
+  const v=$("vol").innerHTML;if(v!==avVolIco){avVolIco=v;$("avVol").innerHTML=v}
+}
+setInterval(avSync,200);
+$("bcInfo").onclick=()=>setAlbum(true);                  // click the song card in the bar: big cover, no lyrics
+$("avCv").onclick=()=>setAlbum(false);$("avBack").onclick=()=>setAlbum(false);
+$("avTt").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
+$("avPlay").onclick=()=>$("play").click();$("avPrev").onclick=()=>$("prev").click();$("avNext").onclick=()=>$("next").click();
+$("avShuf").onclick=()=>$("bShuf").click();$("avRep").onclick=()=>$("bRep").click();$("avQ").onclick=()=>$("bQueue").click();$("avVol").onclick=()=>$("vol").click();$("avFs").onclick=()=>$("fs").click();
+$("avSeek").oninput=e=>{avSeeking=true;if(player.duration)player.currentTime=e.target.value/1000*player.duration;$("avSeek").style.setProperty("--p",e.target.value/10+"%")};
+$("avSeek").onchange=()=>{avSeeking=false};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&albumMode&&!e.defaultPrevented&&!document.querySelector("dialog[open]")&&!stageEl.hidden){setAlbum(false)}});
 /* ---------- lyrics font ---------- */
 const FONTS=[
  ["jb","JetBrains Mono","'JetBrains Mono',monospace",500,1,null],
