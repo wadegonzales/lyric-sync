@@ -1552,6 +1552,7 @@ async function handle(file){
     bar(100);openSong(d,URL.createObjectURL(file),d.saved?d.id:null);
     if(d.saveError)toast("Lyrics are ready, but saving to the library failed: "+d.saveError,12000,true);
     else if(d.saved&&orig)toast("Saved a compressed copy, because the original is over 25 MB.");
+    else if(d.source==="captions")toast("No synced lyrics online, so I used the video\u2019s own captions. Check the words and timing.",9000);
     else if(d.source==="lrclib")toast("Synced lyrics found online, so no API credit was used. If the timing is off, use the sync − / + buttons.",9000);
   }catch(e){msg(friendly(e),true);bar(0)}
 }
@@ -1629,7 +1630,7 @@ function rowFor(s,getQueue){
   p.replaceChild(coverEl(s),p.firstChild);
   p.querySelector(".meta b").textContent=s.title;
   const sm=p.querySelector(".meta small");sm.textContent=s.artist||"";sm.hidden=!s.artist;
-  p.querySelector(".src").textContent=s.yt?"YouTube ·":s.source==="lrclib"?"synced ·":s.source==="whisper"?"transcribed ·":"";
+  p.querySelector(".src").textContent=s.yt?"YouTube ·":s.source==="lrclib"?"synced ·":s.source==="captions"?"captions ·":s.source==="whisper"?"transcribed ·":"";
   p.querySelector(".cn").textContent=s.lines+" lines";
   p.onclick=()=>openFromLib(s,getQueue());row.append(p);
   if(!DEMO){
@@ -3331,6 +3332,7 @@ async function handleYT(raw){
     if(d.needsLyrics){ytPending={...d,url:raw};msg("");bar(0);openLy(d);return}
     $("ytUrl").value="";openSong(d,"",d.saved?d.id:null);
     if(d.saveError)toast("Lyrics are ready, but saving failed: "+d.saveError,12000,true);
+    else if(d.source==="captions")toast("No synced lyrics online, so I used the video\u2019s own captions. Check the words and timing.",8000);
     else if(d.source==="lrclib")toast("Synced lyrics found. If the timing is off, use the sync − / + buttons.",7000);
   }catch(e){msg(friendly(e),true);bar(0);if(!$("stage").hidden)toast(friendly(e),8000,true)}
 }
