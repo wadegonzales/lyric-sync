@@ -1529,7 +1529,7 @@ function send(blob,fname,m,est){
 }
 async function handle(file){
   if(!file||DEMO)return;
-  if(file.size>300*1024*1024)return msg("That file is over 300 MB.",true);
+  if(file.size>150*1024*1024)return msg("That file is over 150 MB. Compress it first, or ask for a higher limit.",true);
   $("prog").style.display="block";bar(3);msg("Reading the file…");
   try{
     const [tags,dur,id]=await Promise.all([readTags(file),audioDuration(file),sha(file)]);
@@ -1541,17 +1541,22 @@ async function handle(file){
     const artist=$("artist").value.trim()||tags.artist||g.artist,title=$("title").value.trim()||tags.title||g.title;
     const cover=tags.pic?await coverSmall(tags.pic):"";
     let blob=file,fname=file.name,orig="";
-    if(file.size>25*1024*1024){
-      msg("Compressing for upload…");blob=await toLite(file);fname=file.name.replace(/\.[^.]+$/,"")+".wav";orig=id;
-      if(blob.size>25*1024*1024)throw new Error("This song is too long to upload (about 13 minutes at most).");
-    }
-    const est=Math.max(8,5+dur/9);
-    const d=await send(blob,fname,{save:$("save").checked?"1":"0",lookup:$("lookup").checked?"1":"0",language:$("lang").value,
+    const est=Math.max(8,5+dur/9)+(file.size>25*1024*1024?dur/20:0);
+    const go=()=>send(blob,fname,{save:$("save").checked?"1":"0",lookup:$("lookup").checked?"1":"0",language:$("lang").value,
       artist,title,duration:Math.round(dur),origHash:orig,cover},est);
+    let d;
+    try{d=await go()}
+    catch(e){
+      if(String(e&&e.message)!=="NOFFMPEG"||file.size<=25*1024*1024)throw e;
+      // the server has no ffmpeg: shrink it here instead (works up to about 13 minutes)
+      msg("Compressing for upload…");blob=await toLite(file);fname=file.name.replace(/\.[^.]+$/,"")+".wav";orig=id;
+      if(blob.size>25*1024*1024)throw new Error("This song is too long to upload until the server's ffmpeg is installed (about 13 minutes at most here).");
+      d=await go();
+    }
     if(!d.lines.length)throw new Error("No lyrics detected. Try a track with clearer vocals.");
     bar(100);openSong(d,URL.createObjectURL(file),d.saved?d.id:null);
     if(d.saveError)toast("Lyrics are ready, but saving to the library failed: "+d.saveError,12000,true);
-    else if(d.saved&&orig)toast("Saved a compressed copy, because the original is over 25 MB.");
+    else if(d.saved&&(orig||d.compressed))toast("Saved a smaller mono copy, because the original is over 25 MB.",7000);
     else if(d.source==="captions")toast("No synced lyrics online, so I used the video\u2019s own captions. Check the words and timing.",9000);
     else if(d.source==="lrclib")toast("Synced lyrics found online, so no API credit was used. If the timing is off, use the sync − / + buttons.",9000);
   }catch(e){msg(friendly(e),true);bar(0)}
