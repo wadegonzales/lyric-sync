@@ -1042,6 +1042,7 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
 .item .src{white-space:nowrap}
 .spb{padding:6px 20px 20px;display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0}
 #spDlg{width:min(640px,96vw)}
+#usrDlg{width:min(760px,96vw)}.usrt{width:100%;border-collapse:collapse;font-size:13px}.usrt th{text-align:left;color:var(--dim);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}.usrt td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}.usrt td.nm{font-weight:600;color:var(--acc)}#usrB{overflow:auto;max-height:70vh}
 .spme{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#1db954 14%,transparent)}.spme b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.spme small{color:var(--dim)}
 .sptop{display:flex;align-items:center;gap:10px}.sptop b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .spstat{font-size:12.5px;color:var(--dim);min-height:1em}.spbox{min-height:80px}
@@ -1205,6 +1206,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
       <button class="nv" id="nvSp" type="button" aria-label="Spotify"><i id="nvSpi"></i><span class="lb">Spotify</span></button>
       <button class="nv" id="nvQ"><i id="nvQi"></i><span class="lb">Queue</span><span class="cnt" id="nvQn" hidden></span></button>
       <button class="nv" id="bCustH" type="button" aria-label="Customize" title="Customize"><i></i><span class="lb">Customize</span></button><div class="dd" id="thDd"><button class="nv" id="bThemeH" type="button" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"><i></i><span class="lb">Theme</span></button><div class="menu" id="mThemeH" role="menu" hidden></div></div>
+      <button class="nv priv" id="nvUsers" type="button" hidden><i id="nvUsersI"></i><span class="lb">Accounts</span></button>
       <button class="nv priv" id="nvUp"><i data-ic="upload"></i><span class="lb">Upload</span></button>
       <button class="nv" id="nvAcct" type="button" aria-label="Admin sign in"><i id="acctIc"></i><span class="lb" id="acctLb">Admin sign in</span></button>
     </div>
@@ -1672,7 +1674,38 @@ function enterGuest(){
 }
 IC.lock=svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>');
 IC.out=svg('<path d="M10 5H6a1 1 0 00-1 1v12a1 1 0 001 1h4"/><path d="M15 8l4 4-4 4M19 12H9"/>');
-function acctBtn(){const t=GUEST?"Sign in":"Sign out";$("acctIc").innerHTML=GUEST?IC.lock:IC.out;$("acctLb").textContent=t;$("nvAcct").setAttribute("aria-label",t);$("nvAcct").hidden=false}
+function acctBtn(){$("nvUsers").hidden=!!(GUEST||USER||DEMO);const t=GUEST?"Sign in":"Sign out";$("acctIc").innerHTML=GUEST?IC.lock:IC.out;$("acctLb").textContent=t;$("nvAcct").setAttribute("aria-label",t);$("nvAcct").hidden=false}
+/* admin: who has an account */
+(function(){
+  const dlg=document.createElement("dialog");dlg.id="usrDlg";
+  dlg.innerHTML='<div class="dh"><button class="ib back3d" id="usrX" type="button" aria-label="Close"><span>&lt;&lt;&lt;</span></button><h2>Accounts</h2></div><div class="lyb" id="usrB"></div>';
+  document.body.appendChild(dlg);
+  const when=t=>{if(!t)return"never";const d=new Date(t),n=Date.now()-t;if(n<6e4)return"just now";if(n<36e5)return Math.round(n/6e4)+" min ago";if(n<864e5)return Math.round(n/36e5)+" h ago";return d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})};
+  async function load(){
+    const B=$("usrB");B.textContent="Loading…";
+    try{
+      const r=await api("/api/admin/users"),d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load.");
+      B.textContent="";
+      const h=document.createElement("p");h.className="hint";h.textContent=d.users.length+" of "+d.max+" accounts · sign ups are "+(d.signups?"open":"closed")+". Last seen updates when someone signs in or opens the site (at most once an hour).";B.append(h);
+      if(!d.users.length){const n=document.createElement("p");n.className="hint";n.textContent="Nobody has signed up yet.";B.append(n);return}
+      const t=document.createElement("table");t.className="usrt";
+      t.innerHTML="<thead><tr><th>Username</th><th>Signed up</th><th>Last seen</th><th>Logins</th><th>Songs</th><th>Lists</th><th></th></tr></thead>";
+      const tb=document.createElement("tbody");
+      d.users.forEach(u=>{
+        const tr=document.createElement("tr"),c=(x,cl)=>{const td=document.createElement("td");td.textContent=x;if(cl)td.className=cl;tr.append(td);return td};
+        c(u.name+(u.spotify?" ♫":""),"nm");c(when(u.created));c(when(u.last));c(u.logins||"–");c(u.songs);c(u.playlists);
+        const td=document.createElement("td"),b=document.createElement("button");b.type="button";b.className="lbtn";b.textContent="Delete";
+        b.onclick=async()=>{if(!confirm("Delete the account “"+u.name+"” and all of its saved songs and playlists? This can't be undone."))return;
+          const r2=await api("/api/admin/users/"+encodeURIComponent(u.name),{method:"DELETE"});if(r2.ok){toast("Deleted "+u.name+".",3000);load()}else toast("Could not delete.",4000,true)};
+        td.append(b);tr.append(td);tb.append(tr);
+      });
+      t.append(tb);B.append(t);
+    }catch(e){B.textContent=e.message||"Could not load."}
+  }
+  $("nvUsersI").innerHTML=IC.list||"";
+  $("nvUsers").onclick=()=>{closeMenus&&closeMenus();dlg.showModal();load()};
+  $("usrX").onclick=()=>dlg.close();dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+})();
 $("nvAcct").onclick=()=>{
   if(GUEST){showLogin();return}
   if(USER){userLogout();return}
