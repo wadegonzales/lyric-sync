@@ -66,6 +66,7 @@ h1{text-shadow:var(--tsh)}
 #av .avc .cv{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;border-radius:0}#av .avc .cv b{font-size:clamp(60px,18vh,160px)}
 #av .avt{text-align:center;max-width:min(92vw,640px);display:flex;flex-direction:column;gap:3px;background:none;border:0;color:var(--text);cursor:default;padding:0}#av .avt.ed{cursor:pointer}
 #av .avt b{font:600 clamp(19px,3vw,30px)/1.25 'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:var(--tsh)}#av .avt small{color:var(--dim);font-size:clamp(12.5px,1.7vw,16px)}
+#av .avt,#av .avt:hover,#av .avt:active,#av .avt:focus,#av .avt:focus-visible{background:none!important;border:0!important;box-shadow:none!important;outline:0!important;transform:none!important;backdrop-filter:none!important;border-radius:0}#av .avt::before,#av .avt::after{content:none!important}
 #av .avs{display:flex;gap:12px;align-items:center;width:min(92vw,540px);font:12px 'JetBrains Mono',monospace;color:var(--dim)}
 #avSeek{flex:1;height:16px;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;accent-color:var(--acc)}
 #avSeek::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--text) var(--p,0%),color-mix(in srgb,var(--text) 24%,transparent) var(--p,0%))}
@@ -80,7 +81,7 @@ body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr 
 .cust{width:min(1120px,96vw);max-height:92vh}.cust .dh{padding:14px 18px 6px}.cust .dh .lbtn{margin-right:4px}
 .cust .cb{overflow:auto;padding:0 26px 30px;display:flex;flex-direction:column}
 .cust section{padding:6px 0 4px;border-top:0}.cust h3{margin:26px 0 4px;font:600 13px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
-.cset{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 48px;padding:16px 0;align-items:start}.cset.wide{grid-template-columns:1fr}
+.cset[hidden]{display:none}.cset{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 48px;padding:16px 0;align-items:start}.cset.wide{grid-template-columns:1fr}
 .cl .ct{display:flex;align-items:center;gap:9px;font:600 15px 'JetBrains Mono',monospace;color:var(--text);margin-bottom:7px}
 .cl .ci{display:inline-grid;place-items:center;color:var(--text);opacity:.8}.cl .ci svg{width:16px;height:16px;transform:none!important;filter:none!important}
 .cl p{margin:0;font-size:13.5px;line-height:1.55;color:var(--dim);max-width:62ch}
@@ -1081,8 +1082,9 @@ body.ytbg:not(.ytpaused):not(.nobgvid) #cvbg{opacity:0!important}
 [data-theme=lite] body.ytbg #ytp{transform:translate(-50%,-50%) scale(var(--ybz,1.35))!important}
 [data-theme=lite] body.ytbg #ytbox::after{content:"";position:absolute;inset:0;background:#000;opacity:calc(1 - var(--ybb,.6));pointer-events:none}
 [data-theme=lite] body.ytbg:not(.ytpaused) #cvbg{display:none!important}
-body.ytbg.ytonly:has(#ytbox:not([hidden])) #stage{opacity:0;pointer-events:none;transition:opacity .4s}
-body.ytbg.ytonly:has(#ytbox:not([hidden])) #chNow{display:none}
+body.hidly #stage{opacity:0;pointer-events:none;transition:opacity .4s}
+body.hidly #chNow{display:none}
+#bLy svg .sl{display:none}#bLy[aria-pressed=false] svg .sl{display:block}#bLy[aria-pressed=false]{opacity:.65}
 body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #lyFile,body.user label:has(#fDemo),body.user .foot.priv{display:none!important}
 .uAlt{margin:2px 0 0;font-size:13px;color:var(--dim)}.uAlt a{color:var(--acc);text-decoration:underline;text-underline-offset:3px}.uAlt a:hover{color:var(--text)}
 /* nav: the logo sits in the middle; the buttons come out of it when you hover or tap it */
@@ -1101,8 +1103,8 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 .navlogo:hover::before,#nav.open .navlogo::before{opacity:.95;animation-play-state:paused}
 @keyframes lgPulse{50%{opacity:.95;transform:scale(1.14)}}
 @keyframes lgSweep{0%,55%{background-position:130% 0}100%{background-position:-30% 0}}
-#home{padding-top:144px!important}
-@media(max-width:800px){#home{padding-top:calc(206px + env(safe-area-inset-top))!important}}
+#home{padding-top:136px!important}
+@media(max-width:800px){#home{padding-top:calc(96px + env(safe-area-inset-top))!important}}
 #nav .ng{grid-row:1;display:flex;gap:6px;align-items:flex-start;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s var(--ios),visibility 0s .35s}
 #nav .ng:first-child{grid-column:1;justify-self:end;justify-content:flex-end}
 #nav .ng:last-child{grid-column:3;justify-self:start}
@@ -1130,12 +1132,13 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 @media(max-width:800px){#nav{--nvw:min(calc(var(--lg) * .536),calc((100vw - 40px) / 6.2))}}
 @media(prefers-reduced-motion:reduce){#nav.open .nv,.navlogo,.navlogo::before,.lgs{animation:none!important}.lg3{transition:none}}
 /* the logo lives inside a glass orb, so it reads as a button you can press */
-.navlogo{--orb:calc(var(--lg) * .58)}
+.navlogo{--orb:calc(var(--lg) * .464)}
+@media(min-width:801px){#nav{column-gap:calc(var(--lg) * .13)!important}}
 .navlogo,.navlogo:hover,.navlogo:active{width:var(--orb);height:var(--orb);aspect-ratio:1;border-radius:50%!important;display:grid;place-items:center;overflow:visible;animation:orbBreath 4.6s ease-in-out infinite;
   background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.14),rgba(255,255,255,.03) 26%,transparent 44%),radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--acc) 10%,rgba(17,20,27,.42)) 0,rgba(11,13,18,.4) 58%,rgba(4,5,10,.42) 100%)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 -10px 20px rgba(0,0,0,.32),inset 0 8px 16px rgba(255,255,255,.04),0 0 0 1px color-mix(in srgb,var(--acc) 16%,transparent),0 8px 20px rgba(0,0,0,.3),0 0 22px color-mix(in srgb,var(--acc) 12%,transparent)!important}
 .navlogo:hover,#nav.open .navlogo{animation:none;transform:scale(1.04)}
-.navlogo .lg3{position:relative;width:92%;height:auto;aspect-ratio:785/526}
+.navlogo .lg3{position:relative;width:138%;flex:none;height:auto;aspect-ratio:785/526}
 .navlogo::before{inset:-12%;border-radius:50%;background:radial-gradient(closest-side,transparent 64%,color-mix(in srgb,var(--acc) 16%,transparent) 82%,transparent 100%)}
 .navlogo::after{content:"";position:absolute;left:17%;top:6%;width:48%;height:26%;border-radius:50%;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,0));filter:blur(.4px);transform:translate(calc(var(--px,0) * 14%),calc(var(--py,0) * 14%)) rotate(-22deg);transition:transform .2s ease-out;z-index:3}
 #nav.open .navlogo{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -12px 24px rgba(0,0,0,.6),inset 0 9px 20px rgba(255,255,255,.12),0 0 0 2px var(--acc),0 12px 30px rgba(0,0,0,.6),0 0 52px color-mix(in srgb,var(--acc) 50%,transparent)!important}
@@ -1181,7 +1184,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
       <button class="nv" id="nvHome"><i data-ic="home"></i><span class="lb">Home</span></button>
       <button class="nv" id="nvSearch" hidden><i data-ic="search"></i><span class="lb">Search</span></button>
     </div>
-    <button type="button" id="navLogo" class="navlogo" aria-label="Home" title="Home"><span class="lg3"><img src="/logo.png" alt="Lyricode" draggable="false"><i class="lgs" aria-hidden="true"></i></span></button>
+    <button type="button" id="navLogo" class="navlogo" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="lg3"><img src="/logo.png" alt="Lyricode" draggable="false"><i class="lgs" aria-hidden="true"></i></span></button>
     <div class="ng">
       <button class="nv" id="allBtn" aria-haspopup="dialog" hidden><i id="allIc"></i><span class="lb">Songs</span><span class="cnt" id="allN"></span></button>
       <button class="nv" id="nvSp" type="button" aria-label="Spotify"><i id="nvSpi"></i><span class="lb">Spotify</span></button>
@@ -1460,6 +1463,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
   </div>
   <div class="rt">
+    <button class="ib" id="bLy" aria-label="Hide the lyrics" aria-pressed="true" title="Lyrics"></button>
     <button class="ib" id="bQueue" aria-label="All songs" title="All songs"></button>
     <button class="ib" id="vol" aria-label="Mute" title="Mute (M)"></button><input id="vsl" type="range" min="0" max="100" value="100" aria-label="Volume">
     <button class="ib" id="fs" aria-label="Fullscreen" title="Fullscreen (F)"></button>
@@ -1560,6 +1564,7 @@ const IC={
 [["bTheme","theme"],["bFont","font"],["bCam","cam"],["bStyle","style"],["bZoom","zoom"],["follow","follow"],["bEdit","edit"],["bTap","tap"],
  ["bCard","card"],["dl","download"],["fs","expand"],["exp","download"],["infoCancel","close"],["infoSave","check"],["vGrid","grid"],["vList","rows"],["vGrid2","grid"],["vList2","rows"],["showAll","list"],["allIc","list"],["bVis","vis"],["prev","prev"],["next","next"],["bBk","bk10"],["bFw","fw10"],["bMore","more"],["bQueue","list"]].forEach(([id,k])=>$(id).innerHTML=IC[k]);
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
+IC.mic=svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="sl" d="M4 4l16 16"/>');
 IC.album=svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3a9 9 0 0 1 6.4 2.6" opacity=".6"/>');
 IC.share=svg('<circle cx="6" cy="12" r="2.2"/><circle cx="17" cy="6" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="M8 11l7-4M8 13l7 4"/>');
 IC.shuffle=svg('<path d="M3 7h3c3 0 4 2 6 5s3 5 6 5h3"/><path d="M3 17h3c1.5 0 2.5-.6 3.4-1.6M13.4 8.6C14.3 7.6 15.5 7 17 7h4"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>');
@@ -2229,7 +2234,7 @@ const skip=dt=>{player.currentTime=Math.max(0,Math.min(player.duration||1e9,play
 $("bPin").onclick=pinToggle;$("bBk").onclick=()=>skip(-10);$("bFw").onclick=()=>skip(10);
 function jumpLine(dir){if(!lines.length)return;const n=Math.max(0,Math.min(lines.length-1,(active<0?-1:active)+dir));follow();player.currentTime=Math.max(0,VS[n]-LEAD)}
 let cvOn=store.get("ls-cv")!=="0";
-const isAlbum=()=>document.documentElement.dataset.theme==="album",cvActive=()=>cvOn||isAlbum();
+const isAlbum=()=>document.documentElement.dataset.theme==="album",cvActive=()=>cvOn||(isAlbum()&&store.get("ls-bgm")!=="none");
 function clearCv(){const r=document.documentElement;setTimeout(()=>{if(typeof custApply==="function")custApply()},0);r.classList.remove("cvtheme");["--acc","--a2","--v1","--v2","--b1","--b2","--b3"].forEach(k=>r.style.removeProperty(k))}
 function applyCv(c){const r=document.documentElement;
   if(!c||!cvActive()||stageEl.hidden)return clearCv();
@@ -2601,9 +2606,11 @@ function drawViz(){
   if(starsOn&&vmode!=="stars")VF.stars(W,H,W/960);
   vx.globalCompositeOperation="source-over";
 }
+const markVis=()=>mark($("mVis"),vizWanted?vmode:"off");
 function setVisual(m){
-  vmode=m;store.set("ls-vis",m);mark($("mVis"),m);vz.dataset.m=m;sizeViz();hM.length=0;hD.length=0;
-  if(!vizWanted)setViz(true);
+  if(m==="off"){setViz(false);return}
+  vmode=m;store.set("ls-vis",m);vz.dataset.m=m;sizeViz();hM.length=0;hD.length=0;
+  if(!vizWanted)setViz(true);else markVis();
 }
 
 /* ---------- chords: listen to the uploaded audio, show chips over the lyrics, fretboard on click ---------- */
@@ -3589,7 +3596,6 @@ function custApply(){
   set("--llh",has("lh")?c.lh/100:null);set("--lls",has("ls")?c.ls/100+"em":null);
   set("--text",has("txt")?c.txt:null);set("--acc",has("acc")?c.acc:null);
   set("--tsh",c.glow===0?"none":null);
-  document.body.classList.toggle("ytonly",!!c.yvo);
   set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("ybb")?c.ybb/100:null);set("--ybl",has("ybl")?c.ybl+"px":null);set("--ybz",has("ybz")?c.ybz/100:null);
   set("--vzop",has("vz")?c.vz/100:null);document.body.classList.toggle("vzcust",has("vz"));
   if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
@@ -3660,19 +3666,19 @@ function liteFx(on){
   let prev=null;try{prev=JSON.parse(store.get("ls-liteprev")||"null")}catch{}
   if(on){
     if(prev)return;
-    store.set("ls-liteprev",JSON.stringify({viz:vizWanted,stars:starsOn,par:parOn,cam,cv:cvOn}));
+    store.set("ls-liteprev",JSON.stringify({viz:vizWanted,stars:starsOn,par:parOn,cam,cv:bgMode()==="cover"}));
     setViz(false);setStars(false);setPar(false);if(cam!=="flat")setCam("flat");
-    if(cvOn){cvOn=false;store.set("ls-cv","0");$("tCv").checked=false;document.body.classList.toggle("hascv",cvActive()&&!!curSong.cover&&!stageEl.hidden);applyCv(songCols)}
+    if(bgMode()==="cover")setBgMode("none")
   }else if(prev){
     store.set("ls-liteprev","");setViz(!!prev.viz);setStars(!!prev.stars);setPar(!!prev.par);if(prev.cam)setCam(prev.cam);
-    if(prev.cv){cvOn=true;store.set("ls-cv","1");$("tCv").checked=true;document.body.classList.toggle("hascv",cvActive()&&!!curSong.cover&&!stageEl.hidden);applyCv(songCols)}
+    if(prev.cv&&bgMode()==="none")setBgMode("cover")
   }
 }
 let bars=store.get("ls-bars");
 const barsEff=()=>bars==="1"||(bars===null&&document.documentElement.dataset.theme==="cinematic"&&!matchMedia("(max-width:700px)").matches);
 function applyBars(){document.body.classList.toggle("bars1",bars==="1");document.body.classList.toggle("bars0",bars==="0");$("tBars").checked=barsEff()}
 function setTheme(t){
-  document.documentElement.dataset.theme=t;albumFx(t==="album");liteFx(t==="lite");applyBars();store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
+  document.documentElement.dataset.theme=t;liteFx(t==="lite");applyBars();store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
   clearCv();const cs=getComputedStyle(document.documentElement);themeCols=[cs.getPropertyValue("--v1").trim(),cs.getPropertyValue("--v2").trim()];applyViz();applyCv(songCols);
 }
 function applyCam(){
@@ -3694,7 +3700,7 @@ function setZoom(v){
 function setGhost(v){ghost=v;store.set("ls-ghost",v);document.documentElement.style.setProperty("--ghost",v/100);$("gr").value=v;$("gv").textContent=v+"%"}
 function setPar(on){parOn=on;store.set("ls-par",on?"1":"0");$("tPar").checked=on;if(!on)parEl.style.transform=""}
 function setViz(on){
-  const was=vizWanted;vizWanted=on;store.set("ls-viz",on?"1":"0");$("tSpec").checked=on;
+  const was=vizWanted;vizWanted=on;store.set("ls-viz",on?"1":"0");$("tSpec").checked=on;markVis();
   $("viz").hidden=!on||stageEl.hidden;
   if(on&&!was&&!vizOn&&!player.yt&&!stageEl.hidden)toast("The spectrum starts with the next song.",4000);
 }
@@ -3713,16 +3719,31 @@ function setYtMode(m){
 }
 setYtMode(ytMode());$("tYv").onchange=e=>setYtMode(e.target.checked?"win":"off");
 $("tBars").onchange=e=>{bars=e.target.checked?"1":"0";store.set("ls-bars",bars);applyBars()};
-$("tCv").checked=cvOn;$("tCv").onchange=e=>{cvOn=e.target.checked;store.set("ls-cv",cvOn?"1":"0");document.body.classList.toggle("hascv",cvActive()&&!!curSong.cover&&!stageEl.hidden);applyCv(songCols)};
+/* one background choice: album cover | video | none. It drives the old switches, so everything else keeps working */
+function bgMode(){let m=store.get("ls-bgm");if(m!=="cover"&&m!=="video"&&m!=="none")m=ytMode()==="bg"?"video":cvOn?"cover":"none";return m}
+const bgSub=()=>store.get("ls-ytsub")==="win"?"win":"bg";
+function setBgMode(m){
+  store.set("ls-bgm",m);
+  cvOn=m==="cover"||(m==="video"&&bgSub()==="bg");store.set("ls-cv",cvOn?"1":"0");$("tCv").checked=cvOn;
+  setYtMode(m==="video"?bgSub():"off");
+  document.body.classList.toggle("hascv",cvActive()&&!!curSong&&!!curSong.cover&&!stageEl.hidden);applyCv(songCols);
+  if(typeof custSync==="function")custSync();
+}
+function setBgSub(v){store.set("ls-ytsub",v);if(bgMode()==="video")setBgMode("video")}
+{const m=bgMode();store.set("ls-bgm",m);cvOn=m==="cover"||(m==="video"&&bgSub()==="bg");$("tCv").checked=cvOn;setYtMode(m==="video"?bgSub():"off")}
+/* the microphone in the player bar: lyrics on / off, to see the background behind them */
+let lyOn=store.get("ls-ly")!=="0";
+function setLy(on){lyOn=on;store.set("ls-ly",on?"1":"0");document.body.classList.toggle("hidly",!on);const b=$("bLy");b.setAttribute("aria-pressed",String(on));b.title=on?"Lyrics on: click to hide them and see the background":"Lyrics off: click to show them";b.setAttribute("aria-label",on?"Hide the lyrics":"Show the lyrics")}
+$("bLy").innerHTML=IC.mic;$("bLy").onclick=()=>setLy(!lyOn);setLy(lyOn);
 $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);$("sbl").oninput=e=>setSBlur(+e.target.value);$("ssp").oninput=e=>setSSpeed(+e.target.value);
 
-VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),VIS,m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;mark($("mVis"),vmode);
+IC.off=IC.vis;VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),[["off","Off"]].concat(VIS),m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;markVis();
 setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont(fontK);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setView(view);setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
 /* nav logo: tilts toward the cursor with a shine, and the buttons come out of it (hover on a computer, tap on a phone) */
 (()=>{
   const nav=$("nav"),lg=$("navLogo"),g3=lg.querySelector(".lg3");
   let pinned=false,pt="",ct=0;
-  const set=()=>nav.classList.add("open");set();                  // the buttons are always out now; the orb itself goes Home
+  const set=o=>{nav.classList.toggle("open",o);lg.setAttribute("aria-expanded",String(o))};
   const gl=nav.querySelector(".ng:first-child"),gr=nav.querySelector(".ng:last-child");
   const shown=el=>getComputedStyle(el).display!=="none";
   function balance(){                                          // the same number of buttons on each side of the logo
@@ -3739,7 +3760,11 @@ setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont
   lg.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){clearTimeout(ct);set(true)}});
   nav.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")clearTimeout(ct)});
   nav.addEventListener("pointerleave",e=>{if(e.pointerType!=="mouse"||pinned)return;clearTimeout(ct);ct=setTimeout(()=>{if(!nav.querySelector(".menu:not([hidden])"))set(false)},500)});
-  lg.addEventListener("click",()=>{pt="";const h=$("nvHome");if(h&&!h.hidden)h.click();else scrollTo({top:0,behavior:"smooth"})});
+  lg.addEventListener("click",()=>{
+    if(pt==="mouse"){pinned=!pinned;set(true)}
+    else{const o=!nav.classList.contains("open");pinned=o;set(o)}
+    pt="";
+  });
   nav.addEventListener("click",e=>{const b=e.target.closest(".nv");if(!b||b.closest(".dd"))return;if(!pinned)setTimeout(()=>{if(!nav.querySelector(".menu:not([hidden])")&&!matchMedia("(hover:hover)").matches)set(false)},180)});
   document.addEventListener("pointerdown",e=>{if(!nav.contains(e.target)){pinned=false;if(nav.classList.contains("open"))set(false)}});
   addEventListener("keydown",e=>{if(e.key==="Escape"&&nav.classList.contains("open")&&!document.querySelector("dialog[open]")){pinned=false;set(false)}});
@@ -4900,6 +4925,10 @@ function spPollSet(){
     ic.innerHTML=IC[icon]||IC.cust;t.append(ic,el("span","",title));l.append(t);if(desc)l.append(el("p","",desc));
     const c=el("div","cr");c.append(node);r.append(l,c);s.append(r);return r;
   }
+  const groups={cover:[],video:[],bg:[]};                        // rows that only show when their main choice is picked
+  const grp=(g,r)=>{groups[g].push(r);return r};
+  const gshow=()=>{const m=bgMode(),sub=bgSub();groups.cover.forEach(r=>r.hidden=m!=="cover");groups.video.forEach(r=>r.hidden=m!=="video");groups.bg.forEach(r=>r.hidden=!(m==="video"&&sub==="bg"))};
+  window.custSync=()=>{redraw.forEach(f=>f());gshow()};
   function seg(opts,get,set){                                // a row of buttons, one selected (like off / on)
     const w=el("div","cseg");w.setAttribute("role","group");
     opts.forEach(([v,label])=>{const b=el("button","",label);b.type="button";b.onclick=()=>{set(v);show()};w.append(b);b._v=v});
@@ -4919,7 +4948,7 @@ function spPollSet(){
     const val=el("b"),rs=el("button","crs","↺");rs.type="button";rs.title="Back to the theme's own setting";rs.setAttribute("aria-label","Reset "+title);
     const show=()=>{const v=cust[key]!=null?cust[key]:(typeof def==="function"?def():def);inp.value=v;val.textContent=fmt(v);rs.style.visibility=cust[key]!=null?"visible":"hidden"};
     inp.oninput=()=>{custSet(key,+inp.value);show()};rs.onclick=()=>{custSet(key,null);show()};
-    w.append(inp,val,rs);redraw.push(show);show();setting(s,{title,desc,icon,node:w});
+    w.append(inp,val,rs);redraw.push(show);show();return setting(s,{title,desc,icon,node:w});
   }
   function color(s,key,fallback,title,desc,icon){
     const w=el("div","csl"),inp=el("input","ccol");inp.type="color";inp.setAttribute("aria-label",title);
@@ -4945,22 +4974,21 @@ function spPollSet(){
   color(s,"txt",()=>hex(cssv("--text")),"text colour","The colour of the lyrics and of the text in the app. Auto follows the theme.","font");
 
   s=sec("background");
-  checkbox(s,"tCv","album background","Shows the album cover, or the YouTube thumbnail, blurred behind the lyrics, and tints the colours from it.","card");
-  slider(s,"blur",0,120,2,42,v=>v+" px","blur","How soft the background picture is. 0 is the sharp cover.","cust");
-  slider(s,"br",10,150,5,50,v=>v+"%","brightness","How bright the background picture is. Lower is better for reading the lyrics.","cust");
-  slider(s,"sat",0,250,10,140,v=>v+"%","colour strength","How vivid the colours of the background picture are.","cust");
-  slider(s,"op",0,100,5,85,v=>v+"%","visibility","How much of the background picture shows through. 0 hides it.","cust");
-  checkbox(s,"tSpec","spectrum background","A moving sound visual behind the lyrics. Pick which one under effects.","vis");
+  setting(s,{title:"background",desc:"What shows behind the lyrics. Album cover is the blurred cover, or the YouTube thumbnail, with its colours. Video plays the YouTube video. No background keeps the plain theme.",icon:"card",
+    node:seg([["cover","album cover"],["video","video"],["none","no background"]],bgMode,setBgMode)});
+  grp("cover",slider(s,"blur",0,120,2,42,v=>v+" px","blur","How soft the background picture is. 0 is the sharp cover.","cust"));
+  grp("cover",slider(s,"br",10,150,5,50,v=>v+"%","brightness","How bright the background picture is. Lower is better for reading the lyrics.","cust"));
+  grp("cover",slider(s,"sat",0,250,10,140,v=>v+"%","colour strength","How vivid the colours of the background picture are.","cust"));
+  grp("cover",slider(s,"op",0,100,5,85,v=>v+"%","visibility","How much of the background picture shows through. 0 hides it.","cust"));
+  grp("video",setting(s,{title:"video shows as",desc:"For YouTube songs. A small window shows the video in the corner. Background plays only the picture behind the lyrics, with no buttons or logo, and no sound controls of its own.",icon:"cam",
+    node:seg([["win","small window"],["bg","background"]],bgSub,setBgSub)}));
+  grp("video",setting(s,{title:"spotify songs play as",desc:"Which YouTube version plays when you open a Spotify song on the site. The music video is best with the video background. It may start a few seconds off the lyrics if the video has an intro.",icon:"cam",
+    node:seg([["video","music video"],["audio","audio"]],()=>store.get("ls-vpref")||"video",v=>store.set("ls-vpref",v))}));
+  grp("bg",slider(s,"ybo",0,100,5,60,v=>v+"%","video visibility","How much of the background video shows. Pause to see it fade out.","cam"));
+  grp("bg",slider(s,"ybb",10,150,5,60,v=>v+"%","video brightness","Lower is easier to read the lyrics over.","cam"));
+  grp("bg",slider(s,"ybl",0,40,1,0,v=>v+" px","video blur","0 is sharp. Higher turns the video into a soft glow.","cam"));
+  grp("bg",slider(s,"ybz",100,200,5,135,v=>v+"%","video zoom","Zooms in so the edges of the video, where YouTube draws its bars, are cropped away.","cam"));
   checkbox(s,"tBars","black bars","The cinematic black bars at the top and bottom of the screen.","cam");
-  setting(s,{title:"youtube video",desc:"For YouTube songs. A small window shows the video in the corner. Background plays only the picture behind the lyrics, with no buttons or logo, and no sound controls of its own.",icon:"cam",
-    node:seg([["off","off"],["win","small window"],["bg","background"]],ytMode,v=>{setYtMode(v)})});
-  toggle(s,"yvo",false,"video only","Background mode only: hides the lyrics so you just see the video. Your player bar stays.","cam");
-  setting(s,{title:"spotify songs play as",desc:"Which YouTube version plays when you open a Spotify song on the site. The music video is best with the video background. It may start a few seconds off the lyrics if the video has an intro.",icon:"cam",
-    node:seg([["video","music video"],["audio","audio"]],()=>store.get("ls-vpref")||"video",v=>store.set("ls-vpref",v))});
-  slider(s,"ybo",0,100,5,60,v=>v+"%","video visibility","How much of the background video shows. Pause to see it fade out.","cam");
-  slider(s,"ybb",10,150,5,60,v=>v+"%","video brightness","Lower is easier to read the lyrics over.","cam");
-  slider(s,"ybl",0,40,1,0,v=>v+" px","video blur","0 is sharp. Higher turns the video into a soft glow.","cam");
-  slider(s,"ybz",100,200,5,135,v=>v+"%","video zoom","Zooms in so the edges of the video, where YouTube draws its bars, are cropped away.","cam");
   toggle(s,"grain",true,"film grain","The light moving grain over the picture in the cinematic look.","cust");
 
   s=sec("text");
@@ -4983,14 +5011,14 @@ function spPollSet(){
   slider(s,"c3ox",-400,400,5,0,px,"3D · move sideways","Slides the lyric screen left or right.","cam");
   slider(s,"c3oy",-300,300,5,0,px,"3D · move up / down","Slides the lyric screen up or down.","cam");
   slider(s,"c3s",40,160,5,100,v=>v+"%","3D · size","Makes the whole lyric screen bigger or smaller.","zoom");
-  menu(s,"mVis","sound visual","The animation that moves with the music. It shows when the spectrum background is on.","vis");
+  menu(s,"mVis","sound visual","The animation that moves with the music. Off turns it off.","vis");
   slider(s,"vz",0,100,5,75,v=>v+"%","sound effect opacity","How strong the sound visual is. Hold the slider to see the lyrics behind this window.","vis");
   checkbox(s,"tPar","parallax","The lyrics drift slightly as you move the mouse or tilt the phone.","cam");
   toggle(s,"cur",true,"cursor effect","The glow that follows the mouse pointer.","cust");
   const nl=el("button","lbtn","show only the cover");nl.type="button";nl.onclick=()=>{dlg.close();setAlbum(true)};
   setting(s,{title:"no-lyrics mode",desc:"Hides the lyrics and shows the big cover with the title and the seek bar in the middle.",icon:"card",node:nl});
 
-  const sync=()=>{redraw.forEach(f=>f());mark($("mTheme"),document.documentElement.dataset.theme);mark($("mFont"),fontK);mark($("mCam"),cam);mark($("mStyle"),style);mark($("mVis"),vmode)};
+  const sync=()=>{redraw.forEach(f=>f());gshow();mark($("mTheme"),document.documentElement.dataset.theme);mark($("mFont"),fontK);mark($("mCam"),cam);mark($("mStyle"),style);markVis()};
   const open=()=>{closeMenus();dlg.showModal();sync();FONTS.forEach(loadFont)};
   $("bCust").innerHTML=IC.cust;$("bCust").onclick=open;$("bCustH").firstChild.innerHTML=IC.cust;$("bCustH").onclick=open;
   $("custX").onclick=()=>dlg.close();
