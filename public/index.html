@@ -1089,7 +1089,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 #nav{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:0!important;--lg:clamp(104px,12vw,150px);--nvw:min(calc(var(--lg) * .536),calc((100vw - var(--lg) - 40px) / 14));width:min(calc(100vw - 16px),1700px);padding:8px 0 10px!important;pointer-events:none;transform:translateX(-50%)!important}
 #nav>*{pointer-events:auto}
 .navlogo,.navlogo:hover,.navlogo:active{background:none!important;box-shadow:none!important;border:0!important;border-radius:12px}
-.navlogo{grid-column:2;grid-row:1;justify-self:center;position:relative;z-index:2;width:var(--lg);aspect-ratio:785/526;padding:0;cursor:pointer;animation:lgIdle 20s ease-in-out infinite;perspective:520px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.navlogo{grid-column:2;grid-row:1;justify-self:center;position:relative;z-index:2;width:var(--lg);aspect-ratio:785/526;padding:0;cursor:pointer;perspective:520px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .navlogo:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:12px}
 .lg3{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .2s ease-out}
 .lg3 img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;filter:drop-shadow(var(--dx,0px) var(--dy,5px) 7px #000c) drop-shadow(0 0 14px color-mix(in srgb,var(--acc) 22%,transparent))}
@@ -1097,29 +1097,12 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 .lgs{opacity:1;background:linear-gradient(112deg,transparent 38%,color-mix(in srgb,var(--acc) 75%,#fff) 50%,transparent 62%);background-size:260% 100%;background-position:130% 0;animation:lgSweep 5.6s ease-in-out infinite}
 .navlogo:hover .lgs,#nav.open .lgs{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc) 85%,#fff) 0,color-mix(in srgb,var(--acc) 40%,transparent) 28%,transparent 62%);background-size:auto;background-position:0 0;animation:none}
 .navlogo::before{content:"";position:absolute;inset:-16% -10%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 34%,transparent),transparent 72%);opacity:.55;z-index:-1;pointer-events:none;animation:lgPulse 3.4s ease-in-out infinite}
-.navlogo:hover,#nav.open .navlogo,.navlogo:focus-visible{animation:none}
+
 .navlogo:hover::before,#nav.open .navlogo::before{opacity:.95;animation-play-state:paused}
-/* it floats, and now and then it rolls: a spin around, then a flip over */
-@keyframes lgIdle{
-  0%{transform:perspective(700px) translateY(0) rotateX(0) rotateY(0) scale(1)}
-  8%{transform:perspective(700px) translateY(6px) rotateX(0) rotateY(0) scale(1)}
-  16%{transform:perspective(700px) translateY(0) rotateX(0) rotateY(0) scale(1)}
-  24%{transform:perspective(700px) translateY(6px) rotateX(0) rotateY(0) scale(1)}
-  30%{transform:perspective(700px) translateY(-8px) rotateX(0) rotateY(0) scale(1.06)}
-  37%{transform:perspective(700px) translateY(-12px) rotateX(0) rotateY(360deg) scale(1.14)}
-  43%{transform:perspective(700px) translateY(0) rotateX(0) rotateY(720deg) scale(1)}
-  52%{transform:perspective(700px) translateY(6px) rotateX(0) rotateY(720deg) scale(1)}
-  62%{transform:perspective(700px) translateY(0) rotateX(0) rotateY(720deg) scale(1)}
-  72%{transform:perspective(700px) translateY(6px) rotateX(0) rotateY(720deg) scale(1)}
-  78%{transform:perspective(700px) translateY(-8px) rotateX(0) rotateY(720deg) scale(1.06)}
-  85%{transform:perspective(700px) translateY(-12px) rotateX(-360deg) rotateY(720deg) scale(1.14)}
-  91%{transform:perspective(700px) translateY(0) rotateX(-720deg) rotateY(720deg) scale(1)}
-  100%{transform:perspective(700px) translateY(0) rotateX(-720deg) rotateY(720deg) scale(1)}
-}
 @keyframes lgPulse{50%{opacity:.95;transform:scale(1.14)}}
 @keyframes lgSweep{0%,55%{background-position:130% 0}100%{background-position:-30% 0}}
-#home{padding-top:158px!important}
-@media(max-width:800px){#home{padding-top:calc(124px + env(safe-area-inset-top))!important}}
+#home{padding-top:182px!important}
+@media(max-width:800px){#home{padding-top:calc(134px + env(safe-area-inset-top))!important}}
 #nav .ng{grid-row:1;display:flex;gap:6px;align-items:flex-start;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s var(--ios),visibility 0s .35s}
 #nav .ng:first-child{grid-column:1;justify-self:end;justify-content:flex-end}
 #nav .ng:last-child{grid-column:3;justify-self:start}
@@ -1145,7 +1128,18 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 #nav .nv.tipon .lb{margin-top:2px}
 @media(max-width:980px){#nav .ng{gap:0}}
 @media(max-width:800px){#nav{--nvw:min(calc(var(--lg) * .536),calc((100vw - 40px) / 6.2))}}
-@media(prefers-reduced-motion:reduce){#nav.open .nv,.navlogo,.navlogo::before,.lgs{animation:none}.lg3{transition:none}}
+@media(prefers-reduced-motion:reduce){#nav.open .nv,.navlogo,.navlogo::before,.lgs{animation:none!important}.lg3{transition:none}}
+/* the logo lives inside a glass orb, so it reads as a button you can press */
+.navlogo{--orb:calc(var(--lg) * .98)}
+.navlogo,.navlogo:hover,.navlogo:active{width:var(--orb);height:var(--orb);aspect-ratio:1;border-radius:50%!important;display:grid;place-items:center;overflow:visible;animation:orbBreath 4.6s ease-in-out infinite;
+  background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.30),rgba(255,255,255,.07) 26%,transparent 44%),radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--acc) 26%,#11141b) 0,#0b0d12 58%,#04050a 100%)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -12px 24px rgba(0,0,0,.7),inset 0 9px 20px rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent),0 12px 30px rgba(0,0,0,.6),0 0 38px color-mix(in srgb,var(--acc) 28%,transparent)!important}
+.navlogo:hover,#nav.open .navlogo{animation:none;transform:scale(1.04)}
+.navlogo .lg3{position:relative;width:74%;height:auto;aspect-ratio:785/526}
+.navlogo::before{inset:-12%;border-radius:50%;background:radial-gradient(closest-side,transparent 64%,color-mix(in srgb,var(--acc) 40%,transparent) 82%,transparent 100%)}
+.navlogo::after{content:"";position:absolute;left:17%;top:6%;width:48%;height:26%;border-radius:50%;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,0));filter:blur(.4px);transform:translate(calc(var(--px,0) * 14%),calc(var(--py,0) * 14%)) rotate(-22deg);transition:transform .2s ease-out;z-index:3}
+#nav.open .navlogo{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -12px 24px rgba(0,0,0,.6),inset 0 9px 20px rgba(255,255,255,.12),0 0 0 2px var(--acc),0 12px 30px rgba(0,0,0,.6),0 0 52px color-mix(in srgb,var(--acc) 50%,transparent)!important}
+@keyframes orbBreath{50%{transform:translateY(4px) scale(1.035)}}
 </style>
 </head>
 <body>
@@ -3757,11 +3751,11 @@ setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont
   lg.addEventListener("pointermove",e=>{
     if(calm.matches)return;
     const r=lg.getBoundingClientRect(),px=((e.clientX-r.left)/r.width-.5)*2,py=((e.clientY-r.top)/r.height-.5)*2;
-    g3.style.setProperty("--rx",(-py*26).toFixed(1)+"deg");g3.style.setProperty("--ry",(px*30).toFixed(1)+"deg");g3.style.setProperty("--sc","1.14");
-    g3.style.setProperty("--mx",((px+1)*50).toFixed(0)+"%");g3.style.setProperty("--my",((py+1)*50).toFixed(0)+"%");
-    g3.style.setProperty("--dx",(-px*9).toFixed(1)+"px");g3.style.setProperty("--dy",(6-py*7).toFixed(1)+"px");
+    lg.style.setProperty("--rx",(-py*26).toFixed(1)+"deg");lg.style.setProperty("--ry",(px*30).toFixed(1)+"deg");lg.style.setProperty("--sc","1.14");
+    lg.style.setProperty("--px",px.toFixed(2));lg.style.setProperty("--py",py.toFixed(2));lg.style.setProperty("--mx",((px+1)*50).toFixed(0)+"%");lg.style.setProperty("--my",((py+1)*50).toFixed(0)+"%");
+    lg.style.setProperty("--dx",(-px*9).toFixed(1)+"px");lg.style.setProperty("--dy",(6-py*7).toFixed(1)+"px");
   });
-  lg.addEventListener("pointerleave",()=>["--rx","--ry","--sc","--mx","--my","--dx","--dy"].forEach(k=>g3.style.removeProperty(k)));
+  lg.addEventListener("pointerleave",()=>["--rx","--ry","--sc","--mx","--my","--dx","--dy","--px","--py"].forEach(k=>lg.style.removeProperty(k)));
 })();
 boot();
 
