@@ -1102,7 +1102,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 @keyframes lgPulse{50%{opacity:.95;transform:scale(1.14)}}
 @keyframes lgSweep{0%,55%{background-position:130% 0}100%{background-position:-30% 0}}
 #home{padding-top:144px!important}
-@media(max-width:800px){#home{padding-top:calc(104px + env(safe-area-inset-top))!important}}
+@media(max-width:800px){#home{padding-top:calc(206px + env(safe-area-inset-top))!important}}
 #nav .ng{grid-row:1;display:flex;gap:6px;align-items:flex-start;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s var(--ios),visibility 0s .35s}
 #nav .ng:first-child{grid-column:1;justify-self:end;justify-content:flex-end}
 #nav .ng:last-child{grid-column:3;justify-self:start}
@@ -1181,7 +1181,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
       <button class="nv" id="nvHome"><i data-ic="home"></i><span class="lb">Home</span></button>
       <button class="nv" id="nvSearch" hidden><i data-ic="search"></i><span class="lb">Search</span></button>
     </div>
-    <button type="button" id="navLogo" class="navlogo" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="lg3"><img src="/logo.png" alt="Lyricode" draggable="false"><i class="lgs" aria-hidden="true"></i></span></button>
+    <button type="button" id="navLogo" class="navlogo" aria-label="Home" title="Home"><span class="lg3"><img src="/logo.png" alt="Lyricode" draggable="false"><i class="lgs" aria-hidden="true"></i></span></button>
     <div class="ng">
       <button class="nv" id="allBtn" aria-haspopup="dialog" hidden><i id="allIc"></i><span class="lb">Songs</span><span class="cnt" id="allN"></span></button>
       <button class="nv" id="nvSp" type="button" aria-label="Spotify"><i id="nvSpi"></i><span class="lb">Spotify</span></button>
@@ -3722,7 +3722,7 @@ setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont
 (()=>{
   const nav=$("nav"),lg=$("navLogo"),g3=lg.querySelector(".lg3");
   let pinned=false,pt="",ct=0;
-  const set=o=>{nav.classList.toggle("open",o);lg.setAttribute("aria-expanded",String(o))};
+  const set=()=>nav.classList.add("open");set();                  // the buttons are always out now; the orb itself goes Home
   const gl=nav.querySelector(".ng:first-child"),gr=nav.querySelector(".ng:last-child");
   const shown=el=>getComputedStyle(el).display!=="none";
   function balance(){                                          // the same number of buttons on each side of the logo
@@ -3739,11 +3739,7 @@ setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont
   lg.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){clearTimeout(ct);set(true)}});
   nav.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")clearTimeout(ct)});
   nav.addEventListener("pointerleave",e=>{if(e.pointerType!=="mouse"||pinned)return;clearTimeout(ct);ct=setTimeout(()=>{if(!nav.querySelector(".menu:not([hidden])"))set(false)},500)});
-  lg.addEventListener("click",()=>{
-    if(pt==="mouse"){pinned=!pinned;set(true)}
-    else{const o=!nav.classList.contains("open");pinned=o;set(o)}
-    pt="";
-  });
+  lg.addEventListener("click",()=>{pt="";const h=$("nvHome");if(h&&!h.hidden)h.click();else scrollTo({top:0,behavior:"smooth"})});
   nav.addEventListener("click",e=>{const b=e.target.closest(".nv");if(!b||b.closest(".dd"))return;if(!pinned)setTimeout(()=>{if(!nav.querySelector(".menu:not([hidden])")&&!matchMedia("(hover:hover)").matches)set(false)},180)});
   document.addEventListener("pointerdown",e=>{if(!nav.contains(e.target)){pinned=false;if(nav.classList.contains("open"))set(false)}});
   addEventListener("keydown",e=>{if(e.key==="Escape"&&nav.classList.contains("open")&&!document.querySelector("dialog[open]")){pinned=false;set(false)}});
