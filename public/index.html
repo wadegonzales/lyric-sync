@@ -4474,19 +4474,29 @@ async function spCtl(what,v){
 async function spCheck(r){
   if(r.ok||r.status===204)return;
   const d=await r.json().catch(()=>({})),m=(d.error&&d.error.message)||"",rs=d.error&&d.error.reason;
-  if(r.status===404||rs==="NO_ACTIVE_DEVICE")throw new Error("Spotify has no device to play on. Open the Spotify app on your phone or computer (log in, press play once), or open the Spotify window here and choose “This browser”.");
+  if(r.status===404||rs==="NO_ACTIVE_DEVICE"){const e=new Error("Spotify has no device to play on. Open the Spotify app on your phone or computer (log in, press play once), or open the Spotify window here and choose “This browser”.");e.noDev=true;throw e}
+  if(false)throw new Error("Spotify has no device to play on. Open the Spotify app on your phone or computer (log in, press play once), or open the Spotify window here and choose “This browser”.");
   if(r.status===403&&(rs==="PREMIUM_REQUIRED"||/premium/i.test(m)))throw new Error("Spotify only lets Premium accounts be controlled from other apps.");
   throw new Error("Spotify: "+(m||r.status));
 }
 async function spStart(spa){
-  const t=spa.o.t||{},hereMode=spa.o.mode!=="app";
-  try{
+  const t=spa.o.t||{};let hereMode=spa.o.mode!=="app";
+  const go=async()=>{
     const dev=hereMode?await spSdk():"";
     await spCheck(await spPlayOn({uris:["spotify:track:"+spa.id],position_ms:0},dev));
     SP.st={id:spa.id,pos:0,dur:(t.ms||0)/1000,paused:false,ts:performance.now()};spa._tick();
     if(!hereMode)setTimeout(spPollOnce,900);
+  };
+  try{
+    try{await go()}
+    catch(e){
+      if(!e.noDev||hereMode)throw e;
+      hereMode=true;spa.o.mode="here";                 // no Spotify app is open anywhere: play right here in the page instead
+      toast("No Spotify app was open, so it plays here in your browser.",4500);
+      await go();
+    }
   }catch(e){
-    const m=e.message==="unsupported"?"This browser can't play Spotify itself (iPhone browsers can't). Use “My Spotify app” in the Spotify window, or play it there.":
+    const m=e.message==="unsupported"?"This browser can't play Spotify itself (phone browsers can't). Open the Spotify app on your phone and press play once, then try again.":
       e.message==="premium"?"Playing Spotify here needs a Premium account.":e.message==="timeout"?"The Spotify player here didn't start. Try again.":e.message;
     toast(m,8000,true);
   }
