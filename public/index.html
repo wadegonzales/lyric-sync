@@ -1037,6 +1037,28 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
 .spstat{font-size:12.5px;color:var(--dim);min-height:1em}.spbox{min-height:80px}
 #spDlg .cset{padding:10px 0;grid-template-columns:1fr;gap:10px}
 #nvSp.on svg,#bSp.on svg{color:#1db954;stroke:#1db954}
+/* universal search bar */
+#ytBox{--yt:var(--acc)}
+#ytRow .sbi{flex:none;display:grid;place-items:center;width:30px;height:30px;color:var(--dim)}#ytRow .sbi svg{width:22px!important;height:22px!important}
+#ytRow:focus-within .sbi{color:var(--acc)}
+#ytUrl::-webkit-search-cancel-button{filter:invert(.7);cursor:pointer}
+.sfb{flex:none;display:flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:6px 8px 6px 12px;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text);font:600 12px 'JetBrains Mono',monospace;cursor:pointer;white-space:nowrap}
+.sfb svg{width:14px!important;height:14px!important;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.sfb[aria-expanded=true] svg{transform:rotate(180deg)}.sfb:hover{background:color-mix(in srgb,var(--text) 18%,transparent)}
+.sfb.on{background:color-mix(in srgb,var(--acc) 26%,transparent);color:var(--acc)}
+#sfMenu{margin-top:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#sfMenu[hidden]{display:none}
+#sfMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border:0;border-radius:12px;background:color-mix(in srgb,var(--text) 6%,var(--bg));color:var(--dim);font:500 12.5px 'JetBrains Mono',monospace;text-align:left;cursor:pointer;min-width:0}
+#sfMenu button b{display:flex;align-items:center;gap:7px;color:var(--text);font-weight:600}
+#sfMenu button svg{width:16px!important;height:16px!important;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sfMenu button small{font-size:11px;line-height:1.35;opacity:.8}
+#sfMenu button:hover{background:color-mix(in srgb,var(--text) 13%,var(--bg))}
+#sfMenu button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 22%,var(--bg));color:var(--text);box-shadow:inset 0 0 0 1.5px var(--acc)}
+@media(max-width:560px){#sfMenu{grid-template-columns:repeat(2,minmax(0,1fr))}.sfb span{max-width:74px;overflow:hidden;text-overflow:ellipsis}}
+#ytHome .src.sp{color:#1db954}#ytHome .src.yt{color:#ff5a5a}#ytHome .src.lib{color:var(--acc)}
+.moreyt{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:11px 12px;border:0;border-radius:10px;background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);font:500 13px 'JetBrains Mono',monospace;text-align:left;cursor:pointer}
+.moreyt svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.moreyt:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}.moreyt kbd{margin-left:auto;color:var(--dim);font:inherit;font-size:11.5px}
 </style>
 </head>
 <body>
@@ -1096,7 +1118,8 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
     <div id="up">
       <div id="drop" class="priv" tabindex="0" role="button" aria-label="Choose an audio file">Drop a song here, or click to choose</div>
       <div id="ytBox">
-        <div id="ytRow"><span class="ytb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 8v8l7-4z"/></svg></span><input id="ytUrl" type="text" inputmode="search" enterkeyhint="search" placeholder="Search YouTube, or paste a link" autocomplete="off" aria-label="Search YouTube or paste a link"><button class="ib tipb" id="ytGo" type="button" aria-label="Search" data-tip="Search"></button></div>
+        <div id="ytRow"><i class="sbi" id="sbIc" aria-hidden="true"></i><input id="ytUrl" type="search" inputmode="search" enterkeyhint="search" placeholder="Search songs, artists, or paste a link" autocomplete="off" aria-label="Search everything, or paste a YouTube or Spotify link"><button class="sfb" id="sfBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Where to search"><span id="sfLb">All</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button><button class="ib tipb" id="ytGo" type="button" aria-label="Search" data-tip="Search"></button></div>
+        <div id="sfMenu" role="group" aria-label="Where to search" hidden></div>
         <div id="ytHome" class="songs" hidden></div>
       </div>
       <details id="opt" class="priv">
@@ -3575,11 +3598,11 @@ async function spPlayYT(t,done){
 }
 const spEntry=t=>({pend:true,id:null,vid:"",lazy:t.artist+" "+t.title,sp:{title:t.title,artist:t.artist,ms:t.ms},spId:t.id,spT:t,yt:"",title:t.title,artist:t.artist,cover:t.cover||""});
 function spRows(list,out,done){
-  const h=document.createElement("div");h.className="note spnote";h.textContent="From Spotify · plays from YouTube";out.append(h);
+  const h=document.createElement("div");h.className="note spnote";h.textContent=spOn()?"From Spotify · plays in Spotify":"From Spotify · plays from YouTube";out.append(h);
   list.forEach(t=>{
     const row=document.createElement("div");row.className="item";
     const b=document.createElement("button");b.className="play";
-    b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src">Spotify</span></span>';
+    b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src sp">Spotify</span></span>';
     b.querySelector("img").src=t.cover;b.querySelector("b").textContent=t.title;b.querySelector("small").textContent=t.artist+(t.album?" · "+t.album:"");
     b.onclick=()=>spPlay(t,done);row.append(b);out.append(row);
   });
@@ -3597,10 +3620,10 @@ async function spLink(url,done){                 // a pasted Spotify song, album
     playQ(0);
   }catch(e){toast(e.message,6000,true)}
 }
-async function ytResults(q,out,done){
+async function ytResults(q,out,done,o){
   if(SPOT_RE.test(q))return spLink(q,done),true;
   out.innerHTML='<div class="note">Searching YouTube…</div>';
-  const chP=chanFetch(q),spP=spFetch(q);
+  const chP=chanFetch(q),spP=o&&o.sp===false?Promise.resolve([]):spFetch(q);
   try{
     const r=await api("/api/yt-search?q="+encodeURIComponent(q)),d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||"Search failed.");
@@ -3612,7 +3635,7 @@ async function ytResults(q,out,done){
     d.forEach(v=>{
       const row=document.createElement("div");row.className="item";
       const b=document.createElement("button");b.className="play";
-      b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src">YouTube</span></span>';
+      b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src yt">YouTube</span></span>';
       b.querySelector("img").src=v.thumb;b.querySelector("b").textContent=v.title;b.querySelector("small").textContent=v.channel;
       b.onclick=()=>{done&&done();$("artist").value="";$("title").value="";handleYT("https://www.youtube.com/watch?v="+v.id)};
       row.append(b);out.append(row);
@@ -3626,18 +3649,76 @@ async function searchYT(){
   if(/youtu\.?be/i.test(q)&&ytVid(q)){$("allDlg").close();return handleYT(q)}
   if(await ytResults(q,$("ytOut"),()=>$("allDlg").close()))$("ytRes").dataset.q=q;
 }
-/* main page: one YouTube bar, type a song to search or paste a link to play it */
+/* main page: one search bar for everything: your library, Spotify, YouTube; the pill picks where to look */
+IC.spotify=IC.spotify||svg('<circle cx="12" cy="12" r="9"/><path d="M7 9.6c3.4-1 7.2-.7 10.2 1M7.6 12.6c2.8-.8 6-.5 8.6 1M8.2 15.4c2.3-.6 4.7-.4 6.9.7"/>');
+const SFS=[["all","All","Library, Spotify and YouTube",()=>IC.grid],["lib","My library","Songs saved in your storage",()=>IC.list],["sp","Spotify","Search Spotify's catalogue",()=>IC.spotify],["yt","YouTube","Search YouTube videos",()=>IC.yt]];
+let sf=SFS.some(x=>x[0]===store.get("ls-sf"))?store.get("ls-sf"):"all",usN=0,usT=0;
+$("sbIc").innerHTML=IC.search;
+function sfPaint(){
+  $("sfLb").textContent=SFS.find(x=>x[0]===sf)[1];$("sfBtn").classList.toggle("on",sf!=="all");
+  [...$("sfMenu").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===sf)));
+}
+SFS.forEach(([k,l,d,ic])=>{
+  const b=document.createElement("button");b.type="button";b.dataset.k=k;
+  b.innerHTML='<b>'+ic()+'<span></span></b><small></small>';b.querySelector("span").textContent=l;b.querySelector("small").textContent=d;
+  b.onclick=()=>{sf=k;store.set("ls-sf",k);sfPaint();const q=$("ytUrl").value.trim();if(q.length>=2)uniSearch(q,false);$("ytUrl").focus()};
+  $("sfMenu").append(b);
+});
+sfPaint();
+const sfShow=v=>{$("sfMenu").hidden=!v;$("sfBtn").setAttribute("aria-expanded",String(v))};
+$("sfBtn").onclick=e=>{e.preventDefault();sfShow($("sfMenu").hidden)};
+$("ytUrl").addEventListener("focus",()=>sfShow(true));
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#ytBox"))sfShow(false)});
+const closeHome=()=>{$("ytHome").hidden=true;$("ytBox").classList.remove("open")};
+function libRows(q,out,max){
+  const k=q.toLowerCase(),hits=libAll.filter(s=>((s.title||"")+" "+(s.artist||"")).toLowerCase().includes(k));
+  if(!hits.length)return 0;
+  const h=document.createElement("div");h.className="note spnote";h.textContent="In your library";out.append(h);
+  hits.slice(0,max).forEach(s=>{
+    const row=document.createElement("div");row.className="item";
+    const b=document.createElement("button");b.className="play";
+    b.innerHTML='<span class="cv"></span><span class="meta"><b></b><small></small></span><span class="n"><span class="src lib"></span></span>';
+    b.replaceChild(coverEl(s),b.firstChild);b.querySelector(".meta b").textContent=s.title;b.querySelector(".meta small").textContent=s.artist||"";
+    b.querySelector(".src").textContent=s.yt?"Saved":"Uploaded";
+    b.onclick=()=>{closeHome();$("ytUrl").value="";openFromLib(s,hits)};
+    row.append(b);out.append(row);
+  });
+  return hits.length;
+}
+async function uniSearch(q,full){
+  const n=++usN,out=$("ytHome"),want=f=>sf==="all"||sf===f;
+  out.hidden=false;$("ytBox").classList.add("open");out.innerHTML="";
+  const sLib=document.createElement("div"),sSp=document.createElement("div"),sYt=document.createElement("div");out.append(sLib,sSp,sYt);
+  const done=()=>{closeHome();$("ytUrl").value=""};
+  let any=0;
+  if(want("lib"))any+=libRows(q,sLib,sf==="lib"?40:5);
+  const ytPrompt=()=>{
+    const b=document.createElement("button");b.type="button";b.className="moreyt";b.innerHTML=IC.search+'<span></span><kbd>Enter</kbd>';
+    b.querySelector("span").textContent="Search YouTube for “"+q+"”";b.onclick=()=>uniSearch(q,true);sYt.append(b);
+  };
+  const spP=want("sp")?(()=>{const h=document.createElement("div");h.className="note";h.textContent="Searching Spotify…";sSp.append(h);return spFetch(q)})():Promise.resolve(null);
+  if(want("yt")){if(full){any++;await ytResults(q,sYt,done,{sp:false})}else ytPrompt()}
+  const sp=await spP;if(n!==usN)return;
+  sSp.innerHTML="";
+  if(sp&&sp.length)spRows(sp,sSp,done);
+  else if(sp&&sf==="sp")sSp.innerHTML='<div class="note">'+(spOff?"Spotify search isn't set up on this site yet.":"Nothing found on Spotify for that.")+'</div>';
+  if(sf==="lib"&&!any)sLib.innerHTML='<div class="note">Nothing in your library matches that.</div>';
+}
 async function ytBar(){
   const v=$("ytUrl").value.trim();if(!v)return;
-  if(/youtu\.?be|youtube\.com/i.test(v)&&ytVid(v)){$("ytHome").hidden=true;return handleYT(v)}
-  if(SPOT_RE.test(v)){$("ytUrl").value="";return spLink(v)}
+  if(/youtu\.?be|youtube\.com/i.test(v)&&ytVid(v)){closeHome();return handleYT(v)}
+  if(SPOT_RE.test(v)){$("ytUrl").value="";closeHome();return spLink(v)}
   if(v.length<2)return;
-  $("ytHome").hidden=false;$("ytBox").classList.add("open");
-  await ytResults(v,$("ytHome"),()=>{$("ytHome").hidden=true;$("ytBox").classList.remove("open");$("ytUrl").value=""});
+  sfShow(false);await uniSearch(v,true);
 }
 $("ytGo").onclick=ytBar;
-$("ytUrl").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ytBar()}if(e.key==="Escape"){$("ytHome").hidden=true;$("ytBox").classList.remove("open")}};
-$("ytUrl").addEventListener("input",()=>{if(!$("ytUrl").value.trim()){$("ytHome").hidden=true;$("ytBox").classList.remove("open")}});
+$("ytUrl").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ytBar()}if(e.key==="Escape"){if(!$("sfMenu").hidden)sfShow(false);else closeHome()}};
+$("ytUrl").addEventListener("input",()=>{
+  const v=$("ytUrl").value.trim();clearTimeout(usT);
+  if(!v){closeHome();usN++;return}
+  if(v.length<2||/youtu\.?be|youtube\.com|open\.spotify\.com|^spotify:/i.test(v))return;
+  usT=setTimeout(()=>uniSearch(v,false),380);       // typing looks in your library and Spotify; YouTube waits for Enter so it doesn't use your quota
+});
 $("ytSearch").onclick=searchYT;
 $("q").addEventListener("input",syncYtRow);
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchYT()}});
