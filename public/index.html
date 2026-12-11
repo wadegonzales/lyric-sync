@@ -1059,6 +1059,17 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
 .moreyt{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:11px 12px;border:0;border-radius:10px;background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);font:500 13px 'JetBrains Mono',monospace;text-align:left;cursor:pointer}
 .moreyt svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
 .moreyt:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}.moreyt kbd{margin-left:auto;color:var(--dim);font:inherit;font-size:11.5px}
+/* the library is a section of the home page now */
+#recentHd,#lib{display:none!important}
+.libsec[hidden]{display:none}.libsec{margin-top:8px}
+.libsec .sec{margin:26px 0 10px;gap:10px}.libsec .cnt3{color:var(--dim);font-size:12.5px;margin-right:6px}
+.libsec .df{padding:6px 0}.libsec #ytRes{display:none!important}
+.libsec #libMore{display:block;margin:14px auto 4px}
+.lchips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.lchips button{display:flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:8px 14px;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--dim);font:600 12.5px 'JetBrains Mono',monospace;cursor:pointer}
+.lchips button svg{width:15px!important;height:15px!important;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lchips button small{font:inherit;opacity:.7}.lchips button:hover{background:color-mix(in srgb,var(--text) 16%,transparent);color:var(--text)}
+.lchips button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 24%,transparent);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--acc)}
 </style>
 </head>
 <body>
@@ -1138,6 +1149,23 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
     <div id="msg" role="status"></div>
     <div id="recentHd" class="sec" hidden><h3>Recent</h3><span class="seg"><button class="ib sm" id="vGrid" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib sm" id="showAll" type="button" aria-label="Show all songs"></button></div>
     <div id="lib" class="cards"></div>
+<section id="allDlg" class="libsec" aria-labelledby="allT" hidden>
+  <div class="sec"><h3 id="allT">Your library</h3><span class="cnt3" id="allCount"></span><span class="seg"><button class="ib sm" id="vGrid2" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList2" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib priv" id="exp" type="button" aria-label="Download a backup of the lyrics" title="Download a backup of the lyrics"></button><button id="allX" type="button" hidden aria-hidden="true"></button></div>
+  <div class="lchips" id="libKinds" role="group" aria-label="Show songs from"></div>
+  <div class="df">
+    <input id="q" type="search" placeholder="Filter your library" aria-label="Filter your library" autocomplete="off">
+    <select id="fSort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option><option value="artist">Artist A–Z</option></select>
+    <select id="fSrc" aria-label="Lyrics source"><option value="">All lyrics</option><option value="lrclib">Synced lyrics</option><option value="whisper">Transcribed</option></select>
+    <label class="chk priv"><input type="checkbox" id="fDemo"> Demo page only</label>
+    <label class="chk"><input type="checkbox" id="auto"> Play next</label>
+  </div>
+  <div id="all" class="songs"></div>
+  <button type="button" class="lbtn" id="libMore" hidden>Show more</button>
+  <div id="ytRes" hidden>
+    <button type="button" class="ib lbtn" id="ytSearch"><i data-ic="yt"></i><span></span></button>
+    <div id="ytOut" class="songs"></div>
+  </div>
+</section>
     <div id="plHd" class="sec" hidden><h3>Playlists</h3></div>
     <div id="plHome" class="cards" hidden></div>
     <div id="starHd" class="sec" hidden><h3>On your demo page</h3></div>
@@ -1168,23 +1196,6 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
 <div id="curfx" aria-hidden="true"><canvas></canvas><i></i></div>
 <div id="toast" hidden></div>
 
-<dialog id="allDlg" aria-labelledby="allT">
-  <div class="dh"><button class="ib back3d" id="allX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="allT">Your songs</h2><span class="sp"></span><button class="ib priv" id="exp" type="button" aria-label="Download a backup of the lyrics" title="Download a backup of the lyrics"></button></div>
-  <div class="df">
-    <input id="q" type="search" placeholder="Search title or artist" aria-label="Search songs" autocomplete="off">
-    <select id="fSort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option><option value="artist">Artist A–Z</option></select>
-    <select id="fSrc" aria-label="Lyrics source"><option value="">All lyrics</option><option value="lrclib">Synced lyrics</option><option value="whisper">Transcribed</option></select>
-    <span class="seg"><button class="ib sm" id="vGrid2" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList2" type="button" aria-label="List view" aria-pressed="false"></button></span>
-    <label class="chk priv"><input type="checkbox" id="fDemo"> Demo page only</label>
-    <label class="chk"><input type="checkbox" id="auto"> Play next</label>
-  </div>
-  <div class="cnt2" id="allCount"></div>
-  <div id="all" class="songs"></div>
-  <div id="ytRes" hidden>
-    <button type="button" class="ib lbtn" id="ytSearch"><i data-ic="yt"></i><span></span></button>
-    <div id="ytOut" class="songs"></div>
-  </div>
-</dialog>
 
 <dialog id="infoDlg" aria-labelledby="infoT">
   <div class="dh"><button class="ib back3d" id="infoX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="infoT">Edit song info</h2></div>
@@ -1498,7 +1509,7 @@ function friendly(e){
 function enterGuest(){
   DEMO=true;GUEST=true;document.body.classList.add("demo","guest");
   $("sub").textContent=DEMO_PATH?"Demo library. Pick a song.":"Guest mode. Play the library and playlists, or search YouTube. Nothing is saved.";
-  $("recentHd").querySelector("h3").textContent=DEMO_PATH?"Demo songs":"Recent";acctBtn();
+  $("allT").textContent=DEMO_PATH?"Demo songs":"Your library";acctBtn();
 }
 IC.lock=svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>');
 IC.out=svg('<path d="M10 5H6a1 1 0 00-1 1v12a1 1 0 001 1h4"/><path d="M15 8l4 4-4 4M19 12H9"/>');
@@ -1703,9 +1714,7 @@ async function loadLib(){
 }
 function renderLib(){
   const has=libAll.length>0,sorted=[...libAll].sort(byNew);
-  $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=!has;$("allN").textContent=libAll.length;
-  $("showAll").hidden=sorted.length<=RECENT;
-  fillView($("lib"),sorted.slice(0,RECENT),()=>sorted);
+  $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=true;$("allN").textContent=libAll.length;$("allDlg").hidden=!has;
   const st=sorted.filter(x=>x.demo);$("starHd").hidden=DEMO||!st.length;fillView($("stars"),DEMO?[]:st.slice(0,RECENT),()=>st);
   if(typeof renderPlHome==="function")renderPlHome();
   const h=new Date().getHours();$("greet").textContent=h<5?"Still up?":h<12?"Good morning":h<18?"Good afternoon":"Good evening";
@@ -1736,16 +1745,27 @@ function cardFor(s,getQueue){
   }
   return c;
 }
+const kindOf=s=>s.yt&&s.yt.startsWith("sp:")?"sp":s.yt?"yt":"up";
+const LKS=[["all","All",()=>IC.grid],["up","Uploaded",()=>IC.upload],["yt","YouTube",()=>IC.yt],["sp","Spotify",()=>IC.spotify||""]];
+let libKind=LKS.some(x=>x[0]===store.get("ls-lk"))?store.get("ls-lk"):"all",libLim=60;
+LKS.forEach(([k,l,ic])=>{
+  const b=document.createElement("button");b.type="button";b.dataset.k=k;b.innerHTML=ic()+'<span></span><small></small>';b.querySelector("span").textContent=l;
+  b.onclick=()=>{libKind=k;store.set("ls-lk",k);libLim=60;renderAll()};$("libKinds").append(b);
+});
 function renderAll(){
   const q=($("q").value||"").toLowerCase().trim(),src=$("fSrc").value,demo=$("fDemo").checked;
   const loc=(x,y)=>(x||"").localeCompare(y||"",undefined,{sensitivity:"base"});
   const cmp={new:byNew,old:(a,b)=>a.created-b.created,title:(a,b)=>loc(a.title,b.title),
     artist:(a,b)=>(!a.artist)-(!b.artist)||loc(a.artist,b.artist)||loc(a.title,b.title)}[$("fSort").value];
-  const l=libAll.filter(s=>(!q||(s.title+" "+(s.artist||"")).toLowerCase().includes(q))&&(!src||s.source===src)&&(!demo||s.demo)).sort(cmp);
+  const cnt={all:libAll.length,up:0,yt:0,sp:0};libAll.forEach(s=>cnt[kindOf(s)]++);
+  [...$("libKinds").children].forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.k===libKind));b.querySelector("small").textContent=cnt[b.dataset.k];b.hidden=b.dataset.k!=="all"&&!cnt[b.dataset.k]&&b.dataset.k!==libKind});
+  const l=libAll.filter(s=>(libKind==="all"||kindOf(s)===libKind)&&(!q||(s.title+" "+(s.artist||"")).toLowerCase().includes(q))&&(!src||s.source===src)&&(!demo||s.demo)).sort(cmp);
   $("allCount").textContent=l.length===libAll.length?`${l.length} song${l.length===1?"":"s"}`:`${l.length} of ${libAll.length} songs`;
-  fillView($("all"),l,()=>l);
+  fillView($("all"),l.slice(0,libLim),()=>l);
+  $("libMore").hidden=l.length<=libLim;$("libMore").textContent="Show "+Math.min(60,l.length-libLim)+" more ("+(l.length-libLim)+" left)";
   if(!l.length){const d=document.createElement("div");d.className="empty";d.textContent=libAll.length?"No songs match these filters.":"No songs yet.";$("all").appendChild(d)}
 }
+$("libMore").onclick=()=>{libLim+=60;renderAll()};
 function fillRows(box,list,getQueue){box.innerHTML="";list.forEach(s=>box.appendChild(rowFor(s,getQueue)))}
 function rowFor(s,getQueue){
   const row=document.createElement("div");row.className="item";
@@ -1754,7 +1774,7 @@ function rowFor(s,getQueue){
   p.replaceChild(coverEl(s),p.firstChild);
   p.querySelector(".meta b").textContent=s.title;
   const sm=p.querySelector(".meta small");sm.textContent=s.artist||"";sm.hidden=!s.artist;
-  p.querySelector(".src").textContent=s.yt?"YouTube ·":s.source==="lrclib"?"synced ·":s.source==="captions"?"captions ·":s.source==="whisper"?"transcribed ·":"";
+  p.querySelector(".src").textContent=s.yt?(s.yt.startsWith("sp:")?"Spotify ·":"YouTube ·"):s.source==="lrclib"?"synced ·":s.source==="captions"?"captions ·":s.source==="whisper"?"transcribed ·":"";
   p.querySelector(".cn").textContent=s.lines+" lines";
   p.onclick=()=>openFromLib(s,getQueue());row.append(p);
   if(!DEMO){
@@ -1823,6 +1843,11 @@ async function openFromLib(s,q){
   const r=DEMO?await fetch((DEMO_PATH?"/api/demo/":"/api/guest/song/")+s.id):await api("/api/library/"+s.id);
   if(!r.ok)return toast("Could not open that song.",6000,true);
   const song=await r.json();
+  if(song.yt&&song.yt.startsWith("sp:")){                // a saved Spotify song: plays in Spotify when logged in, else its YouTube version
+    const t={id:song.yt.slice(3),title:song.title,artist:song.artist,cover:song.cover,ms:0};
+    if(q)queue=q.slice();if($("allDlg").open)$("allDlg").close();
+    return spOn()?spPlayTrack(t,song.lines,s.id):spPlayYT(t);
+  }
   const blob=song.yt?null:await offGet(s.id);
   if(blob){if(offUrl)URL.revokeObjectURL(offUrl);offUrl=URL.createObjectURL(blob);song.audio=offUrl}
   if(q)queue=q.slice();
@@ -1863,7 +1888,8 @@ async function saveInfo(e){
 }
 $("infoForm").onsubmit=saveInfo;$("iTitle").oninput=pv;$("iArtist").oninput=pv;
 $("infoCancel").onclick=$("infoX").onclick=()=>$("infoDlg").close();
-$("allBtn").onclick=()=>{renderAll();$("allDlg").showModal()};
+{const a=$("allDlg");a.open=true;a.close=()=>{};a.showModal=()=>{}}       // the library is a page section now; old calls to the dialog do nothing
+$("allBtn").onclick=()=>{renderAll();$("allDlg").scrollIntoView({behavior:"smooth",block:"start"})};
 { // dialogs animate out too (iOS-style), Esc included
   const _close=HTMLDialogElement.prototype.close;
   HTMLDialogElement.prototype.close=function(r){
@@ -1876,12 +1902,12 @@ $("allBtn").onclick=()=>{renderAll();$("allDlg").showModal()};
 $("showAll").onclick=()=>$("allBtn").click();
 function setView(v){view=v;store.set("ls-view",v);["vGrid","vGrid2"].forEach(i=>$(i).setAttribute("aria-pressed",String(v==="grid")));["vList","vList2"].forEach(i=>$(i).setAttribute("aria-pressed",String(v==="list")));renderLib()}
 ["vGrid","vGrid2"].forEach(i=>$(i).onclick=()=>setView("grid"));["vList","vList2"].forEach(i=>$(i).onclick=()=>setView("list"));
-$("nvSearch").onclick=()=>{$("allBtn").click();setTimeout(()=>$("q").focus(),60)};
+$("nvSearch").onclick=()=>{$("ytUrl").focus();$("ytUrl").scrollIntoView({behavior:"smooth",block:"center"})};
 $("nvUp").onclick=()=>$("drop").click();
 $("nvHome").onclick=()=>$("home").scrollTo({top:0,behavior:"smooth"});
 $("allX").onclick=()=>$("allDlg").close();
 [$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg"),$("tabDlg")].forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));   // click the dim backdrop to close
-$("q").oninput=renderAll;$("fSort").onchange=$("fSrc").onchange=$("fDemo").onchange=renderAll;
+$("q").oninput=()=>{libLim=60;renderAll()};$("fSort").onchange=$("fSrc").onchange=$("fDemo").onchange=()=>{libLim=60;renderAll()};
 $("auto").checked=store.get("ls-auto")==="1";$("auto").onchange=()=>store.set("ls-auto",$("auto").checked?"1":"0");
 $("exp").onclick=async()=>{const r=await api("/api/export");if(!r.ok)return toast("Export failed.",5000,true);save(await r.blob(),"lyricode-backup.json")};
 $("unlock").onclick=unlock;$("pw").onkeydown=e=>{if(e.key==="Enter")unlock()};
@@ -3679,7 +3705,7 @@ function libRows(q,out,max){
     const b=document.createElement("button");b.className="play";
     b.innerHTML='<span class="cv"></span><span class="meta"><b></b><small></small></span><span class="n"><span class="src lib"></span></span>';
     b.replaceChild(coverEl(s),b.firstChild);b.querySelector(".meta b").textContent=s.title;b.querySelector(".meta small").textContent=s.artist||"";
-    b.querySelector(".src").textContent=s.yt?"Saved":"Uploaded";
+    b.querySelector(".src").textContent=kindOf(s)==="sp"?"Spotify":kindOf(s)==="yt"?"YouTube":"Uploaded";
     b.onclick=()=>{closeHome();$("ytUrl").value="";openFromLib(s,hits)};
     row.append(b);out.append(row);
   });
@@ -3873,7 +3899,7 @@ function qShowRes(){
   box.hidden=false;box.innerHTML="";
   const hits=libAll.filter(s=>qNorm(s.title+" "+s.artist).includes(qNorm(q))).slice(0,5);
   if(hits.length){const h=document.createElement("div");h.className="qhd";h.innerHTML="<span>Your library</span>";box.append(h);
-    const w=document.createElement("div");w.className="songs";hits.forEach(s=>w.append(qResRow({id:s.id,title:s.title,artist:s.artist,cover:s.cover,yt:s.yt||"",vid:s.yt||""},s.yt?"YouTube":"library")));box.append(w)}
+    const w=document.createElement("div");w.className="songs";hits.forEach(s=>w.append(qResRow({id:s.id,title:s.title,artist:s.artist,cover:s.cover,yt:s.yt||"",vid:s.yt||""},s.yt?(s.yt.startsWith("sp:")?"Spotify":"YouTube"):"library")));box.append(w)}
   {const b=document.createElement("button");b.type="button";b.id="qYtBtn";b.className="ib lbtn";b.innerHTML=IC.yt;
     const sp=document.createElement("span");sp.textContent=`Search YouTube for “${q}”`;b.append(sp);b.onclick=qSearchYT;box.append(b);
     const out=document.createElement("div");out.id="qYtOut";out.className="songs";box.append(out)}
@@ -4169,6 +4195,7 @@ function showShare(url,title,hint,artist){
   $("shShare").hidden=!navigator.share;$("shDlg").showModal();
 }
 async function shareTarget(t){
+  if(t.yt&&t.yt.startsWith("sp:"))return showShare("https://open.spotify.com/track/"+t.yt.slice(3),t.title,"Anyone can open this song in Spotify.",t.artist);
   if(t.yt){return showShare(location.origin+"/?yt="+t.yt,t.title,"Anyone can open this. It plays the YouTube song with its synced lyrics.",t.artist)}
   if(t.id&&!DEMO){
     const r=await api("/api/share/"+t.id,{method:"POST"}),d=await r.json().catch(()=>({}));
@@ -4442,10 +4469,10 @@ async function spStart(spa){
   }
 }
 /* ---- opening a Spotify track on the lyrics screen ---- */
-async function spOpenTrack(t,o){
+async function spOpenTrack(t,o,pre,libId){
   const n=++SP.openN;
-  let lines=null;
-  try{
+  let lines=pre&&pre.length?pre:null;
+  if(!lines)try{
     const r=await fetch("/api/spotify/song",ytBody({title:t.title,artist:t.artist,secs:Math.round((t.ms||0)/1000)})),d=await r.json().catch(()=>({}));
     if(r.ok&&d.lines&&d.lines.length)lines=d.lines;
   }catch{}
@@ -4454,9 +4481,13 @@ async function spOpenTrack(t,o){
   if(none)lines=[{start:0,end:Math.max(30,(t.ms||0)/1000),text:"♪  No synced lyrics found for this song yet"}];
   const song={id:null,title:t.title,artist:t.artist,cover:t.cover||"",lines,source:none?"none":"lrclib",yt:"",sp:t.id,spT:t,spOpt:{...o,t}};
   if(none)toast("No synced lyrics found for “"+t.title+"”. It still plays.",4500);
-  openSong(song,"",null);
+  openSong(song,"",libId||null);
+  if(!pre&&!none&&o&&o.start&&!DEMO&&!GUEST&&$("save").checked&&!libAll.some(x=>x.yt==="sp:"+t.id))spSaveLib(t,lines);
 }
-async function spPlayTrack(t){
+async function spSaveLib(t,lines){            // admin: keep this Spotify song in the library (lyrics only, the sound stays in Spotify)
+  try{const r=await api("/api/spotify/save",ytBody({id:t.id,title:t.title,artist:t.artist,cover:t.cover,lines}));if(r.ok)loadLib()}catch{}
+}
+async function spPlayTrack(t,pre,libId){
   if(!spOn())return spPlayYT(t);
   if(SP.mode==="here"){
     try{SP.sdk&&SP.sdk.activateElement&&SP.sdk.activateElement();await spSdk()}
@@ -4465,7 +4496,7 @@ async function spPlayTrack(t){
       toast(e.message==="premium"?"Playing Spotify here needs a Premium account.":"Could not start the Spotify player here.",6000,true);return;
     }
   }
-  return spOpenTrack(t,{start:true,mode:SP.mode});
+  return spOpenTrack(t,{start:true,mode:SP.mode},pre,libId);
 }
 const spFromItem=i=>({id:i.id,title:i.name,artist:(i.artists||[]).map(a=>a.name).join(", "),album:(i.album&&i.album.name)||"",cover:((i.album&&i.album.images)||[])[1]?i.album.images[1].url:(((i.album&&i.album.images)||[])[0]||{}).url||"",ms:i.duration_ms||0});
 /* ---- follow whatever plays in the Spotify app ---- */
