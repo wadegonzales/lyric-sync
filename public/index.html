@@ -1089,12 +1089,21 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 #nav{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:0!important;width:min(calc(100vw - 16px),980px);padding:8px 0 10px!important;pointer-events:none;transform:translateX(-50%)!important}
 #nav>*{pointer-events:auto}
 .navlogo,.navlogo:hover,.navlogo:active{background:none!important;box-shadow:none!important;border:0!important;border-radius:12px}
-.navlogo{grid-column:2;grid-row:1;justify-self:center;position:relative;z-index:2;width:clamp(66px,7.5vw,90px);aspect-ratio:785/526;padding:0;cursor:pointer;perspective:520px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.navlogo{grid-column:2;grid-row:1;justify-self:center;position:relative;z-index:2;width:clamp(104px,12vw,150px);aspect-ratio:785/526;padding:0;cursor:pointer;animation:lgFloat 4.8s ease-in-out infinite;perspective:520px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .navlogo:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:12px}
 .lg3{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .2s ease-out}
 .lg3 img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;filter:drop-shadow(var(--dx,0px) var(--dy,5px) 7px #000c) drop-shadow(0 0 14px color-mix(in srgb,var(--acc) 22%,transparent))}
 .lgs{position:absolute;inset:0;opacity:0;transition:opacity .25s;-webkit-mask:url(/logo.png) center/contain no-repeat;mask:url(/logo.png) center/contain no-repeat;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc) 85%,#fff) 0,color-mix(in srgb,var(--acc) 40%,transparent) 28%,transparent 62%);mix-blend-mode:normal;transform:translateZ(14px)}
-.navlogo:hover .lgs,#nav.open .lgs{opacity:1}
+.lgs{opacity:1;background:linear-gradient(112deg,transparent 38%,color-mix(in srgb,var(--acc) 75%,#fff) 50%,transparent 62%);background-size:260% 100%;background-position:130% 0;animation:lgSweep 5.6s ease-in-out infinite}
+.navlogo:hover .lgs,#nav.open .lgs{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc) 85%,#fff) 0,color-mix(in srgb,var(--acc) 40%,transparent) 28%,transparent 62%);background-size:auto;background-position:0 0;animation:none}
+.navlogo::before{content:"";position:absolute;inset:-16% -10%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 34%,transparent),transparent 72%);opacity:.55;z-index:-1;pointer-events:none;animation:lgPulse 3.4s ease-in-out infinite}
+.navlogo:hover,#nav.open .navlogo{animation-play-state:paused}
+.navlogo:hover::before,#nav.open .navlogo::before{opacity:.95;animation-play-state:paused}
+@keyframes lgFloat{50%{transform:translateY(5px)}}
+@keyframes lgPulse{50%{opacity:.95;transform:scale(1.14)}}
+@keyframes lgSweep{0%,55%{background-position:130% 0}100%{background-position:-30% 0}}
+#home{padding-top:158px!important}
+@media(max-width:800px){#home{padding-top:calc(124px + env(safe-area-inset-top))!important}}
 #nav .ng{grid-row:1;display:flex;gap:6px;align-items:flex-start;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s var(--ios),visibility 0s .35s}
 #nav .ng:first-child{grid-column:1;justify-self:end;justify-content:flex-end}
 #nav .ng:last-child{grid-column:3;justify-self:start}
@@ -1117,7 +1126,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 #nav .nv.tipon .lb{margin-top:2px}
 @media(max-width:980px){#nav .ng{gap:0}}
 @media(max-width:560px){#nav .nv{width:44px}}
-@media(prefers-reduced-motion:reduce){#nav.open .nv{animation:none}.lg3{transition:none}}
+@media(prefers-reduced-motion:reduce){#nav.open .nv,.navlogo,.navlogo::before,.lgs{animation:none}.lg3{transition:none}}
 </style>
 </head>
 <body>
