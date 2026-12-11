@@ -1437,6 +1437,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
     <div class="lya">
       <button type="button" class="ib lbtn" id="lyTap"><i data-ic="tap"></i><span>Tap to sync</span></button>
       <button type="button" class="ib lbtn" id="lySpread"><i data-ic="spread"></i><span>Spread evenly</span></button>
+      <button type="button" class="ib lbtn" id="lyPlain"><i data-ic="play"></i><span>Play without lyrics</span></button>
       <button type="button" class="ib lbtn" id="lyFile" class="priv"><i data-ic="upload"></i><span>Upload audio instead</span></button>
     </div>
   </div>
@@ -2256,6 +2257,7 @@ function applyCv(c){const r=document.documentElement;
   r.style.setProperty("--acc",c[0]);r.style.setProperty("--a2",c[1]);r.style.setProperty("--v1",c[0]);r.style.setProperty("--v2",c[1]);r.classList.add("cvtheme");if(isAlbum()){r.style.setProperty("--b1",c[0]);r.style.setProperty("--b2",c[1]);r.style.setProperty("--b3",`color-mix(in srgb,${c[0]} 50%,${c[1]})`)}}
 function setCvBg(url){$("cvbg").style.backgroundImage=url?`url(${JSON.stringify(url)})`:"";document.body.classList.toggle("hascv",!!url&&cvActive())}
 function openSong(song,src,id){
+  if(typeof lyTemp!=="undefined"&&lyTemp)setLy(store.get("ls-ly")!=="0");
   lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);
   chLoad(song);songCols=null;applyViz();clearCv();
   if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c)}});
@@ -3748,7 +3750,8 @@ function setBgSub(v){store.set("ls-ytsub",v);if(bgMode()==="video")setBgMode("vi
 {const m=bgMode();store.set("ls-bgm",m);cvOn=m==="cover"||(m==="video"&&bgSub()==="bg");$("tCv").checked=cvOn;setYtMode(m==="video"?bgSub():"off")}
 /* the microphone in the player bar: lyrics on / off, to see the background behind them */
 let lyOn=store.get("ls-ly")!=="0";
-function setLy(on){lyOn=on;store.set("ls-ly",on?"1":"0");document.body.classList.toggle("hidly",!on);const b=$("bLy");b.setAttribute("aria-pressed",String(on));b.title=on?"Lyrics on: click to hide them and see the background":"Lyrics off: click to show them";b.setAttribute("aria-label",on?"Hide the lyrics":"Show the lyrics")}
+let lyTemp=false;
+function setLy(on,temp){lyOn=on;lyTemp=!!temp&&!on;if(!temp)store.set("ls-ly",on?"1":"0");document.body.classList.toggle("hidly",!on);const b=$("bLy");b.setAttribute("aria-pressed",String(on));b.title=on?"Lyrics on: click to hide them and see the background":"Lyrics off: click to show them";b.setAttribute("aria-label",on?"Hide the lyrics":"Show the lyrics")}
 $("bLy").innerHTML=IC.mic;$("bLy").onclick=()=>setLy(!lyOn);setLy(lyOn);
 $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);$("sbl").oninput=e=>setSBlur(+e.target.value);$("ssp").oninput=e=>setSSpeed(+e.target.value);
 
@@ -3828,6 +3831,15 @@ function startManual(mode){
     player.duration?go():player.addEventListener("loadedmetadata",()=>setTimeout(go,300),{once:true});
   }else{setEdit(true);startTap()}
 }
+/* no lyrics: just play it, showing the video (background mode) or the big cover */
+function noLyricsView(){
+  if(bgMode()==="video"&&bgSub()==="bg")setLy(false,true);else setAlbum(true);
+}
+$("lyPlain").onclick=()=>{
+  const p=ytPending;if(!p)return;
+  const song={id:"",lines:[{start:0,end:36000,text:"♪"}],title:$("lyTitle").value.trim()||p.title,artist:$("lyArtist").value.trim()||p.artist||"",cover:p.cover,source:"none",yt:p.yt};
+  $("lyDlg").close();openSong(song,"",null);noLyricsView();
+};
 $("lyTap").onclick=()=>startManual("tap");$("lySpread").onclick=()=>startManual("spread");
 async function savePending(){
   const p=curSong.pend;if(!p||DEMO)return;
@@ -4773,8 +4785,9 @@ async function spOpenTrack(t,o,pre,libId){
   const none=!lines;
   if(none)lines=[{start:0,end:Math.max(30,(t.ms||0)/1000),text:"♪  No synced lyrics found for this song yet"}];
   const song={id:null,title:t.title,artist:t.artist,cover:t.cover||"",lines,source:none?"none":"lrclib",yt:"",sp:t.id,spT:t,spOpt:{...o,t}};
-  if(none)toast("No synced lyrics found for “"+t.title+"”. It still plays.",4500);
+  if(none)toast("No synced lyrics found for “"+t.title+"”. It plays with the "+(bgMode()==="video"&&bgSub()==="bg"?"video":"cover")+" instead.",4500);
   openSong(song,"",libId||null);
+  if(none)noLyricsView();
   if(!pre&&!none&&o&&o.start&&!DEMO&&!GUEST&&$("save").checked&&!libAll.some(x=>x.yt==="sp:"+t.id))spSaveLib(t,lines);
 }
 async function spSaveLib(t,lines){            // admin: keep this Spotify song in the library (lyrics only, the sound stays in Spotify)
