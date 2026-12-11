@@ -105,6 +105,7 @@ body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr 
 .cust.peek .dh,.cust.peek section>*{opacity:.1;pointer-events:none}
 .cust.peek section>.peeking{opacity:1;background:var(--bg);border-radius:10px;padding:8px 10px;box-shadow:0 10px 34px #000c,0 0 0 1px var(--line)}
 body.vzcust #viz{opacity:var(--vzop)!important}
+#curfx{display:none!important}body.fx,body.fx *{cursor:auto!important}
 body.nograin #grain{display:none!important}body.nocur #curfx{display:none!important}
 .cust,.cust .dh,.cust .cb,.cust section,.cust .crow,.cust h3,.cust h4,.cust .chint,.cust .tg,.cust .menu,.cust .lbtn,.cust .ib{transition:opacity .15s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
 .cust.drag{background:color-mix(in srgb,var(--bg) 10%,transparent);border-color:transparent;box-shadow:none;backdrop-filter:none}
@@ -4025,7 +4026,7 @@ addEventListener("pointermove",e=>{const r=document.documentElement.style;r.setP
    const kick=()=>{const d=devicePixelRatio||1;fi.setAttribute("width",220*d+.01);fi.setAttribute("height",220*d+.01);requestAnimationFrame(()=>{fi.setAttribute("width",220*d);fi.setAttribute("height",220*d)})};   // re-draw once the map image has really loaded
    window.__lensKick=kick;fi.setAttributeNS("http://www.w3.org/1999/xlink","href",u)}
   let tx=-999,ty=-999,x=-999,y=-999,run=false,rip=0;
-  const on=()=>!$("intro").hidden&&!$("lock").offsetParent&&document.documentElement.dataset.theme!=="lite"&&!document.body.classList.contains("nocur");
+  const on=()=>false&&!$("intro").hidden&&!$("lock").offsetParent&&document.documentElement.dataset.theme!=="lite"&&!document.body.classList.contains("nocur");
   function draw(){
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,R*2,R*2);
     const light=document.documentElement.dataset.theme==="light",rt=rip?(performance.now()-rip)/1000:9;
@@ -5037,7 +5038,6 @@ function spPollSet(){
   menu(s,"mVis","sound visual","The animation that moves with the music. Off turns it off.","vis");
   slider(s,"vz",0,100,5,75,v=>v+"%","sound effect opacity","How strong the sound visual is. Hold the slider to see the lyrics behind this window.","vis");
   checkbox(s,"tPar","parallax","The lyrics drift slightly as you move the mouse or tilt the phone.","cam");
-  toggle(s,"cur",true,"cursor effect","The glow that follows the mouse pointer.","cust");
   const nl=el("button","lbtn","show only the cover");nl.type="button";nl.onclick=()=>{dlg.close();setAlbum(true)};
   setting(s,{title:"no-lyrics mode",desc:"Hides the lyrics and shows the big cover with the title and the seek bar in the middle.",icon:"card",node:nl});
 
