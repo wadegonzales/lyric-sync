@@ -1018,6 +1018,16 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
 [data-theme=lite] dialog,[data-theme=lite] .menu,[data-theme=lite] #qDlg,[data-theme=lite] #hand,[data-theme=lite] #toast{background:var(--bg)!important;background-image:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 24px #000a}
 [data-theme=lite] dialog::backdrop{background:#000c;backdrop-filter:none}
 [data-theme=light] dialog,[data-theme=light] .menu,[data-theme=light] #qDlg{background-blend-mode:multiply,normal}
+
+/* icon buttons: just the icon, with a small label that appears below it on hover / focus */
+.lbtn.ico{position:relative;display:inline-grid!important;place-items:center;width:46px!important;min-width:46px;height:42px;padding:0!important;gap:0;font-size:0!important;overflow:visible}
+.lbtn.ico svg{width:21px!important;height:21px!important;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transform:none!important}
+.lbtn.ico::after{content:attr(data-tip);position:absolute;top:calc(100% + 7px);left:50%;transform:translate(-50%,-4px);white-space:nowrap;font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.02em;padding:5px 8px;border-radius:7px;background:#000d;color:#fff;border:1px solid #ffffff22;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:40;box-shadow:0 6px 18px #0008}
+.lbtn.ico:hover::after,.lbtn.ico:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+.lbtn.ico:hover{color:var(--acc)}
+.shrow:has(.ico),.cnact:has(.ico){padding-bottom:24px;margin-bottom:-14px}
+.dh .lbtn.ico::after{left:auto;right:0;transform:translate(0,-4px)}.dh .lbtn.ico:hover::after{transform:translate(0,0)}
+@media(hover:none){.lbtn.ico:active::after{opacity:1;transform:translate(-50%,0)}}
 </style>
 </head>
 <body>
@@ -3960,7 +3970,7 @@ async function drawCard(url,title,artist){
   bx.filter="none";bx.clearRect(0,0,S,S);bx.putImageData(ld,0,0);
   /* frame, with the mark over its dark panel (like the template) */
   const rr=(x,y,w,h,k)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,k):c.rect(x,y,w,h)};
-  rr(245,228,590,590,46);c.fillStyle="rgba(20,20,22,.78)";c.fill();c.drawImage(bl,0,0);
+  rr(245,228,590,590,46);c.fillStyle="rgba(20,20,22,.75)";c.fill();c.drawImage(bl,0,0);
   rr(245,228,590,590,46);c.lineWidth=5;c.strokeStyle="#fff";c.stroke();
   /* the QR on a white plate so any phone camera reads it */
   const q=QRMOD(0,"M");q.addData(url);q.make();const n=q.getModuleCount(),quiet=2,plate=380,px=Math.floor(plate/(n+quiet*2)),sz=px*(n+quiet*2);
@@ -3969,13 +3979,13 @@ async function drawCard(url,title,artist){
   c.fillStyle="#0b0d10";
   for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(q.isDark(a,b))c.fillRect(x0+(b+quiet)*px,y0+(a+quiet)*px,px,px);
   /* texts */
-  const T=(t,x,y,sz2,col,w)=>{c.font=`800 ${sz2}px ${fam}`;c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle=col;c.strokeStyle=col;c.lineJoin="round";c.lineWidth=w||0;c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=14;c.shadowOffsetY=4;if(w)c.strokeText(t,x,y);c.fillText(t,x,y);c.shadowColor="transparent"};
+  const SH=()=>{c.shadowColor="rgba(0,0,0,.85)";c.shadowBlur=22;c.shadowOffsetX=0;c.shadowOffsetY=7};
+  const T=(t,x,y,sz2,col)=>{c.font=`800 ${sz2}px ${fam}`;c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle=col;SH();c.fillText(t,x,y);c.fillText(t,x,y);c.shadowColor="transparent"};
   const fit=(t,max,sz2)=>{c.font=`800 ${sz2}px ${fam}`;while(c.measureText(t).width>max&&sz2>20){sz2-=2;c.font=`800 ${sz2}px ${fam}`}return sz2};
   c.font=`800 104px ${fam}`;const lw=c.measureText("Lyricode").width,gw=c.measureText(">").width,tx=S/2-(gw+lw)/2;
-  c.textAlign="left";c.fillStyle="#d9a35e";c.strokeStyle="#d9a35e";c.lineWidth=5;c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=14;c.shadowOffsetY=4;c.strokeText(">",tx,176);c.fillText(">",tx,176);
-  c.fillStyle="#fff";c.strokeStyle="#fff";c.strokeText("Lyricode",tx+gw,176);c.fillText("Lyricode",tx+gw,176);c.shadowColor="transparent";
-  const t1=(title||"Song").trim();T(t1,540,926,fit(t1,880,78),"#fff",2.5);
-  if(artist)T(artist,540,986,fit(artist,800,44),"#ffffffcc",1);
+  c.textAlign="left";SH();c.fillStyle="#d9a35e";c.fillText(">",tx,176);c.fillStyle="#fff";c.fillText("Lyricode",tx+gw,176);c.shadowColor="transparent";
+  const t1=(title||"Song").trim();T(t1,540,926,fit(t1,880,78),"#fff");
+  if(artist)T(artist,540,986,fit(artist,800,44),"#ffffffdd");
 }
 (function(){
   const w=$("shC3"),i=$("shC3i"),M=15;
@@ -4218,6 +4228,48 @@ let qJustDropped=false;
   custApply();
 })();
 
+
+/* ---------- text buttons -> icon buttons with a hover label ---------- */
+(function(){
+  const I=(p)=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+  const P={
+   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+   share:'<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
+   img:'<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>',
+   qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 19h2M18 18v2"/>',
+   play:'<path d="M8 5.5v13l11-6.5z"/>',
+   qadd:'<path d="M4 7h10M4 12h7M4 17h5M17 10v8M13 14h8"/>',
+   rel:'<circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.8"/><circle cx="19" cy="7" r="1.8"/><circle cx="18" cy="18" r="1.8"/><path d="M10.3 10.6L6.3 7.2M13.8 10.8l3.8-2.7M13.5 13.5l3.3 3.1"/>',
+   wave:'<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4"/>',
+   eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+   ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+   vol:'<path d="M5 9v6h3l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+   plus:'<path d="M12 5v14M5 12h14"/>',
+   redo:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/>',
+   trash:'<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/>',
+   tap:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+   fs:'<path d="M7 4v16M7 6h11l-2.5 4 2.5 4H7"/>',
+   fe:'<path d="M17 4v16M17 6H6l2.5 4L6 14h11"/>',
+   spread:'<path d="M4 12h16M7 8l-3 4 3 4M17 8l3 4-3 4"/>',
+   back:'<path d="M11 7l-5 5 5 5M18 7l-5 5 5 5"/>',
+   fwd:'<path d="M13 7l5 5-5 5M6 7l5 5-5 5"/>',
+   clr:'<circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/>',
+   spark:'<path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z"/>',
+   save:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+   lines:'<path d="M5 6h14M5 11h14M5 16h9"/>'
+  };
+  const M={qSavePl:"save",qSugAll:"qadd",plMake:"save",shCopy:"copy",shShare:"share",shCardSave:"img",shSave:"qr",
+   cnPlay:"play",cnQueue:"qadd",cnRel:"rel",cnRelAll:"qadd",chImpAuto:"wave",chImpPick:"img",chImpGo:"eye",chImpApply:"ok",
+   chPlay:"vol",chAdd:"plus",chRe:"redo",chClr:"trash",tabPick:"img",tabGo:"plus",tabTapB:"tap",tabDone:"ok",tabStart:"fs",tabEnd:"fe",
+   tabSpread:"spread",tabMinus:"back",tabPlus:"fwd",tabClr:"clr",tabNew:"trash",tabRun:"spark",avBack:"lines",custReset:"redo"};
+  Object.entries(M).forEach(([id,k])=>{
+    const b=document.getElementById(id);if(!b)return;
+    const tip=v=>{b.dataset.tip=v;b.setAttribute("aria-label",v);b.removeAttribute("title")};
+    tip((b.textContent||"").trim().replace(/…$/,""));
+    b.innerHTML=I(P[k]);b.classList.add("ico");
+    Object.defineProperty(b,"textContent",{configurable:true,get(){return b.dataset.tip},set(v){tip(String(v))}});   // code that changes the label now changes the hover text
+  });
+})();
 </script>
 </body>
 </html>
