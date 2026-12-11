@@ -891,7 +891,19 @@ body.fx #curfx{opacity:1}
 #lockPick button{width:min(250px,86vw);padding:18px 18px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 #lockPick b{font-size:17px;letter-spacing:.04em}#lockPick small{font-size:12px;color:var(--dim);line-height:1.45}
 #lockAdmin{display:flex;flex-direction:column;align-items:center;gap:12px}
-#shDlg{width:min(380px,94vw)}.shb{padding:6px 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#shDlg{width:min(470px,94vw)}
+#shQr{display:none!important}
+.c3{perspective:900px;width:min(340px,76vw);aspect-ratio:1;margin:4px 0 6px;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.c3i{position:relative;width:100%;height:100%;border-radius:5%;transform-style:preserve-3d;transform:rotateX(0) rotateY(0);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s;box-shadow:0 14px 40px #000a;will-change:transform;overflow:hidden;--mx:50%;--my:50%;--sx:0px;--sy:14px}
+.c3i.on{transition:transform .08s linear,box-shadow .2s;box-shadow:var(--sx) var(--sy) 50px #000c,0 0 0 1px #fff2}
+.c3i canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit}
+.c3g,.c3f{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;border-radius:inherit}
+.c3g{background:radial-gradient(circle at var(--mx) var(--my),#fffffff0 0,#ffffff55 14%,#ffffff00 46%);mix-blend-mode:soft-light}
+.c3f{background:repeating-linear-gradient(115deg,#ff5fa2 0,#ffd35f 9%,#5fffb2 18%,#5fb5ff 27%,#c05fff 36%,#ff5fa2 45%);background-size:300% 300%;background-position:var(--fx,50%) var(--fy,50%);mix-blend-mode:color-dodge;-webkit-mask-image:radial-gradient(circle at var(--mx) var(--my),#000 0,#0006 30%,transparent 62%);mask-image:radial-gradient(circle at var(--mx) var(--my),#000 0,#0006 30%,transparent 62%);filter:saturate(.9) contrast(1.1)}
+.c3i.on .c3g{opacity:1}.c3i.on .c3f{opacity:.38}
+.c3i::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:linear-gradient(105deg,transparent calc(var(--mx) - 22%),#ffffff33 calc(var(--mx) - 4%),#ffffff08 calc(var(--mx) + 6%),transparent calc(var(--mx) + 24%));mix-blend-mode:screen}
+.c3i.on::after{opacity:1}
+@media(prefers-reduced-motion:reduce){.c3i{transition:none!important}}.shb{padding:6px 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px}
 #shQr{width:min(250px,70vw);height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
 #shUrl{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:12.5px}
 .shrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.shrow .lbtn{padding:8px 12px;font-size:13px}
@@ -1156,10 +1168,11 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
 <dialog id="shDlg" aria-labelledby="shT">
   <div class="dh"><button class="ib back3d" id="shX" type="button" aria-label="Back"><span>&lt;&lt;&lt;</span></button><h2 id="shT">Share this song</h2></div>
   <div class="shb">
+    <div class="c3" id="shC3"><div class="c3i" id="shC3i"><canvas id="shCard" width="1080" height="1080" aria-label="Share card with QR code"></canvas><div class="c3f"></div><div class="c3g"></div></div></div>
     <canvas id="shQr" width="10" height="10" aria-label="QR code"></canvas>
     <p class="hint" id="shHint">Scan the code or send the link. It opens and plays this song.</p>
     <input id="shUrl" type="text" readonly aria-label="Share link">
-    <div class="shrow"><button type="button" id="shCopy" class="lbtn">Copy link</button><button type="button" id="shShare" class="lbtn">Share…</button><button type="button" id="shSave" class="lbtn">Save QR</button></div>
+    <div class="shrow"><button type="button" id="shCopy" class="lbtn">Copy link</button><button type="button" id="shShare" class="lbtn">Share…</button><button type="button" id="shCardSave" class="lbtn">Save card</button><button type="button" id="shSave" class="lbtn">Save QR only</button></div>
   </div>
 </dialog>
 
@@ -3904,25 +3917,92 @@ function drawQr(cv,text){
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+quiet)*px,(r+quiet)*px,px,px);
 }
 let shTitle="song";
-function showShare(url,title,hint){
-  shTitle=title||"song";$("shT").textContent="Share “"+(title||"this song")+"”";$("shUrl").value=url;drawQr($("shQr"),url);
+/* the share card: a poster drawn on a canvas (so it can be saved as a picture), shown with a 3D tilt and a shine */
+async function drawCard(url,title,artist){
+  const cv=$("shCard"),S=1080,c=cv.getContext("2d"),fam='"Banks Miles Single Line","JetBrains Mono",monospace';
+  try{await Promise.all([document.fonts.load('700 60px "Banks Miles Single Line"'),document.fonts.load('700 60px "JetBrains Mono"')])}catch{}
+  cv.width=cv.height=S;
+  /* stippled gradient background: dots get denser where a glow is strong */
+  const g=document.createElement("canvas");g.width=g.height=S;const gx=g.getContext("2d");
+  gx.fillStyle="#000";gx.fillRect(0,0,S,S);
+  let r=gx.createRadialGradient(S*.9,S*.08,0,S*.9,S*.08,S*.8);r.addColorStop(0,"rgba(255,255,255,.62)");r.addColorStop(1,"rgba(255,255,255,0)");gx.fillStyle=r;gx.fillRect(0,0,S,S);
+  const gd=gx.getImageData(0,0,S,S).data,gt=document.createElement("canvas");gt.width=gt.height=S;
+  const g2=gt.getContext("2d");g2.fillStyle="#000";g2.fillRect(0,0,S,S);
+  r=g2.createRadialGradient(S*.05,S*.95,0,S*.05,S*.95,S*.75);r.addColorStop(0,"rgba(255,255,255,.55)");r.addColorStop(1,"rgba(255,255,255,0)");g2.fillStyle=r;g2.fillRect(0,0,S,S);
+  const td=g2.getImageData(0,0,S,S).data,im=c.createImageData(S,S),o=im.data;
+  for(let i=0;i<S*S;i++){
+    const a=gd[i*4]/255,b=td[i*4]/255,q=i*4,u=Math.random();
+    let R=8,G=9,B=11;
+    if(u<a){R=Math.max(R,150);G=Math.max(G,92);B=Math.max(B,40)}else if(u<a+b){R=30;G=110;B=125}
+    o[q]=R;o[q+1]=G;o[q+2]=B;o[q+3]=255;
+  }
+  c.putImageData(im,0,0);
+  /* the logo mark: < > and a music note, grainy */
+  const mk=document.createElement("canvas");mk.width=mk.height=S;const m=mk.getContext("2d");
+  m.fillStyle=m.strokeStyle="#fff";m.lineWidth=38;m.lineCap="butt";m.lineJoin="miter";
+  m.beginPath();m.moveTo(385,462);m.lineTo(196,545);m.lineTo(385,632);m.stroke();
+  m.beginPath();m.moveTo(695,462);m.lineTo(884,545);m.lineTo(695,632);m.stroke();
+  m.lineCap="round";m.lineWidth=40;m.beginPath();m.moveTo(668,418);m.bezierCurveTo(664,372,642,336,612,336);m.lineTo(424,742);m.stroke();
+  m.beginPath();m.ellipse(424,746,50,42,-.35,0,7);m.fill();
+  const bl=document.createElement("canvas");bl.width=bl.height=S;const bx=bl.getContext("2d");bx.filter="blur(7px)";bx.drawImage(mk,0,0);
+  const ld=bx.getImageData(0,0,S,S),lo=ld.data;
+  for(let i=0;i<S*S;i++){const a=lo[i*4+3]/255;lo[i*4]=lo[i*4+1]=lo[i*4+2]=255;lo[i*4+3]=Math.random()<Math.min(1,a*1.15)?255:0}
+  bx.filter="none";bx.clearRect(0,0,S,S);bx.putImageData(ld,0,0);
+  /* frame, with the mark over its dark panel (like the template) */
+  const rr=(x,y,w,h,k)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,k):c.rect(x,y,w,h)};
+  rr(245,228,590,590,46);c.fillStyle="rgba(20,20,22,.78)";c.fill();c.drawImage(bl,0,0);
+  rr(245,228,590,590,46);c.lineWidth=5;c.strokeStyle="#fff";c.stroke();
+  /* the QR on a white plate so any phone camera reads it */
+  const q=QRMOD(0,"M");q.addData(url);q.make();const n=q.getModuleCount(),quiet=2,plate=380,px=Math.floor(plate/(n+quiet*2)),sz=px*(n+quiet*2);
+  const x0=Math.round(540-sz/2),y0=Math.round(523-sz/2);
+  rr(x0-14,y0-14,sz+28,sz+28,28);c.fillStyle="#fff";c.fill();
+  c.fillStyle="#0b0d10";
+  for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(q.isDark(a,b))c.fillRect(x0+(b+quiet)*px,y0+(a+quiet)*px,px,px);
+  /* texts */
+  const T=(t,x,y,sz2,col,w)=>{c.font=`700 ${sz2}px ${fam}`;c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle=col;c.strokeStyle=col;c.lineJoin="round";c.lineWidth=w||0;c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=14;c.shadowOffsetY=4;if(w)c.strokeText(t,x,y);c.fillText(t,x,y);c.shadowColor="transparent"};
+  const fit=(t,max,sz2)=>{c.font=`700 ${sz2}px ${fam}`;while(c.measureText(t).width>max&&sz2>20){sz2-=2;c.font=`700 ${sz2}px ${fam}`}return sz2};
+  c.font=`700 112px ${fam}`;const lw=c.measureText("Lyricode").width,gw=c.measureText(">").width,tx=S/2-(gw+lw)/2;
+  c.textAlign="left";c.fillStyle="#d9a35e";c.strokeStyle="#d9a35e";c.lineWidth=5;c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=14;c.shadowOffsetY=4;c.strokeText(">",tx,176);c.fillText(">",tx,176);
+  c.fillStyle="#fff";c.strokeStyle="#fff";c.strokeText("Lyricode",tx+gw,176);c.fillText("Lyricode",tx+gw,176);c.shadowColor="transparent";
+  const t1=(title||"Song").trim();T(t1,540,926,fit(t1,880,78),"#fff",2.5);
+  if(artist)T(artist,540,986,fit(artist,800,44),"#ffffffcc",1);
+}
+(function(){
+  const w=$("shC3"),i=$("shC3i"),M=15;
+  if(!w)return;
+  const mv=e=>{
+    const b=i.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),y=Math.min(1,Math.max(0,(e.clientY-b.top)/b.height));
+    i.classList.add("on");
+    i.style.transform=`rotateX(${((.5-y)*2*M).toFixed(2)}deg) rotateY(${((x-.5)*2*M).toFixed(2)}deg) scale(1.03)`;
+    i.style.setProperty("--mx",(x*100)+"%");i.style.setProperty("--my",(y*100)+"%");
+    i.style.setProperty("--fx",(x*100)+"%");i.style.setProperty("--fy",(y*100)+"%");
+    i.style.setProperty("--sx",((x-.5)*-34)+"px");i.style.setProperty("--sy",(14+(y-.5)*-34)+"px");
+  };
+  const out=()=>{i.classList.remove("on");i.style.transform=""};
+  w.addEventListener("pointermove",mv);w.addEventListener("pointerdown",mv);
+  w.addEventListener("pointerleave",out);w.addEventListener("pointercancel",out);
+  w.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")out()});
+})();
+function showShare(url,title,hint,artist){
+  shTitle=title||"song";drawCard(url,title,artist||"").catch(()=>{});$("shT").textContent="Share “"+(title||"this song")+"”";$("shUrl").value=url;drawQr($("shQr"),url);
   $("shHint").textContent=hint||"Scan the code or send the link. It opens and plays this song.";
   $("shShare").hidden=!navigator.share;$("shDlg").showModal();
 }
 async function shareTarget(t){
-  if(t.yt){return showShare(location.origin+"/?yt="+t.yt,t.title,"Anyone can open this. It plays the YouTube song with its synced lyrics.")}
+  if(t.yt){return showShare(location.origin+"/?yt="+t.yt,t.title,"Anyone can open this. It plays the YouTube song with its synced lyrics.",t.artist)}
   if(t.id&&!DEMO){
     const r=await api("/api/share/"+t.id,{method:"POST"}),d=await r.json().catch(()=>({}));
     if(!r.ok)return toast(d.error||"Could not make a share link.",6000,true);
-    return showShare(location.origin+"/?s="+t.id+"&t="+d.token,t.title,"Anyone with this link or QR code can play this one song. They cannot see the rest of your library.");
+    return showShare(location.origin+"/?s="+t.id+"&t="+d.token,t.title,"Anyone with this link or QR code can play this one song. They cannot see the rest of your library.",t.artist);
   }
-  if(sharedRef)return showShare(location.origin+"/?s="+sharedRef.id+"&t="+sharedRef.t,t.title);
+  if(sharedRef)return showShare(location.origin+"/?s="+sharedRef.id+"&t="+sharedRef.t,t.title,"",t.artist);
   toast(DEMO?"Only the admin can make a link for a library song.":"Save the song to your library first, then share it.",5000,true);
 }
-$("bShare").onclick=()=>{closeMenus();shareTarget({id:curId,yt:curSong.yt||"",title:curSong.title})};
+$("bShare").onclick=()=>{closeMenus();shareTarget({id:curId,yt:curSong.yt||"",title:curSong.title,artist:curSong.artist||""})};
 $("shX").onclick=()=>$("shDlg").close();$("kbX").onclick=()=>$("kbDlg").close();
 $("shCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("shUrl").value);toast("Link copied.",1800)}catch{$("shUrl").select();toast("Press Ctrl+C to copy.",3000)}};
 $("shShare").onclick=()=>navigator.share({title:shTitle,url:$("shUrl").value}).catch(()=>{});
+$("shCardSave").onclick=()=>$("shCard").toBlob(b=>b&&save(b,"Lyricode card - "+shTitle.replace(/[^\w\- ]+/g,"").trim()+".png"));
 $("shSave").onclick=()=>$("shQr").toBlob(b=>b&&save(b,"Lyricode QR - "+shTitle.replace(/[^\w\- ]+/g,"").trim()+".png"));
 $("shUrl").onfocus=()=>$("shUrl").select();
 async function openFromUrl(){
