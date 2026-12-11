@@ -1086,10 +1086,10 @@ body.ytbg.ytonly:has(#ytbox:not([hidden])) #chNow{display:none}
 body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #lyFile,body.user label:has(#fDemo),body.user .foot.priv{display:none!important}
 .uAlt{margin:2px 0 0;font-size:13px;color:var(--dim)}.uAlt a{color:var(--acc);text-decoration:underline;text-underline-offset:3px}.uAlt a:hover{color:var(--text)}
 /* nav: the logo sits in the middle; the buttons come out of it when you hover or tap it */
-#nav{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:0!important;width:min(calc(100vw - 16px),980px);padding:8px 0 10px!important;pointer-events:none;transform:translateX(-50%)!important}
+#nav{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:0!important;--lg:clamp(104px,12vw,150px);--nvw:min(calc(var(--lg) * .536),calc((100vw - var(--lg) - 40px) / 14));width:min(calc(100vw - 16px),1700px);padding:8px 0 10px!important;pointer-events:none;transform:translateX(-50%)!important}
 #nav>*{pointer-events:auto}
 .navlogo,.navlogo:hover,.navlogo:active{background:none!important;box-shadow:none!important;border:0!important;border-radius:12px}
-.navlogo{grid-column:2;grid-row:1;justify-self:center;position:relative;z-index:2;width:clamp(104px,12vw,150px);aspect-ratio:785/526;padding:0;cursor:pointer;animation:lgFloat 4.8s ease-in-out infinite;perspective:520px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.navlogo{grid-column:2;grid-row:1;justify-self:center;position:relative;z-index:2;width:var(--lg);aspect-ratio:785/526;padding:0;cursor:pointer;animation:lgIdle 20s ease-in-out infinite;perspective:520px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .navlogo:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:12px}
 .lg3{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .2s ease-out}
 .lg3 img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;filter:drop-shadow(var(--dx,0px) var(--dy,5px) 7px #000c) drop-shadow(0 0 14px color-mix(in srgb,var(--acc) 22%,transparent))}
@@ -1097,9 +1097,25 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 .lgs{opacity:1;background:linear-gradient(112deg,transparent 38%,color-mix(in srgb,var(--acc) 75%,#fff) 50%,transparent 62%);background-size:260% 100%;background-position:130% 0;animation:lgSweep 5.6s ease-in-out infinite}
 .navlogo:hover .lgs,#nav.open .lgs{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc) 85%,#fff) 0,color-mix(in srgb,var(--acc) 40%,transparent) 28%,transparent 62%);background-size:auto;background-position:0 0;animation:none}
 .navlogo::before{content:"";position:absolute;inset:-16% -10%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 34%,transparent),transparent 72%);opacity:.55;z-index:-1;pointer-events:none;animation:lgPulse 3.4s ease-in-out infinite}
-.navlogo:hover,#nav.open .navlogo{animation-play-state:paused}
+.navlogo:hover,#nav.open .navlogo,.navlogo:focus-visible{animation:none}
 .navlogo:hover::before,#nav.open .navlogo::before{opacity:.95;animation-play-state:paused}
-@keyframes lgFloat{50%{transform:translateY(5px)}}
+/* it floats, and now and then it rolls: a spin around, then a flip over */
+@keyframes lgIdle{
+  0%{transform:perspective(700px) translateY(0) rotateX(0) rotateY(0) scale(1)}
+  8%{transform:perspective(700px) translateY(6px) rotateX(0) rotateY(0) scale(1)}
+  16%{transform:perspective(700px) translateY(0) rotateX(0) rotateY(0) scale(1)}
+  24%{transform:perspective(700px) translateY(6px) rotateX(0) rotateY(0) scale(1)}
+  30%{transform:perspective(700px) translateY(-8px) rotateX(0) rotateY(0) scale(1.06)}
+  37%{transform:perspective(700px) translateY(-12px) rotateX(0) rotateY(360deg) scale(1.14)}
+  43%{transform:perspective(700px) translateY(0) rotateX(0) rotateY(720deg) scale(1)}
+  52%{transform:perspective(700px) translateY(6px) rotateX(0) rotateY(720deg) scale(1)}
+  62%{transform:perspective(700px) translateY(0) rotateX(0) rotateY(720deg) scale(1)}
+  72%{transform:perspective(700px) translateY(6px) rotateX(0) rotateY(720deg) scale(1)}
+  78%{transform:perspective(700px) translateY(-8px) rotateX(0) rotateY(720deg) scale(1.06)}
+  85%{transform:perspective(700px) translateY(-12px) rotateX(-360deg) rotateY(720deg) scale(1.14)}
+  91%{transform:perspective(700px) translateY(0) rotateX(-720deg) rotateY(720deg) scale(1)}
+  100%{transform:perspective(700px) translateY(0) rotateX(-720deg) rotateY(720deg) scale(1)}
+}
 @keyframes lgPulse{50%{opacity:.95;transform:scale(1.14)}}
 @keyframes lgSweep{0%,55%{background-position:130% 0}100%{background-position:-30% 0}}
 #home{padding-top:158px!important}
@@ -1116,16 +1132,19 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
   .navlogo,#nav .ng:first-child,#nav .ng:last-child{grid-column:1}
   #nav .ng:first-child{grid-row:2;justify-self:center;justify-content:center;flex-wrap:wrap}
   #nav .ng:last-child{grid-row:3;justify-self:center;justify-content:center;flex-wrap:wrap}
-  #nav.open .ng{background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:16px;padding:2px 6px;margin-top:6px}
+  #nav.open .ng{background:color-mix(in srgb,var(--bg) 95%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:16px;padding:2px 6px;margin-top:6px}
   #nav .ng:first-child .nv,#nav .ng:last-child .nv{--d:0px}
   #nav.open .nv{animation-name:navPopM}
 }
 @keyframes navPopM{from{opacity:0;transform:translateY(-26px) scale(.4)}}
-#nav .nv{width:48px;min-width:0!important;padding:8px 0}
+#nav .nv{width:var(--nvw);height:var(--nvw);min-width:0!important;min-height:0!important;padding:0;justify-content:center;border-radius:calc(var(--nvw) * .28)}
+#nav .nv svg{width:calc(var(--nvw) * .56)!important;height:calc(var(--nvw) * .56)!important}
+#nav .nv .lb{font-size:max(11px,calc(var(--nvw) * .16))}
+#nav .nv .cnt{top:2px;right:2px}
 #nav .nv .lb{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:max-content;pointer-events:none}
 #nav .nv.tipon .lb{margin-top:2px}
 @media(max-width:980px){#nav .ng{gap:0}}
-@media(max-width:560px){#nav .nv{width:44px}}
+@media(max-width:800px){#nav{--nvw:min(calc(var(--lg) * .536),calc((100vw - 40px) / 6.2))}}
 @media(prefers-reduced-motion:reduce){#nav.open .nv,.navlogo,.navlogo::before,.lgs{animation:none}.lg3{transition:none}}
 </style>
 </head>
@@ -1476,6 +1495,7 @@ function prefsPush(){clearTimeout(prefT);prefT=setTimeout(()=>{if(!USER)return;c
 function spPush(){clearTimeout(spT);spT=setTimeout(()=>{if(!USER)return;const o={};SP_KEYS.forEach(([k,f])=>o[f]=rawGet(k)||"");fetch("/api/me/sp",{method:"PUT",headers:jsonH(),body:JSON.stringify({sp:JSON.stringify(o)})}).catch(()=>{})},1200)}
 {const set0=store.set;store.set=(k,v)=>{set0(k,v);if(USER){if(PREF_KEYS.includes(k))prefsPush();else if(k==="ls-sp"||k==="ls-spmode"||k==="ls-spfollow")spPush()}}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tsFmt=v=>{const cs=Math.max(0,Math.round(v*100)),m=Math.floor(cs/6000),r=(cs%6000)/100;return m?m+":"+r.toFixed(2).padStart(5,"0"):r.toFixed(2)};          // 59.99 stays seconds, 125.4 becomes 2:05.40
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 const msg=(t,err)=>{$("msg").textContent=t;$("msg").className=err?"err":""};
 const bar=p=>$("fill").style.width=p+"%";
@@ -2275,7 +2295,7 @@ function fill(li,i){
     li.chars=Array.from(lines[i].text);tx.innerHTML='<span class="a"></span><span class="b"></span>';
     li.a=tx.firstChild;li.b=tx.lastChild;li.cum=keyTimes(li.chars,i);
   }else tx.textContent=lines[i].text;
-  li.querySelector(".ts").textContent="// "+VS[i].toFixed(2);          // the second this line begins
+  li.querySelector(".ts").textContent="// "+tsFmt(VS[i]);          // the second this line begins
 }
 function setChars(i,n){
   const L=lis[i];if(L.n===n)return;L.n=n;
@@ -3709,7 +3729,18 @@ setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont
   const nav=$("nav"),lg=$("navLogo"),g3=lg.querySelector(".lg3");
   let pinned=false,pt="",ct=0;
   const set=o=>{nav.classList.toggle("open",o);lg.setAttribute("aria-expanded",String(o))};
-  [...nav.querySelectorAll(".ng")].forEach((g,gi)=>{const vis=[...g.querySelectorAll(":scope>.nv,:scope>.dd>.nv")];vis.forEach((b,k)=>b.style.setProperty("--i",gi===0?vis.length-1-k:k))});
+  const gl=nav.querySelector(".ng:first-child"),gr=nav.querySelector(".ng:last-child");
+  const shown=el=>getComputedStyle(el).display!=="none";
+  function balance(){                                          // the same number of buttons on each side of the logo
+    const all=[...gl.children,...gr.children],vis=all.filter(shown),leftN=Math.ceil(vis.length/2);
+    let seen=0;const L=[],R=[];
+    all.forEach(el=>{if(shown(el)){seen++;(seen<=leftN?L:R).push(el)}else(seen<leftN?L:R).push(el)});
+    const same=(g,A)=>g.children.length===A.length&&A.every((el,k)=>g.children[k]===el);
+    if(!same(gl,L)||!same(gr,R)){L.forEach(el=>gl.append(el));R.forEach(el=>gr.append(el))}
+    [[gl,true],[gr,false]].forEach(([g,left])=>{const v=[...g.children].filter(shown);v.forEach((el,k)=>{const b=el.matches(".nv")?el:el.querySelector(".nv");(b||el).style.setProperty("--i",left?v.length-1-k:k)})});
+  }
+  let bt=0;new MutationObserver(()=>{clearTimeout(bt);bt=setTimeout(balance,40)}).observe(nav,{subtree:true,attributes:true,attributeFilter:["hidden","class"]});
+  balance();setTimeout(balance,600);
   lg.addEventListener("pointerdown",e=>{pt=e.pointerType});
   lg.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){clearTimeout(ct);set(true)}});
   nav.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")clearTimeout(ct)});
