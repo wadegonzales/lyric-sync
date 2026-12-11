@@ -94,6 +94,7 @@ body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr 
 .cust.peek::backdrop{background:transparent!important;backdrop-filter:none!important}
 .cust.peek .dh,.cust.peek section>*{opacity:.1;pointer-events:none}
 .cust.peek section>.peeking{opacity:1;background:var(--bg);border-radius:10px;padding:8px 10px;box-shadow:0 10px 34px #000c,0 0 0 1px var(--line)}
+body.vzcust #viz{opacity:var(--vzop)!important}
 body.nograin #grain{display:none!important}body.nocur #curfx{display:none!important}
 .cust,.cust .dh,.cust .cb,.cust section,.cust .crow,.cust h3,.cust h4,.cust .chint,.cust .tg,.cust .menu,.cust .lbtn,.cust .ib{transition:opacity .15s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
 .cust.drag{background:color-mix(in srgb,var(--bg) 10%,transparent);border-color:transparent;box-shadow:none;backdrop-filter:none}
@@ -2293,8 +2294,8 @@ const VF={
 };
 /* shooting stars: spawn on the beat, trails and glow get brighter and longer with the loudness */
 const SS=[],BG=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),p:Math.random()*6.28,r:.4+Math.random()*.9}));
-let starsOn=store.get("ls-stars")==="1",lastBass=0;
-let sBlur=store.get("ls-sblur")===null?2:Math.max(0,Math.min(10,+store.get("ls-sblur")||0)),sSpeed=Math.max(30,Math.min(250,+store.get("ls-sspeed")||100));
+let starsOn=store.get("ls-stars")==="1"&&store.get("ls-theme")==="album",lastBass=0;   // stars on top of other visuals only come with the Album blend theme
+let sBlur=2,sSpeed=100;                                  // one fixed shooting-star look (no settings)
 const FILT="filter" in CanvasRenderingContext2D.prototype;
 VF.stars=(W,H,u)=>{
   const bpx=sBlur*(W/960);if(bpx>0&&FILT)vx.filter=`blur(${bpx.toFixed(1)}px)`;
@@ -3308,6 +3309,7 @@ function custApply(){
   set("--llh",has("lh")?c.lh/100:null);set("--lls",has("ls")?c.ls/100+"em":null);
   set("--text",has("txt")?c.txt:null);set("--acc",has("acc")?c.acc:null);
   set("--tsh",c.glow===0?"none":null);
+  set("--vzop",has("vz")?c.vz/100:null);document.body.classList.toggle("vzcust",has("vz"));
   if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
   document.body.classList.toggle("nograin",c.grain===0);document.body.classList.toggle("nocur",c.cur===0);
   if(typeof chRelayout==="function")setTimeout(chRelayout,150);
@@ -3317,11 +3319,28 @@ function custSet(k,v){if(v==null||v==="")delete cust[k];else cust[k]=v;store.set
 const FONTS=[
  ["jb","JetBrains Mono","'JetBrains Mono',monospace",500,1,null],
  ["banks","Banks Miles Single Line","'Banks Miles Single Line','JetBrains Mono',monospace",400,1.18,null],
- ["inter","Inter","'Inter',system-ui,sans-serif",600,1,"Inter:wght@400;600;800"],
- ["grot","Space Grotesk","'Space Grotesk',system-ui,sans-serif",500,1,"Space+Grotesk:wght@400;500;700"],
- ["play","Playfair Display","'Playfair Display',Georgia,serif",600,1.05,"Playfair+Display:wght@500;600;800"],
+ ["inter","Inter","'Inter',system-ui,sans-serif",600,1,"Inter:wght@100..900"],
+ ["roboto","Roboto","'Roboto',system-ui,sans-serif",500,1,"Roboto:wght@100..900"],
+ ["open","Open Sans","'Open Sans',system-ui,sans-serif",600,1,"Open+Sans:wght@300..800"],
+ ["dm","DM Sans","'DM Sans',system-ui,sans-serif",500,1,"DM+Sans:wght@100..1000"],
+ ["pop","Poppins","'Poppins',system-ui,sans-serif",500,.97,"Poppins:wght@300;400;500;600;700;800;900"],
+ ["ubu","Ubuntu","'Ubuntu',system-ui,sans-serif",500,1,"Ubuntu:wght@300;400;500;700"],
+ ["mont","Montserrat","'Montserrat',system-ui,sans-serif",600,.97,"Montserrat:wght@100..900"],
+ ["lato","Lato","'Lato',system-ui,sans-serif",700,1.02,"Lato:wght@300;400;700;900"],
+ ["nun","Nunito","'Nunito',system-ui,sans-serif",700,1.02,"Nunito:wght@200..1000"],
+ ["ral","Raleway","'Raleway',system-ui,sans-serif",600,1.02,"Raleway:wght@100..900"],
+ ["osw","Oswald","'Oswald',Impact,sans-serif",500,1.08,"Oswald:wght@200..700"],
+ ["grot","Space Grotesk","'Space Grotesk',system-ui,sans-serif",500,1,"Space+Grotesk:wght@300..700"],
+ ["play","Playfair Display","'Playfair Display',Georgia,serif",600,1.05,"Playfair+Display:wght@400..900"],
+ ["lora","Lora","'Lora',Georgia,serif",500,1.03,"Lora:wght@400..700"],
+ ["merri","Merriweather","'Merriweather',Georgia,serif",400,.95,"Merriweather:wght@300;400;700;900"],
+ ["scode","Source Code Pro","'Source Code Pro',monospace",500,1,"Source+Code+Pro:wght@200..900"],
+ ["fira","Fira Code","'Fira Code',monospace",500,.98,"Fira+Code:wght@300..700"],
+ ["plex","IBM Plex Mono","'IBM Plex Mono',monospace",500,.98,"IBM+Plex+Mono:wght@300;400;500;600;700"],
+ ["smono","Space Mono","'Space Mono',monospace",400,.98,"Space+Mono:wght@400;700"],
  ["bebas","Bebas Neue","'Bebas Neue',Impact,sans-serif",400,1.2,"Bebas+Neue"],
- ["cave","Caveat","'Caveat',cursive",600,1.35,"Caveat:wght@500;700"]
+ ["cave","Caveat","'Caveat',cursive",600,1.35,"Caveat:wght@400..700"],
+ ["pac","Pacifico","'Pacifico',cursive",400,1.05,"Pacifico"]
 ];
 let fontK=store.get("ls-font");if(!FONTS.some(f=>f[0]===fontK))fontK="jb";
 const fontLoaded={};
@@ -4047,9 +4066,8 @@ let qJustDropped=false;
   s=sec("fx","Effects and camera");
   sub(s,"Camera angle");moved(s,"",$("mCam"));
   sub(s,"Sound visual");moved(s,"",$("mVis"));
+  slider(s,"Sound effect opacity","vz",0,100,5,75,v=>v+"%");
   sub(s,"Extras");
-  s.append($("tStars").closest("label"));
-  moved(s,"Star blur",$("sbl").closest(".zoom"));moved(s,"Star speed",$("ssp").closest(".zoom"));
   s.append($("tPar").closest("label"));
   toggle(s,"Cursor effect","cur",true);
   const nl=document.createElement("button");nl.type="button";nl.className="lbtn";nl.textContent="Show only the big cover (no lyrics)";nl.onclick=()=>{dlg.close();setAlbum(true)};s.append(nl);
@@ -4068,7 +4086,7 @@ let qJustDropped=false;
 
   /* the old top-right buttons are replaced by one */
   const sync=()=>{redraw.forEach(f=>f());mark($("mTheme"),document.documentElement.dataset.theme);mark($("mFont"),fontK);mark($("mCam"),cam);mark($("mStyle"),style);mark($("mVis"),vmode)};
-  const open=()=>{closeMenus();dlg.showModal();sync()};
+  const open=()=>{closeMenus();dlg.showModal();sync();FONTS.forEach(loadFont)};
   $("bCust").innerHTML=IC.cust;$("bCust").onclick=open;$("bCustH").firstChild.innerHTML=IC.cust;$("bCustH").onclick=open;
   $("custX").onclick=()=>dlg.close();
   $("custReset").onclick=()=>{
