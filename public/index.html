@@ -1070,6 +1070,14 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
 .lchips button svg{width:15px!important;height:15px!important;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lchips button small{font:inherit;opacity:.7}.lchips button:hover{background:color-mix(in srgb,var(--text) 16%,transparent);color:var(--text)}
 .lchips button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 24%,transparent);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--acc)}
+/* YouTube video as the background of the lyrics: just the picture, no player, no buttons, no logo */
+body.ytbg #ytbox{position:fixed;inset:0;left:0;right:0;top:0;width:auto;height:auto;aspect-ratio:auto;border-radius:0;box-shadow:none;background:transparent;z-index:0;opacity:var(--ybo,.6);pointer-events:none;overflow:hidden;transition:opacity .9s ease .25s}
+body.ytbg #ytbox[hidden]{display:none}
+body.ytbg #ytp{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);transform:translate(-50%,-50%) scale(var(--ybz,1.35));filter:brightness(var(--ybb,.6)) blur(var(--ybl,0px))}
+body.ytbg #ytp,body.ytbg #ytp iframe{pointer-events:none!important}
+body.ytbg.ytpaused #ytbox{opacity:0;transition-delay:.2s}
+body.ytbg:not(.ytpaused):not(.nobgvid) #cvbg{opacity:0!important}
+[data-theme=lite] body.ytbg #ytbox{display:none!important}
 </style>
 </head>
 <body>
@@ -2004,9 +2012,9 @@ class YTA{
     this.yt=true;this.L={};this.p=null;this.ready=false;this.q=[];this._t=0;this._st=-1;this._v=1;this._m=false;
     const box=$("ytp");box.innerHTML="";const d=document.createElement("div");box.append(d);$("ytbox").hidden=false;
     loadYT().then(()=>{if(this.dead)return;
-      this.p=new YT.Player(d,{videoId:vid,width:"100%",height:"100%",playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin},events:{
+      this.p=new YT.Player(d,{videoId:vid,width:"100%",height:"100%",playerVars:{playsinline:1,rel:0,modestbranding:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,cc_load_policy:0,origin:location.origin},events:{
         onReady:()=>{this.ready=true;this._apply();this.q.splice(0).forEach(f=>f());this._fire("loadedmetadata")},
-        onStateChange:e=>{this._st=e.data;if(e.data===1)this._fire("play");else if(e.data===2)this._fire("pause");else if(e.data===0)this._fire("ended")},
+        onStateChange:e=>{this._st=e.data;document.body.classList.toggle("ytpaused",e.data!==1&&e.data!==3);if(e.data===1)this._fire("play");else if(e.data===2)this._fire("pause");else if(e.data===0)this._fire("ended")},
         onError:()=>toast("YouTube would not play this video here (embedding may be disabled).",9000,true)}})
     }).catch(e=>toast(e.message,8000,true));
   }
@@ -2023,7 +2031,7 @@ class YTA{
   get muted(){return this._m}set muted(v){this._m=v;this._apply()}
   play(){this._do(()=>this.p.playVideo());return Promise.resolve()}
   pause(){this._do(()=>this.p.pauseVideo())}
-  destroy(){this.dead=true;try{this.p&&this.p.destroy()}catch{}$("ytbox").hidden=true;$("ytp").innerHTML=""}
+  destroy(){this.dead=true;try{this.p&&this.p.destroy()}catch{}$("ytbox").hidden=true;$("ytp").innerHTML="";document.body.classList.remove("ytpaused")}
 }
 let resumeAt=null;                                  // set when continuing from another device: the first player to load jumps here
 const startPos=id=>{if(resumeAt!=null){const t=resumeAt;resumeAt=null;return t}return id?+store.get("ls-pos-"+id):0};
@@ -3424,6 +3432,7 @@ function custApply(){
   set("--llh",has("lh")?c.lh/100:null);set("--lls",has("ls")?c.ls/100+"em":null);
   set("--text",has("txt")?c.txt:null);set("--acc",has("acc")?c.acc:null);
   set("--tsh",c.glow===0?"none":null);
+  set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("ybb")?c.ybb/100:null);set("--ybl",has("ybl")?c.ybl+"px":null);set("--ybz",has("ybz")?c.ybz/100:null);
   set("--vzop",has("vz")?c.vz/100:null);document.body.classList.toggle("vzcust",has("vz"));
   if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
   document.body.classList.toggle("nograin",c.grain===0);document.body.classList.toggle("nocur",c.cur===0);
@@ -3539,7 +3548,12 @@ addEventListener("mousemove",e=>{
 },{passive:true});
 $("zr").oninput=e=>setZoom(+e.target.value);$("zOut").onclick=()=>setZoom(zoom-10);$("zIn").onclick=()=>setZoom(zoom+10);
 $("gr").oninput=e=>setGhost(+e.target.value);
-document.body.classList.toggle("ytshow",store.get("ls-ytv")==="1");$("tYv").checked=store.get("ls-ytv")==="1";$("tYv").onchange=e=>{store.set("ls-ytv",e.target.checked?"1":"0");document.body.classList.toggle("ytshow",e.target.checked)};
+function ytMode(){return store.get("ls-ytb")==="1"?"bg":store.get("ls-ytv")==="1"?"win":"off"}
+function setYtMode(m){
+  store.set("ls-ytv",m==="win"?"1":"0");store.set("ls-ytb",m==="bg"?"1":"0");
+  document.body.classList.toggle("ytshow",m==="win");document.body.classList.toggle("ytbg",m==="bg");$("tYv").checked=m==="win";
+}
+setYtMode(ytMode());$("tYv").onchange=e=>setYtMode(e.target.checked?"win":"off");
 $("tBars").onchange=e=>{bars=e.target.checked?"1":"0";store.set("ls-bars",bars);applyBars()};
 $("tCv").checked=cvOn;$("tCv").onchange=e=>{cvOn=e.target.checked;store.set("ls-cv",cvOn?"1":"0");document.body.classList.toggle("hascv",cvActive()&&!!curSong.cover&&!stageEl.hidden);applyCv(songCols)};
 $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);$("sbl").oninput=e=>setSBlur(+e.target.value);$("ssp").oninput=e=>setSSpeed(+e.target.value);
@@ -4725,7 +4739,12 @@ function spPollSet(){
   slider(s,"op",0,100,5,85,v=>v+"%","visibility","How much of the background picture shows through. 0 hides it.","cust");
   checkbox(s,"tSpec","spectrum background","A moving sound visual behind the lyrics. Pick which one under effects.","vis");
   checkbox(s,"tBars","black bars","The cinematic black bars at the top and bottom of the screen.","cam");
-  checkbox(s,"tYv","show the youtube video","Shows the video itself for YouTube songs, instead of only the lyrics.","cam");
+  setting(s,{title:"youtube video",desc:"For YouTube songs. A small window shows the video in the corner. Background plays only the picture behind the lyrics, with no buttons or logo, and no sound controls of its own.",icon:"cam",
+    node:seg([["off","off"],["win","small window"],["bg","background"]],ytMode,v=>{setYtMode(v)})});
+  slider(s,"ybo",0,100,5,60,v=>v+"%","video visibility","How much of the background video shows. Pause to see it fade out.","cam");
+  slider(s,"ybb",10,150,5,60,v=>v+"%","video brightness","Lower is easier to read the lyrics over.","cam");
+  slider(s,"ybl",0,40,1,0,v=>v+" px","video blur","0 is sharp. Higher turns the video into a soft glow.","cam");
+  slider(s,"ybz",100,200,5,135,v=>v+"%","video zoom","Zooms in so the edges of the video, where YouTube draws its bars, are cropped away.","cam");
   toggle(s,"grain",true,"film grain","The light moving grain over the picture in the cinematic look.","cust");
 
   s=sec("text");
