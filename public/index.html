@@ -1101,8 +1101,8 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 .navlogo:hover::before,#nav.open .navlogo::before{opacity:.95;animation-play-state:paused}
 @keyframes lgPulse{50%{opacity:.95;transform:scale(1.14)}}
 @keyframes lgSweep{0%,55%{background-position:130% 0}100%{background-position:-30% 0}}
-#home{padding-top:166px!important}
-@media(max-width:800px){#home{padding-top:calc(122px + env(safe-area-inset-top))!important}}
+#home{padding-top:154px!important}
+@media(max-width:800px){#home{padding-top:calc(112px + env(safe-area-inset-top))!important}}
 #nav .ng{grid-row:1;display:flex;gap:6px;align-items:flex-start;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s var(--ios),visibility 0s .35s}
 #nav .ng:first-child{grid-column:1;justify-self:end;justify-content:flex-end}
 #nav .ng:last-child{grid-column:3;justify-self:start}
@@ -1130,12 +1130,12 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
 @media(max-width:800px){#nav{--nvw:min(calc(var(--lg) * .536),calc((100vw - 40px) / 6.2))}}
 @media(prefers-reduced-motion:reduce){#nav.open .nv,.navlogo,.navlogo::before,.lgs{animation:none!important}.lg3{transition:none}}
 /* the logo lives inside a glass orb, so it reads as a button you can press */
-.navlogo{--orb:calc(var(--lg) * .8)}
+.navlogo{--orb:calc(var(--lg) * .68)}
 .navlogo,.navlogo:hover,.navlogo:active{width:var(--orb);height:var(--orb);aspect-ratio:1;border-radius:50%!important;display:grid;place-items:center;overflow:visible;animation:orbBreath 4.6s ease-in-out infinite;
   background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.30),rgba(255,255,255,.07) 26%,transparent 44%),radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--acc) 26%,#11141b) 0,#0b0d12 58%,#04050a 100%)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -12px 24px rgba(0,0,0,.7),inset 0 9px 20px rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent),0 12px 30px rgba(0,0,0,.6),0 0 38px color-mix(in srgb,var(--acc) 28%,transparent)!important}
 .navlogo:hover,#nav.open .navlogo{animation:none;transform:scale(1.04)}
-.navlogo .lg3{position:relative;width:80%;height:auto;aspect-ratio:785/526}
+.navlogo .lg3{position:relative;width:66%;height:auto;aspect-ratio:785/526}
 .navlogo::before{inset:-12%;border-radius:50%;background:radial-gradient(closest-side,transparent 64%,color-mix(in srgb,var(--acc) 40%,transparent) 82%,transparent 100%)}
 .navlogo::after{content:"";position:absolute;left:17%;top:6%;width:48%;height:26%;border-radius:50%;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,0));filter:blur(.4px);transform:translate(calc(var(--px,0) * 14%),calc(var(--py,0) * 14%)) rotate(-22deg);transition:transform .2s ease-out;z-index:3}
 #nav.open .navlogo{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -12px 24px rgba(0,0,0,.6),inset 0 9px 20px rgba(255,255,255,.12),0 0 0 2px var(--acc),0 12px 30px rgba(0,0,0,.6),0 0 52px color-mix(in srgb,var(--acc) 50%,transparent)!important}
