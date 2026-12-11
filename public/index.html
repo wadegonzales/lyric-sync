@@ -3491,7 +3491,7 @@ function fillMenu(m,items,pick){
 const mark=(m,k)=>m.querySelectorAll("button").forEach(b=>b.setAttribute("aria-checked",b.dataset.k===k));
 const CAMS={flat:{n:"2D",y:0,x:0,z:0},left:{n:"Left",y:16,x:28,z:-1.5},front:{n:"Front",y:0,x:30,z:0},right:{n:"Right",y:-16,x:28,z:1.5},angle:{n:"Angle",y:-10,x:40,z:-5}};
 let cam=CAMS[store.get("ls-cam")]?store.get("ls-cam"):"front",zoom=+store.get("ls-zoom")||100,ghost=+store.get("ls-ghost")||22;
-const THEMES=[["cinematic","Cinematic"],["album","Album blend"],["lite","Lite (low-end PC)"],["dark","Dark"],["void","Very dark"],["light","Light"]];
+const THEMES=[["cinematic","Midnight Cinema"],["album","Cover Glow"],["lite","Featherlight"],["dark","Night Shift"],["void","Pitch Black"],["light","Daybreak"]];
 fillMenu($("mTheme"),THEMES,t=>setTheme(t));
 ["mThemeH","mThemeL"].forEach(id=>fillMenu($(id),THEMES,t=>setTheme(t)));   // same theme picker on the home page and the login page
 wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
@@ -4987,7 +4987,7 @@ function spPollSet(){
   const hex=c=>{const x=document.createElement("canvas").getContext("2d");x.fillStyle="#000";x.fillStyle=c;const v=x.fillStyle;return v[0]==="#"?v:"#888888"};
 
   let s=sec("theme");
-  menu(s,"mTheme","theme","The overall look. Album blend takes its colours from the song's cover. Lite turns the heavy effects off for slower computers.","theme");
+  menu(s,"mTheme","theme","The overall look. Cover Glow takes its colours from the song's cover. Featherlight turns the heavy effects off for slower computers.","theme");
   THEMES.forEach(([k])=>{
     const b=$("mTheme").querySelector('[data-k="'+k+'"]');if(!b)return;
     const p=document.createElement("div");p.dataset.theme=k;p.style.cssText="position:absolute;visibility:hidden";document.body.append(p);
