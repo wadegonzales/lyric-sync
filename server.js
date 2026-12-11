@@ -246,6 +246,11 @@ if (useSb) {
       const { data } = await bucket.list("", { limit: 1000, search: prefix });
       return (data || []).filter((f) => f.name.startsWith(prefix)).length;
     },
+    async blobList(prefix) {
+      const { data } = await bucket.list("", { limit: 1000, search: prefix });
+      return (data || []).map((f) => f.name).filter((n) => n.startsWith(prefix));
+    },
+    async blobDel(names) { await bucket.remove(names); },
     async probe() {                                   // used by /api/storage-check
       const n = "_check.mp3";
       ok(await bucket.upload(n, Buffer.from("ok"), { contentType: "audio/mpeg", upsert: true }));
@@ -285,6 +290,8 @@ if (useSb) {
     async blobGet(n) { try { return JSON.parse(fs.readFileSync(path.join(LIB, n.replace(/\.json$/, ".dat")), "utf8")); } catch { return null; } },
     async blobPut(n, o) { fs.writeFileSync(path.join(LIB, n.replace(/\.json$/, ".dat")), JSON.stringify(o)); },
     async blobCount(prefix) { return fs.readdirSync(LIB).filter((f) => f.startsWith(prefix)).length; },
+    async blobList(prefix) { return fs.readdirSync(LIB).filter((f) => f.startsWith(prefix)).map((f) => f.replace(/\.dat$/, ".json")); },
+    async blobDel(names) { names.forEach((n) => { try { fs.unlinkSync(path.join(LIB, n.replace(/\.json$/, ".dat"))); } catch {} }); },
   };
   app.get("/audio/:id", validId, async (req, res) => {          // local mode only: stream with seeking
     const s = await store.get(req.params.id);
@@ -464,9 +471,40 @@ app.post("/api/me/login", wrap(async (req, res) => {
   const got = await scryptP(pw.slice(0, 100), u ? Buffer.from(u.p.salt, "hex") : Buffer.alloc(16));
   const good = u && got.length === Buffer.from(u.p.hash, "hex").length && crypto.timingSafeEqual(got, Buffer.from(u.p.hash, "hex"));
   if (!good) return res.status(401).json({ error: "Wrong username or password." });
+  await withLock(uidOf(name), async () => { u.p.last = Date.now(); u.p.logins = (u.p.logins || 0) + 1; await saveP(uidOf(name), u); });
   res.json({ token: mkTok(uidOf(name), u), ...me(u) });
 }));
-app.get("/api/me", wrap(async (req, res) => (req.usr ? res.json(me(req.usr.u)) : res.status(401).json({ error: "Please sign in." }))));
+app.get("/api/me", wrap(async (req, res) => {
+  if (!req.usr) return res.status(401).json({ error: "Please sign in." });
+  const { uid, u } = req.usr;
+  if (Date.now() - (u.p.last || 0) > 3600000) withLock(uid, async () => { u.p.last = Date.now(); await saveP(uid, u); }).catch(() => {});     // "last seen", at most once an hour
+  res.json(me(u));
+}));
+// Admin only: who has an account
+app.get("/api/admin/users", wrap(async (req, res) => {
+  if (!keyOk(req)) return res.status(403).json({ error: "That is for the admin only." });
+  const names = (await store.blobList("_user_")).filter((n) => /^_user_[a-f0-9]{16}\.json$/.test(n)), out = [];
+  for (let i = 0; i < names.length; i += 8) {
+    await Promise.all(names.slice(i, i + 8).map(async (n) => {
+      const uid = n.slice(6, 22), p = await store.blobGet(n);
+      if (!p) return;
+      const sg = await store.blobGet("_usongs_" + uid + ".json");
+      out.push({ name: p.name, created: p.created || 0, last: p.last || 0, logins: p.logins || 0, songs: sg && Array.isArray(sg.songs) ? sg.songs.length : 0, playlists: (p.playlists || []).length, spotify: !!p.sp });
+    }));
+  }
+  out.sort((a, b) => (b.last || b.created) - (a.last || a.created));
+  res.json({ users: out, max: MAX_USERS, signups: SIGNUPS_ON });
+}));
+app.delete("/api/admin/users/:name", wrap(async (req, res) => {
+  if (!keyOk(req)) return res.status(403).json({ error: "That is for the admin only." });
+  const name = String(req.params.name || "").toLowerCase();
+  if (!NAME_RE.test(name)) return res.status(400).json({ error: "Bad name." });
+  const uid = uidOf(name);
+  if (!(await store.blobGet("_user_" + uid + ".json"))) return res.status(404).json({ error: "No such account." });
+  await store.blobDel(["_user_" + uid + ".json", "_usongs_" + uid + ".json"]);
+  ucache.delete(uid); handoffs.delete(uid);
+  res.json({ ok: true });
+}));
 app.put("/api/me/prefs", wrap(async (req, res) => {          // the Customize settings, theme, font, view and so on, so they follow the account
   if (!req.usr) return res.status(401).json({ error: "Please sign in." });
   const { uid, u } = req.usr;
