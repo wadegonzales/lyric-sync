@@ -1564,7 +1564,7 @@ const IC={
 [["bTheme","theme"],["bFont","font"],["bCam","cam"],["bStyle","style"],["bZoom","zoom"],["follow","follow"],["bEdit","edit"],["bTap","tap"],
  ["bCard","card"],["dl","download"],["fs","expand"],["exp","download"],["infoCancel","close"],["infoSave","check"],["vGrid","grid"],["vList","rows"],["vGrid2","grid"],["vList2","rows"],["showAll","list"],["allIc","list"],["bVis","vis"],["prev","prev"],["next","next"],["bBk","bk10"],["bFw","fw10"],["bMore","more"],["bQueue","list"]].forEach(([id,k])=>$(id).innerHTML=IC[k]);
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=IC[e.dataset.ic]);
-IC.mic=svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="sl" d="M4 4l16 16"/>');
+IC.mic=svg('<g style="fill:currentColor;stroke:none"><circle cx="16.5" cy="4.9" r="4.9"/><path d="M10.4 6.9Q12.2 10.3 14.5 11L6.2 17.3Q3.4 18.2 3.7 15.6Z"/></g><path style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:butt" d="M5.6 17.2C2.6 17.6 2.6 20.3 4.8 20.6C6.8 20.9 8.8 20.2 10 21.2C10.5 21.8 9.3 22.4 7.4 23.4"/><path class="sl" d="M3 3l18 18"/>');
 IC.album=svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3a9 9 0 0 1 6.4 2.6" opacity=".6"/>');
 IC.share=svg('<circle cx="6" cy="12" r="2.2"/><circle cx="17" cy="6" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="M8 11l7-4M8 13l7 4"/>');
 IC.shuffle=svg('<path d="M3 7h3c3 0 4 2 6 5s3 5 6 5h3"/><path d="M3 17h3c1.5 0 2.5-.6 3.4-1.6M13.4 8.6C14.3 7.6 15.5 7 17 7h4"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>');
@@ -3741,7 +3741,7 @@ $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.t
 
 IC.off=IC.vis;VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),[["off","Off"]].concat(VIS),m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;markVis();
 setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont(fontK);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setView(view);setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
-/* nav logo: tilts toward the cursor with a shine, and the buttons come out of it (hover on a computer, tap on a phone) */
+/* nav logo: tilts toward the cursor with a shine, and the buttons come out of it (click or tap) */
 (()=>{
   const nav=$("nav"),lg=$("navLogo"),g3=lg.querySelector(".lg3");
   let pinned=false,pt="",ct=0;
@@ -3759,15 +3759,8 @@ setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont
   let bt=0;new MutationObserver(()=>{clearTimeout(bt);bt=setTimeout(balance,40)}).observe(nav,{subtree:true,attributes:true,attributeFilter:["hidden","class"]});
   balance();setTimeout(balance,600);
   lg.addEventListener("pointerdown",e=>{pt=e.pointerType});
-  lg.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){clearTimeout(ct);set(true)}});
-  nav.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")clearTimeout(ct)});
-  nav.addEventListener("pointerleave",e=>{if(e.pointerType!=="mouse"||pinned)return;clearTimeout(ct);ct=setTimeout(()=>{if(!nav.querySelector(".menu:not([hidden])"))set(false)},500)});
-  lg.addEventListener("click",()=>{
-    if(pt==="mouse"){pinned=!pinned;set(true)}
-    else{const o=!nav.classList.contains("open");pinned=o;set(o)}
-    pt="";
-  });
-  nav.addEventListener("click",e=>{const b=e.target.closest(".nv");if(!b||b.closest(".dd"))return;if(!pinned)setTimeout(()=>{if(!nav.querySelector(".menu:not([hidden])")&&!matchMedia("(hover:hover)").matches)set(false)},180)});
+  lg.addEventListener("click",()=>{const o=!nav.classList.contains("open");pinned=o;set(o)});          // click or tap the logo: buttons come out; click again to close
+  nav.addEventListener("click",e=>{const b=e.target.closest(".nv");if(!b||b.closest(".dd"))return;setTimeout(()=>{if(!nav.querySelector(".menu:not([hidden])")){pinned=false;set(false)}},180)});
   document.addEventListener("pointerdown",e=>{if(!nav.contains(e.target)){pinned=false;if(nav.classList.contains("open"))set(false)}});
   addEventListener("keydown",e=>{if(e.key==="Escape"&&nav.classList.contains("open")&&!document.querySelector("dialog[open]")){pinned=false;set(false)}});
   const calm=matchMedia("(prefers-reduced-motion:reduce)");
