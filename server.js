@@ -805,6 +805,19 @@ app.post("/api/spotify/song", wrap(async (req, res) => {
   if (lines) { spCache.set(key, { t: Date.now(), v: out }); if (spCache.size > 300) spCache.delete(spCache.keys().next().value); }
   res.json(out);
 }));
+// admin only: remember a Spotify song (title, cover and its synced lyrics) in your library. The sound still plays inside Spotify.
+app.post("/api/spotify/save", wrap(async (req, res) => {
+  const b = req.body || {}, tid = String(b.id || "");
+  if (!/^[A-Za-z0-9]{22}$/.test(tid)) return res.status(400).json({ error: "Bad Spotify id." });
+  const lines = Array.isArray(b.lines) ? b.lines.slice(0, 400).map((l) => ({ start: +l.start || 0, end: +l.end || 0, text: String(l.text || "").trim().slice(0, 300) })).filter((l) => l.text) : [];
+  if (!lines.length) return res.status(400).json({ error: "No lyrics to save." });
+  const id = crypto.createHash("sha256").update("sp:" + tid).digest("hex").slice(0, 16);
+  if (await store.get(id)) return res.json({ id, saved: true, exists: true });
+  if ((await store.count()) >= MAX_SONGS) return res.status(400).json({ error: `Library is full (${MAX_SONGS} songs).` });
+  const song = { id, lines, language: "", created: Date.now(), title: String(b.title || "Spotify song").slice(0, 200), artist: String(b.artist || "").slice(0, 200),
+    cover: /^https:\/\//.test(b.cover || "") ? String(b.cover).slice(0, 400) : "", source: "lrclib", demo: false, ext: "", yt: "sp:" + tid };
+  try { await store.putMeta(song); res.json({ id, saved: true }); } catch (err) { res.status(500).json({ error: err.message || "Could not save." }); }
+}));
 app.get("/api/spotify/search", wrap(async (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 120);
   if (q.length < 2) return res.json([]);
