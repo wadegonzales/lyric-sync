@@ -1423,7 +1423,7 @@ let DEMO=DEMO_PATH,GUEST=false,sharedRef=null,sharedTok="";          // /demo = 
 let accessKey="",utok=store.get("ls-utok")||"",USER=null;
 const H=()=>({"x-access-key":accessKey,...(utok?{"x-user-token":utok}:{})});
 /* accounts: what follows a signed-in account from device to device (settings, view choices, Spotify login) */
-const PREF_KEYS=["ls-cust","ls-theme","ls-font","ls-cam","ls-style","ls-viz","ls-vis","ls-view","ls-cv","ls-bars","ls-zoom","ls-par","ls-ghost","ls-ytv","ls-ytb","ls-sf","ls-lk","ls-vol","ls-mute","ls-shuf","ls-rep","ls-auto","ls-chdown","ls-chcapo","ls-chords","ls-stars","ls-sspeed","ls-sblur","ls-liteprev","ls-albprev"];
+const PREF_KEYS=["ls-cust","ls-theme","ls-font","ls-cam","ls-style","ls-viz","ls-vis","ls-view","ls-cv","ls-bars","ls-zoom","ls-par","ls-ghost","ls-ytv","ls-ytb","ls-sf","ls-lk","ls-vol","ls-mute","ls-shuf","ls-rep","ls-auto","ls-chdown","ls-chcapo","ls-chords","ls-stars","ls-sspeed","ls-sblur","ls-liteprev","ls-albprev","ls-vpref"];
 const SP_KEYS=[["ls-sp","t"],["ls-spmode","m"],["ls-spfollow","f"]];
 const rawGet=k=>{try{return localStorage.getItem(k)}catch{return null}},rawSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},rawDel=k=>{try{localStorage.removeItem(k)}catch{}};
 let prefT=0,spT=0;
@@ -1810,7 +1810,7 @@ function mkAct(cls,ic,title,fn){const b=document.createElement("button");b.type=
 function fillView(box,list,q){const g=view==="grid";box.className=g?"cards":"songs";(g?fillCards:fillRows)(box,list,q)}
 function fillCards(box,list,getQueue){box.innerHTML="";list.forEach(x=>box.appendChild(cardFor(x,getQueue)))}
 function cardFor(s,getQueue){
-  const c=document.createElement("div");c.className="card";
+  const c=document.createElement("div");c.className="card";c._qe=()=>({...s});
   const o=document.createElement("button");o.type="button";o.className="open";
   const art=document.createElement("span");art.className="art";art.append(coverEl(s));
   const pl=document.createElement("span");pl.className="pl";pl.innerHTML=IC.play;art.append(pl);
@@ -1854,7 +1854,7 @@ function renderAll(){
 $("libMore").onclick=()=>{libLim+=60;renderAll()};
 function fillRows(box,list,getQueue){box.innerHTML="";list.forEach(s=>box.appendChild(rowFor(s,getQueue)))}
 function rowFor(s,getQueue){
-  const row=document.createElement("div");row.className="item";
+  const row=document.createElement("div");row.className="item";row._qe=()=>({...s});
   const p=document.createElement("button");p.className="play";
   p.innerHTML=(s.cover?`<img class="cv" alt="" src="${esc(s.cover)}">`:'<span class="cv"></span>')+'<span class="meta"><b></b><small></small></span><span class="n"><span class="src"></span><span class="cn"></span></span>';
   p.replaceChild(coverEl(s),p.firstChild);
@@ -3710,7 +3710,7 @@ async function spPlay(t,done){
 async function spPlayYT(t,done){
   done&&done();toast("Finding “"+t.title+"” on YouTube…",2500);
   try{
-    const r=await api("/api/spotify/match?"+new URLSearchParams({title:t.title,artist:t.artist,secs:Math.round((t.ms||0)/1000)})),d=await r.json().catch(()=>({}));
+    const r=await api("/api/spotify/match?"+new URLSearchParams({title:t.title,artist:t.artist,secs:Math.round((t.ms||0)/1000),pref:store.get("ls-vpref")||"video"})),d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||"Not found on YouTube.");
     $("artist").value=t.artist.split(", ")[0];$("title").value=t.title;
     try{await handleYT("https://www.youtube.com/watch?v="+d.id,{secs:Math.round((t.ms||0)/1000)})}finally{$("artist").value="";$("title").value=""}
@@ -3720,7 +3720,7 @@ const spEntry=t=>({pend:true,id:null,vid:"",lazy:t.artist+" "+t.title,sp:{title:
 function spRows(list,out,done){
   const h=document.createElement("div");h.className="note spnote";h.textContent=spOn()?"From Spotify · plays in Spotify":"From Spotify · plays from YouTube";out.append(h);
   list.forEach(t=>{
-    const row=document.createElement("div");row.className="item";
+    const row=document.createElement("div");row.className="item";row._qe=()=>spEntry(t);
     const b=document.createElement("button");b.className="play";
     b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src sp">Spotify</span></span>';
     b.querySelector("img").src=t.cover;b.querySelector("b").textContent=t.title;b.querySelector("small").textContent=t.artist+(t.album?" · "+t.album:"");
@@ -3753,7 +3753,7 @@ async function ytResults(q,out,done,o){
     const chn=await chP;if(chn)out.append(chanRow(chn,done));
     if(!d.length){out.innerHTML='<div class="note">Nothing found on YouTube for that.</div>';return true}
     d.forEach(v=>{
-      const row=document.createElement("div");row.className="item";
+      const row=document.createElement("div");row.className="item";row._qe=()=>({pend:true,id:null,vid:v.id,yt:"",title:v.title,artist:v.channel,cover:v.thumb});
       const b=document.createElement("button");b.className="play";
       b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src yt">YouTube</span></span>';
       b.querySelector("img").src=v.thumb;b.querySelector("b").textContent=v.title;b.querySelector("small").textContent=v.channel;
@@ -3795,7 +3795,7 @@ function libRows(q,out,max){
   if(!hits.length)return 0;
   const h=document.createElement("div");h.className="note spnote";h.textContent="In your library";out.append(h);
   hits.slice(0,max).forEach(s=>{
-    const row=document.createElement("div");row.className="item";
+    const row=document.createElement("div");row.className="item";row._qe=()=>({...s});
     const b=document.createElement("button");b.className="play";
     b.innerHTML='<span class="cv"></span><span class="meta"><b></b><small></small></span><span class="n"><span class="src lib"></span></span>';
     b.replaceChild(coverEl(s),b.firstChild);b.querySelector(".meta b").textContent=s.title;b.querySelector(".meta small").textContent=s.artist||"";
@@ -3909,7 +3909,7 @@ async function playQ(i){
     try{
       let d;
       if(e.sp){
-        const r=await api("/api/spotify/match?"+new URLSearchParams({title:e.sp.title,artist:e.sp.artist,secs:Math.round((e.sp.ms||0)/1000)})),j=await r.json().catch(()=>({}));
+        const r=await api("/api/spotify/match?"+new URLSearchParams({title:e.sp.title,artist:e.sp.artist,secs:Math.round((e.sp.ms||0)/1000),pref:store.get("ls-vpref")||"video"})),j=await r.json().catch(()=>({}));
         if(!r.ok)throw new Error(j.error||"Not found on YouTube.");d=[j];
       }else{
         const r=await api("/api/yt-search?q="+encodeURIComponent(e.lazy));d=await r.json().catch(()=>({}));
@@ -3931,6 +3931,26 @@ function qAddEntry(e,next){
   if(next&&qPos>=0)queue.splice(qPos+1,0,e);else queue.push(e);
   toast(next?"Playing next: "+e.title:"Added to queue: "+e.title,2200);renderQ();
 }
+/* right click a song anywhere (library, search results, Spotify): play it next or add it to the queue */
+(()=>{
+  const m=document.createElement("div");m.className="menu";m.id="ctxMenu";m.hidden=true;m.setAttribute("role","menu");
+  m.style.cssText="position:fixed;right:auto;top:0;left:0;z-index:60;min-width:190px";
+  const mk=(ic,label,fn)=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","menuitem");b.innerHTML=(IC[ic]||"")+"<span></span>";b.lastChild.textContent=label;b.onclick=()=>{const g=cur;hide();if(g)fn(g)};return b};
+  let cur=null;
+  m.append(mk("qnext","Play next",g=>qAddEntry(g(),true)),mk("qadd","Add to queue",g=>qAddEntry(g(),false)));
+  document.body.append(m);
+  const hide=()=>{m.hidden=true;cur=null};
+  document.addEventListener("contextmenu",ev=>{
+    let n=ev.target;while(n&&n!==document.body&&!n._qe)n=n.parentElement;
+    if(!n||!n._qe)return hide();
+    ev.preventDefault();cur=n._qe;m.hidden=false;
+    const w=m.offsetWidth,h=m.offsetHeight;
+    m.style.left=Math.max(6,Math.min(ev.clientX,innerWidth-w-6))+"px";m.style.top=Math.max(6,Math.min(ev.clientY,innerHeight-h-6))+"px";
+    m.querySelector("button").focus({preventScroll:true});
+  });
+  addEventListener("click",e=>{if(!m.contains(e.target))hide()});addEventListener("blur",hide);addEventListener("scroll",hide,true);addEventListener("resize",hide);
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&!m.hidden){e.stopPropagation();hide()}},true);
+})();
 function qRow(e,i){
   const row=document.createElement("div");row.className="item qrow"+(e===curEntry?" now":"")+(i<qPos?" done":"");
   const g=document.createElement("span");g.className="grip";g.innerHTML=IC.grip;g.setAttribute("aria-hidden","true");
@@ -4659,7 +4679,7 @@ function spPollSet(){
   const seg=(opts,get,set,after)=>{const w=el("div","cseg");opts.forEach(([v,l])=>{const b=btn(l,()=>{set(v);(after||paint)()},"");b.setAttribute("aria-pressed",String(get()===v));w.append(b)});return w};
   const row=(title,desc,node)=>{const r=el("div","cset"),l=el("div","cl"),t=el("div","ct");t.append(el("span","",title));l.append(t);if(desc)l.append(el("p","",desc));const c=el("div","cr");c.append(node);r.append(l,c);return r};
   function trackRow(t,list){
-    const r=el("div","item"),b=el("button","play");b.type="button";
+    const r=el("div","item"),b=el("button","play");b.type="button";r._qe=()=>spEntry(t);
     b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src">Spotify</span></span>';
     b.querySelector("img").src=t.cover||"";b.querySelector("b").textContent=t.title;b.querySelector("small").textContent=t.artist;
     b.onclick=()=>{if(list&&list.length>1){queue=list.map(spEntry);qPos=-1;curEntry=null;qCount();renderQ();playQ(list.indexOf(t))}else spPlayTrack(t);dlg.close()};
@@ -4815,6 +4835,8 @@ function spPollSet(){
   setting(s,{title:"youtube video",desc:"For YouTube songs. A small window shows the video in the corner. Background plays only the picture behind the lyrics, with no buttons or logo, and no sound controls of its own.",icon:"cam",
     node:seg([["off","off"],["win","small window"],["bg","background"]],ytMode,v=>{setYtMode(v)})});
   toggle(s,"yvo",false,"video only","Background mode only: hides the lyrics so you just see the video. Your player bar stays.","cam");
+  setting(s,{title:"spotify songs play as",desc:"Which YouTube version plays when you open a Spotify song on the site. The music video is best with the video background. It may start a few seconds off the lyrics if the video has an intro.",icon:"cam",
+    node:seg([["video","music video"],["audio","audio"]],()=>store.get("ls-vpref")||"video",v=>store.set("ls-vpref",v))});
   slider(s,"ybo",0,100,5,60,v=>v+"%","video visibility","How much of the background video shows. Pause to see it fade out.","cam");
   slider(s,"ybb",10,150,5,60,v=>v+"%","video brightness","Lower is easier to read the lyrics over.","cam");
   slider(s,"ybl",0,40,1,0,v=>v+" px","video blur","0 is sharp. Higher turns the video into a soft glow.","cam");
