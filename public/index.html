@@ -167,8 +167,8 @@ h1::after{content:'';display:inline-block;width:.5ch;height:.85em;margin-left:.1
 #grain{opacity:.11}
 
 #lock{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:var(--bg)}
-#pw{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font:inherit;width:min(320px,80vw)}
-#pw:focus{outline:none;border-color:var(--acc)}
+#pw,#uName,#uPw{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font:inherit;width:min(320px,80vw)}
+#pw:focus,#uName:focus,#uPw:focus{outline:none;border-color:var(--acc)}
 #lockmsg{color:var(--err);min-height:1.5em}
 #toast{position:fixed;left:16px;bottom:76px;z-index:7;max-width:min(560px,90vw);padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);font-size:13px}
 #toast.err{color:var(--err)}
@@ -890,7 +890,7 @@ body.fx #curfx{opacity:1}
 #lockPick{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 #lockPick button{width:min(250px,86vw);padding:18px 18px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 #lockPick b{font-size:17px;letter-spacing:.04em}#lockPick small{font-size:12px;color:var(--dim);line-height:1.45}
-#lockAdmin{display:flex;flex-direction:column;align-items:center;gap:12px}
+#lockAdmin,#lockUser{display:flex;flex-direction:column;align-items:center;gap:12px}
 #shDlg{width:min(470px,94vw)}
 #shQr{display:none!important}
 .c3{perspective:900px;width:min(340px,76vw);aspect-ratio:1;margin:4px 0 6px;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
@@ -1083,6 +1083,7 @@ body.ytbg:not(.ytpaused):not(.nobgvid) #cvbg{opacity:0!important}
 [data-theme=lite] body.ytbg:not(.ytpaused) #cvbg{display:none!important}
 body.ytbg.ytonly:has(#ytbox:not([hidden])) #stage{opacity:0;pointer-events:none;transition:opacity .4s}
 body.ytbg.ytonly:has(#ytbox:not([hidden])) #chNow{display:none}
+body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #lyFile,body.user label:has(#fDemo),body.user .foot.priv{display:none!important}
 </style>
 </head>
 <body>
@@ -1196,12 +1197,20 @@ body.ytbg.ytonly:has(#ytbox:not([hidden])) #chNow{display:none}
   <p class="sub" id="lockSub">Choose how you want to enter.</p>
   <div id="lockPick">
     <button id="pickAdmin" type="button"><b>Admin</b><small>Password. Full access to the library.</small></button>
+    <button id="pickUser" type="button"><b>Account</b><small>Sign in or sign up. Your own library, playlists and settings, on any device.</small></button>
     <button id="pickGuest" type="button"><b>Guest</b><small>No password. Search YouTube and play. Nothing is saved.</small></button>
   </div>
   <div id="lockAdmin" hidden>
     <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
     <button id="unlock">Unlock</button>
     <button id="lockBack" type="button" class="acct">Back</button>
+  </div>
+  <div id="lockUser" hidden>
+    <input id="uName" type="text" placeholder="Username" autocomplete="username" maxlength="20" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <input id="uPw" type="password" placeholder="Password (8 or more characters)" autocomplete="current-password" maxlength="100">
+    <button id="uIn" type="button">Sign in</button>
+    <button id="uUp" type="button" class="acct">Create a new account</button>
+    <button id="uBack" type="button" class="acct">Back</button>
   </div>
   <div id="lockmsg" role="status"></div>
 </section>
@@ -1411,8 +1420,17 @@ const $=id=>document.getElementById(id);
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const DEMO_PATH=location.pathname.replace(/\/+$/,"")==="/demo";
 let DEMO=DEMO_PATH,GUEST=false,sharedRef=null,sharedTok="";          // /demo = public page, no password, demo songs only
-let accessKey="";
-const H=()=>({"x-access-key":accessKey});
+let accessKey="",utok=store.get("ls-utok")||"",USER=null;
+const H=()=>({"x-access-key":accessKey,...(utok?{"x-user-token":utok}:{})});
+/* accounts: what follows a signed-in account from device to device (settings, view choices, Spotify login) */
+const PREF_KEYS=["ls-cust","ls-theme","ls-font","ls-cam","ls-style","ls-viz","ls-vis","ls-view","ls-cv","ls-bars","ls-zoom","ls-par","ls-ghost","ls-ytv","ls-ytb","ls-sf","ls-lk","ls-vol","ls-mute","ls-shuf","ls-rep","ls-auto","ls-chdown","ls-chcapo","ls-chords","ls-stars","ls-sspeed","ls-sblur","ls-liteprev","ls-albprev"];
+const SP_KEYS=[["ls-sp","t"],["ls-spmode","m"],["ls-spfollow","f"]];
+const rawGet=k=>{try{return localStorage.getItem(k)}catch{return null}},rawSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},rawDel=k=>{try{localStorage.removeItem(k)}catch{}};
+let prefT=0,spT=0;
+const jsonH=()=>({"Content-Type":"application/json",...H()});
+function prefsPush(){clearTimeout(prefT);prefT=setTimeout(()=>{if(!USER)return;const o={};PREF_KEYS.forEach(k=>{const v=rawGet(k);if(v!=null)o[k]=v});fetch("/api/me/prefs",{method:"PUT",headers:jsonH(),body:JSON.stringify({prefs:o})}).catch(()=>{})},1500)}
+function spPush(){clearTimeout(spT);spT=setTimeout(()=>{if(!USER)return;const o={};SP_KEYS.forEach(([k,f])=>o[f]=rawGet(k)||"");fetch("/api/me/sp",{method:"PUT",headers:jsonH(),body:JSON.stringify({sp:JSON.stringify(o)})}).catch(()=>{})},1200)}
+{const set0=store.set;store.set=(k,v)=>{set0(k,v);if(USER){if(PREF_KEYS.includes(k))prefsPush();else if(k==="ls-sp"||k==="ls-spmode"||k==="ls-spfollow")spPush()}}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 const msg=(t,err)=>{$("msg").textContent=t;$("msg").className=err?"err":""};
@@ -1495,14 +1513,58 @@ $("bShare").innerHTML=IC.share;$("bUndo").innerHTML=IC.undo;$("nvQi").innerHTML=
 /* ---------- password + friendly errors ---------- */
 async function api(u,o={}){
   const r=await fetch(u,{...o,headers:{...(o.headers||{}),...H()}});
-  if(r.status===401)showLock("Please enter your password.");
+  if(r.status===401){if(USER)userLogout();else showLock("Please enter your password.")}
   return r;
 }
-const lockView=a=>{$("lockPick").hidden=a;$("lockAdmin").hidden=!a;$("lockSub").textContent=a?"Admin. Enter your password.":"Choose how you want to enter.";if(a)setTimeout(()=>$("pw").focus(),30)};
+const lockView=(a,u)=>{$("lockPick").hidden=!!(a||u);$("lockAdmin").hidden=!a;$("lockUser").hidden=!u;$("lockSub").textContent=a?"Admin. Enter your password.":u?"Sign in to your account, or create one.":"Choose how you want to enter.";if(a)setTimeout(()=>$("pw").focus(),30);if(u)setTimeout(()=>$("uName").focus(),30)};
 function showLock(t){$("lock").hidden=false;$("lockmsg").textContent=t||"";lockView(true)}      // password step (also used when a saved password stops working)
 function showLogin(){$("lock").hidden=false;$("lockmsg").textContent="";$("pw").value="";lockView(false)}   // the login page: Admin or Guest
 $("pickAdmin").onclick=()=>{$("lockmsg").textContent="";lockView(true)};
 $("lockBack").onclick=()=>{$("lockmsg").textContent="";lockView(false)};
+$("pickUser").onclick=()=>{$("lockmsg").textContent="";lockView(false,true)};
+$("uBack").onclick=()=>{$("lockmsg").textContent="";lockView(false)};
+async function userAuth(kind){
+  const username=$("uName").value.trim(),password=$("uPw").value;
+  if(!username||!password){$("lockmsg").textContent="Enter a username and a password.";return}
+  $("lockmsg").textContent=kind==="up"?"Creating your account...":"Signing in...";
+  try{
+    const r=await fetch("/api/me/"+(kind==="up"?"signup":"login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})}),d=await r.json().catch(()=>({}));
+    if(!r.ok){$("lockmsg").textContent=d.error||"Could not sign in.";return}
+    userStash();SP_KEYS.forEach(([k])=>rawDel(k));PREF_KEYS.forEach(rawDel);
+    Object.entries(d.prefs||{}).forEach(([k,v])=>{if(PREF_KEYS.includes(k))rawSet(k,v)});
+    try{const o=JSON.parse(d.sp||"null");if(o)SP_KEYS.forEach(([k,f])=>{if(o[f])rawSet(k,o[f])})}catch{}
+    rawSet("ls-utok",d.token);rawSet("ls-uname",d.name);try{sessionStorage.setItem("ls-pulled","1")}catch{}
+    try{if(window.caches)await caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=="ls-audio").map(k=>caches.delete(k))))}catch{}
+    location.href="/";
+  }catch(e){$("lockmsg").textContent=friendly(e)}
+}
+$("uIn").onclick=()=>userAuth("in");$("uUp").onclick=()=>userAuth("up");
+$("uPw").addEventListener("keydown",e=>{if(e.key==="Enter")userAuth("in")});$("uName").addEventListener("keydown",e=>{if(e.key==="Enter")$("uPw").focus()});
+function userStash(){                                       // keep this browser's own settings safe while an account is signed in
+  if(rawGet("ls-stash"))return;const o={};[...PREF_KEYS,...SP_KEYS.map(x=>x[0])].forEach(k=>{const v=rawGet(k);if(v!=null)o[k]=v});rawSet("ls-stash",JSON.stringify(o));
+}
+function userLogout(){
+  USER=null;utok="";[...PREF_KEYS,...SP_KEYS.map(x=>x[0])].forEach(rawDel);
+  try{const o=JSON.parse(rawGet("ls-stash")||"{}");Object.entries(o).forEach(([k,v])=>rawSet(k,v))}catch{}
+  rawDel("ls-stash");rawDel("ls-utok");rawDel("ls-uname");try{sessionStorage.removeItem("ls-role");sessionStorage.removeItem("ls-pulled")}catch{}
+  (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).catch(()=>{}).then(()=>location.reload());
+}
+async function bootUser(){                                  // true = an account is signed in and the app can start
+  if(!utok||accessKey||DEMO)return false;
+  const r=await fetch("/api/me",{headers:H()}).catch(()=>null);
+  if(!r)return false;
+  if(r.status===401){userLogout();return "stop"}
+  if(!r.ok)return false;
+  const d=await r.json().catch(()=>null);if(!d)return false;
+  let seen=false;try{seen=!!sessionStorage.getItem("ls-pulled");sessionStorage.setItem("ls-pulled","1")}catch{}
+  if(!seen){                                                // first load in this tab: take over what the account saved on another device
+    let diff=false;const sv=d.prefs||{};
+    PREF_KEYS.forEach(k=>{if(typeof sv[k]==="string"&&sv[k]!==rawGet(k)){rawSet(k,sv[k]);diff=true}});
+    try{const o=JSON.parse(d.sp||"null");if(o)SP_KEYS.forEach(([k,f])=>{if(typeof o[f]==="string"&&o[f]&&o[f]!==rawGet(k)){rawSet(k,o[f]);diff=true}})}catch{}
+    if(diff){location.reload();return "stop"}
+  }
+  USER={name:d.name};GUEST=false;document.body.classList.add("user");return true;
+}
 $("pickGuest").onclick=async()=>{
   try{sessionStorage.setItem("ls-role","guest")}catch{}
   $("lock").hidden=true;if(!GUEST){enterGuest();await startApp()}
@@ -1527,16 +1589,20 @@ function enterGuest(){
 }
 IC.lock=svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>');
 IC.out=svg('<path d="M10 5H6a1 1 0 00-1 1v12a1 1 0 001 1h4"/><path d="M15 8l4 4-4 4M19 12H9"/>');
-function acctBtn(){const t=GUEST?"Admin sign in":"Sign out";$("acctIc").innerHTML=GUEST?IC.lock:IC.out;$("acctLb").textContent=t;$("nvAcct").setAttribute("aria-label",t);$("nvAcct").hidden=false}
+function acctBtn(){const t=GUEST?"Sign in":"Sign out";$("acctIc").innerHTML=GUEST?IC.lock:IC.out;$("acctLb").textContent=t;$("nvAcct").setAttribute("aria-label",t);$("nvAcct").hidden=false}
 $("nvAcct").onclick=()=>{
   if(GUEST){showLogin();return}
+  if(USER){userLogout();return}
   store.set("ls-key","");store.set("ls-off","[]");try{sessionStorage.removeItem("ls-role")}catch{}
   (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).catch(()=>{}).then(()=>location.reload());
 };
-async function startApp(){await loadLib();if(!DEMO_PATH)loadPl();openFromUrl();if(!GUEST)loadSettings()}
+async function startApp(){await loadLib();if(!DEMO_PATH)loadPl();openFromUrl();if(!GUEST&&!USER)loadSettings()}
 async function boot(){
   if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
   accessKey=store.get("ls-key")||"";
+  const ub=await bootUser();
+  if(ub==="stop")return;
+  if(ub===true){acctBtn();$("nvAcct").title="Signed in as "+USER.name+". Click to sign out.";await startApp();return}
   if(!DEMO&&accessKey){
     const r=await fetch("/api/ping",{headers:H()}).catch(()=>null);
     if(r&&r.status===401){accessKey="";store.set("ls-key","")}
