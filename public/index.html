@@ -1160,6 +1160,7 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
     <label class="chk"><input type="checkbox" id="auto"> Play next</label>
   </div>
   <div id="all" class="songs"></div>
+  <div id="splHost" class="spbrowse" hidden></div>
   <button type="button" class="lbtn" id="libMore" hidden>Show more</button>
   <div id="ytRes" hidden>
     <button type="button" class="ib lbtn" id="ytSearch"><i data-ic="yt"></i><span></span></button>
@@ -1714,7 +1715,7 @@ async function loadLib(){
 }
 function renderLib(){
   const has=libAll.length>0,sorted=[...libAll].sort(byNew);
-  $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=true;$("allN").textContent=libAll.length;$("allDlg").hidden=!has;
+  $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=true;$("allN").textContent=libAll.length;$("allDlg").hidden=!has&&!spLive();
   const st=sorted.filter(x=>x.demo);$("starHd").hidden=DEMO||!st.length;fillView($("stars"),DEMO?[]:st.slice(0,RECENT),()=>st);
   if(typeof renderPlHome==="function")renderPlHome();
   const h=new Date().getHours();$("greet").textContent=h<5?"Still up?":h<12?"Good morning":h<18?"Good afternoon":"Good evening";
@@ -1745,20 +1746,26 @@ function cardFor(s,getQueue){
   }
   return c;
 }
+function spLive(){try{return spOn()}catch{return false}}       // the Spotify code is defined further down the page
 const kindOf=s=>s.yt&&s.yt.startsWith("sp:")?"sp":s.yt?"yt":"up";
-const LKS=[["all","All",()=>IC.grid],["up","Uploaded",()=>IC.upload],["yt","YouTube",()=>IC.yt],["sp","Spotify",()=>IC.spotify||""]];
+const LKS=[["all","All",()=>IC.grid],["up","Uploaded",()=>IC.upload],["yt","YouTube",()=>IC.yt],["sp","Spotify",()=>IC.spotify||""],["spl","Spotify account",()=>IC.spotify||""]];
 let libKind=LKS.some(x=>x[0]===store.get("ls-lk"))?store.get("ls-lk"):"all",libLim=60;
 LKS.forEach(([k,l,ic])=>{
   const b=document.createElement("button");b.type="button";b.dataset.k=k;b.innerHTML=ic()+'<span></span><small></small>';b.querySelector("span").textContent=l;
-  b.onclick=()=>{libKind=k;store.set("ls-lk",k);libLim=60;renderAll()};$("libKinds").append(b);
+  b.onclick=()=>{if(k==="spl"&&!spLive()){$("nvSp").click();return}libKind=k;store.set("ls-lk",k);libLim=60;renderAll()};$("libKinds").append(b);
 });
 function renderAll(){
   const q=($("q").value||"").toLowerCase().trim(),src=$("fSrc").value,demo=$("fDemo").checked;
   const loc=(x,y)=>(x||"").localeCompare(y||"",undefined,{sensitivity:"base"});
   const cmp={new:byNew,old:(a,b)=>a.created-b.created,title:(a,b)=>loc(a.title,b.title),
     artist:(a,b)=>(!a.artist)-(!b.artist)||loc(a.artist,b.artist)||loc(a.title,b.title)}[$("fSort").value];
-  const cnt={all:libAll.length,up:0,yt:0,sp:0};libAll.forEach(s=>cnt[kindOf(s)]++);
-  [...$("libKinds").children].forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.k===libKind));b.querySelector("small").textContent=cnt[b.dataset.k];b.hidden=b.dataset.k!=="all"&&!cnt[b.dataset.k]&&b.dataset.k!==libKind});
+  const cnt={all:libAll.length,up:0,yt:0,sp:0,spl:""};libAll.forEach(s=>cnt[kindOf(s)]++);
+  [...$("libKinds").children].forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.k===libKind));b.querySelector("small").textContent=cnt[b.dataset.k];b.hidden=b.dataset.k==="spl"?DEMO:(b.dataset.k!=="all"&&!cnt[b.dataset.k]&&b.dataset.k!==libKind)});
+  if(libKind==="spl"&&!spLive())libKind="all";
+  const spl=libKind==="spl",host=$("splHost");
+  $("all").hidden=spl;host.hidden=!spl;$("allDlg").querySelector(".df").hidden=spl;
+  if(spl){$("allCount").textContent=SP.me?(SP.me.display_name||SP.me.id):"";$("libMore").hidden=true;if(host.dataset.on!=="1"){host.dataset.on="1";spBrowse(host)}return}
+  host.dataset.on="";
   const l=libAll.filter(s=>(libKind==="all"||kindOf(s)===libKind)&&(!q||(s.title+" "+(s.artist||"")).toLowerCase().includes(q))&&(!src||s.source===src)&&(!demo||s.demo)).sort(cmp);
   $("allCount").textContent=l.length===libAll.length?`${l.length} song${l.length===1?"":"s"}`:`${l.length} of ${libAll.length} songs`;
   fillView($("all"),l.slice(0,libLim),()=>l);
@@ -4536,7 +4543,7 @@ function spPollSet(){
   const B=dlg.querySelector("#spB"),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   let view="menu",tab="pl",plOpen=null;
   const btn=(label,fn,cls)=>{const b=el("button",cls||"lbtn",label);b.type="button";b.onclick=fn;return b};
-  const seg=(opts,get,set)=>{const w=el("div","cseg");opts.forEach(([v,l])=>{const b=btn(l,()=>{set(v);paint()},"");b.setAttribute("aria-pressed",String(get()===v));w.append(b)});return w};
+  const seg=(opts,get,set,after)=>{const w=el("div","cseg");opts.forEach(([v,l])=>{const b=btn(l,()=>{set(v);(after||paint)()},"");b.setAttribute("aria-pressed",String(get()===v));w.append(b)});return w};
   const row=(title,desc,node)=>{const r=el("div","cset"),l=el("div","cl"),t=el("div","ct");t.append(el("span","",title));l.append(t);if(desc)l.append(el("p","",desc));const c=el("div","cr");c.append(node);r.append(l,c);return r};
   function trackRow(t,list){
     const r=el("div","item"),b=el("button","play");b.type="button";
@@ -4560,7 +4567,7 @@ function spPollSet(){
     liked:async()=>uniq(((await spJ("/me/tracks?limit=50")).items||[]).map(i=>i.track&&i.track.type!=="episode"?spFromItem(i.track):null)),
     recent:async()=>uniq(((await spJ("/me/player/recently-played?limit=40")).items||[]).map(i=>i.track?spFromItem(i.track):null))
   };
-  async function playlists(box){
+  async function playlists(box,re){
     box.innerHTML="";box.append(el("div","note","Loading your playlists…"));
     try{
       const d=await spJ("/me/playlists?limit=50");box.innerHTML="";
@@ -4571,7 +4578,7 @@ function spPollSet(){
         b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src">Playlist</span></span>';
         b.querySelector("img").src=((p.images||[])[1]||(p.images||[])[0]||{}).url||"";b.querySelector("b").textContent=p.name;
         const n=(p.items&&p.items.total)??(p.tracks&&p.tracks.total);b.querySelector("small").textContent=(n!=null?n+" songs":"")+(p.owner&&p.owner.display_name?" · "+p.owner.display_name:"");
-        b.onclick=()=>{plOpen=p;paint()};r.append(b);w.append(r);
+        b.onclick=()=>{plOpen=p;re()};r.append(b);w.append(r);
       });
       box.append(w);
     }catch(e){box.innerHTML="";box.append(el("div","note",e.message))}
@@ -4588,27 +4595,34 @@ function spPollSet(){
     const me=SP.me;
     const head=el("div","spme");head.append(el("b","",me?(me.display_name||me.id):"Connected"),el("small","",me?(me.product==="premium"?"Premium":"Free account"):""),btn("Log out",()=>{spLogout();paint()}));
     B.append(head);
-    if(plOpen){
-      const top=el("div","sptop");top.append(btn("‹ Playlists",()=>{plOpen=null;paint()}),el("b","",plOpen.name));B.append(top);
-      const box=el("div","spbox");B.append(box);
-      list(box,async()=>{const d=await spJ("/playlists/"+plOpen.id+"/items?limit=100");return uniq((d.items||[]).map(i=>{const x=i&&(i.item||i.track);return x&&x.type==="track"?spFromItem(x):null}))});
-      return;
-    }
+    const host=el("div","spbrowse");
     B.append(row("Play songs in","This browser plays the full song itself (Premium, computers only). My Spotify app plays on whatever device you use for Spotify, like your phone, and shows the lyrics here.",
       seg([["here","This browser"],["app","My Spotify app"]],()=>SP.mode,v=>{SP.mode=v;store.set("ls-spmode",v);spPollSet()})));
     const fol=seg([[0,"off"],[1,"on"]],()=>(SP.follow||SP.mode==="app")?1:0,v=>{if(SP.mode==="app"&&!v)return;SP.follow=!!v;store.set("ls-spfollow",v?"1":"0");spPollSet()});
     B.append(row("Lyrics follow Spotify","Whatever you play in the Spotify app (any device on your account) shows up here with its synced lyrics. Always on when you pick My Spotify app.",fol));
     const st=el("div","spstat");st.id="spStat";B.append(st);spStatus();
-    const tabs=seg([["pl","Playlists"],["liked","Liked songs"],["recent","Recently played"]],()=>tab,v=>{tab=v});B.append(tabs);
-    const box=el("div","spbox");B.append(box);
-    if(tab==="pl")playlists(box);else list(box,loaders[tab]);
+    B.append(host);browse(host);
   }
+  function browse(host){                              // your playlists, liked songs and recently played (also shown in the library section)
+    host.innerHTML="";const re=()=>browse(host);
+    if(plOpen){
+      const top=el("div","sptop");top.append(btn("‹ Playlists",()=>{plOpen=null;re()}),el("b","",plOpen.name));host.append(top);
+      const box=el("div","spbox");host.append(box);
+      list(box,async()=>{const d=await spJ("/playlists/"+plOpen.id+"/items?limit=100");return uniq((d.items||[]).map(i=>{const x=i&&(i.item||i.track);return x&&x.type==="track"?spFromItem(x):null}))});
+      return;
+    }
+    host.append(seg([["pl","Playlists"],["liked","Liked songs"],["recent","Recently played"]],()=>tab,v=>{tab=v},re));
+    const box=el("div","spbox");host.append(box);
+    if(tab==="pl")playlists(box,re);else list(box,loaders[tab]);
+  }
+  window.spBrowse=browse;
   window.spStatus=function(){
     const s=document.getElementById("spStat");if(!s)return;
     const c=SP.cur;s.textContent=SP.nothing?"Nothing is playing in Spotify right now.":c&&(SP.follow||SP.mode==="app")?"Now playing in Spotify: "+c.artist+" – "+c.title:"";
   };
   window.spUI=function(){
     ["nvSp","bSp"].forEach(id=>{const b=document.getElementById(id);if(b)b.classList.toggle("on",spOn())});
+    try{renderAll()}catch{}
     if(dlg.open)paint();
   };
   const open=()=>{closeMenus&&closeMenus();plOpen=null;paint();dlg.showModal()};
@@ -4616,7 +4630,7 @@ function spPollSet(){
   document.getElementById("nvSp").onclick=open;document.getElementById("bSp").onclick=open;
   document.getElementById("spX").onclick=()=>dlg.close();
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
-  dlg.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".cseg button"))setTimeout(paint,0)});
+  dlg.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".cseg button")&&!e.target.closest(".spbrowse"))setTimeout(paint,0)});
 })();
 (async function(){await spCallback();if(spOn()&&!SP.me)spMe(false)})();
 
