@@ -1028,6 +1028,8 @@ dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000c
 .shrow:has(.ico),.cnact:has(.ico){padding-bottom:24px;margin-bottom:-14px}
 .dh .lbtn.ico::after{left:auto;right:0;transform:translate(0,-4px)}.dh .lbtn.ico:hover::after{transform:translate(0,0)}
 @media(hover:none){.lbtn.ico:active::after{opacity:1;transform:translate(-50%,0)}}
+.spnote{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:10px 4px 2px}
+.item .src{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -3482,11 +3484,11 @@ document.addEventListener("click",e=>{const t=e.target.closest(".nv,.tipb");docu
 /* ---------- YouTube links ---------- */
 let ytPending=null;
 const ytBody=o=>({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});
-async function handleYT(raw){
+async function handleYT(raw,extra){
   raw=(raw||"").trim();if(!raw)return;
   $("prog").style.display="block";bar(20);msg("Looking up the video and its synced lyrics…");
   try{
-    const r=await api("/api/youtube",ytBody({url:raw,save:!DEMO&&$("save").checked?"1":"0",artist:$("artist").value.trim(),title:$("title").value.trim()}));
+    const r=await api("/api/youtube",ytBody({url:raw,save:!DEMO&&$("save").checked?"1":"0",artist:$("artist").value.trim(),title:$("title").value.trim(),...(extra||{})}));
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||"Request failed.");
     bar(100);
@@ -3498,7 +3500,7 @@ async function handleYT(raw){
   }catch(e){msg(friendly(e),true);bar(0);if(!$("stage").hidden)toast(friendly(e),8000,true)}
 }
 $("ytGo").innerHTML=IC.go;
-$("ytUrl").addEventListener("paste",()=>setTimeout(()=>{if(/youtu\.?be/i.test($("ytUrl").value))handleYT($("ytUrl").value)},60));
+$("ytUrl").addEventListener("paste",()=>setTimeout(()=>{if(/youtu\.?be/i.test($("ytUrl").value))handleYT($("ytUrl").value);else if(SPOT_RE.test($("ytUrl").value.trim()))ytBar()},60));
 function openLy(d){$("lyTitle").value=d.title||"";$("lyArtist").value=d.artist||"";$("lyText").value="";$("lyDlg").showModal()}
 $("lyX").onclick=()=>$("lyDlg").close();
 $("lyFile").onclick=()=>{$("title").value=$("lyTitle").value;$("artist").value=$("lyArtist").value;$("lyDlg").close();toast("Choose the audio file. Whisper will transcribe it.",5000);fileIn.click()};
@@ -3536,13 +3538,56 @@ function syncYtRow(){
   $("ytSearch").lastElementChild.textContent=`Search YouTube for “${q}”`;
   if($("ytRes").dataset.q!==q){$("ytOut").innerHTML="";$("ytRes").dataset.q=""}
 }
+/* ---------- Spotify: search and links give the exact song, the sound still comes from YouTube ---------- */
+const SPOT_RE=/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/[A-Za-z0-9]{22}|^spotify:(track|album|playlist):[A-Za-z0-9]{22}$/;
+let spOff=false;
+async function spFetch(q){
+  if(spOff)return[];
+  try{const r=await api("/api/spotify/search?q="+encodeURIComponent(q));if(r.status===501){spOff=true;return[]}if(!r.ok)return[];return await r.json()}catch{return[]}
+}
+async function spPlay(t,done){
+  done&&done();toast("Finding “"+t.title+"” on YouTube…",2500);
+  try{
+    const r=await api("/api/spotify/match?"+new URLSearchParams({title:t.title,artist:t.artist,secs:Math.round((t.ms||0)/1000)})),d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||"Not found on YouTube.");
+    $("artist").value=t.artist.split(", ")[0];$("title").value=t.title;
+    try{await handleYT("https://www.youtube.com/watch?v="+d.id,{secs:Math.round((t.ms||0)/1000)})}finally{$("artist").value="";$("title").value=""}
+  }catch(e){toast("Couldn't play “"+t.title+"”: "+e.message,5000,true)}
+}
+const spEntry=t=>({pend:true,id:null,vid:"",lazy:t.artist+" "+t.title,sp:{title:t.title,artist:t.artist,ms:t.ms},yt:"",title:t.title,artist:t.artist,cover:t.cover||""});
+function spRows(list,out,done){
+  const h=document.createElement("div");h.className="note spnote";h.textContent="From Spotify · plays from YouTube";out.append(h);
+  list.forEach(t=>{
+    const row=document.createElement("div");row.className="item";
+    const b=document.createElement("button");b.className="play";
+    b.innerHTML='<img class="cv" alt=""><span class="meta"><b></b><small></small></span><span class="n"><span class="src">Spotify</span></span>';
+    b.querySelector("img").src=t.cover;b.querySelector("b").textContent=t.title;b.querySelector("small").textContent=t.artist+(t.album?" · "+t.album:"");
+    b.onclick=()=>spPlay(t,done);row.append(b);out.append(row);
+  });
+}
+async function spLink(url,done){                 // a pasted Spotify song, album or playlist
+  toast("Reading the Spotify link…",2000);
+  try{
+    const r=await api("/api/spotify/link?url="+encodeURIComponent(url)),d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||"Could not read that link.");
+    if(!d.tracks.length)throw new Error("No songs found in that link.");
+    done&&done();
+    if(d.kind==="track")return spPlay(d.tracks[0]);
+    queue=d.tracks.map(spEntry);qPos=-1;curEntry=null;renderQ&&renderQ();qCount&&qCount();
+    toast("Loaded “"+d.name+"”: "+d.tracks.length+" songs in the queue.",4000);
+    playQ(0);
+  }catch(e){toast(e.message,6000,true)}
+}
 async function ytResults(q,out,done){
+  if(SPOT_RE.test(q))return spLink(q,done),true;
   out.innerHTML='<div class="note">Searching YouTube…</div>';
-  const chP=chanFetch(q);
+  const chP=chanFetch(q),spP=spFetch(q);
   try{
     const r=await api("/api/yt-search?q="+encodeURIComponent(q)),d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||"Search failed.");
     out.innerHTML="";
+    const sp=await spP;if(sp.length)spRows(sp,out,done);
+    if(sp.length&&d.length){const h=document.createElement("div");h.className="note spnote";h.textContent="From YouTube";out.append(h)}
     const chn=await chP;if(chn)out.append(chanRow(chn,done));
     if(!d.length){out.innerHTML='<div class="note">Nothing found on YouTube for that.</div>';return true}
     d.forEach(v=>{
@@ -3558,6 +3603,7 @@ async function ytResults(q,out,done){
 }
 async function searchYT(){
   const q=($("q").value||"").trim();if(q.length<2)return;
+  if(SPOT_RE.test(q)){$("allDlg").close();return spLink(q)}
   if(/youtu\.?be/i.test(q)&&ytVid(q)){$("allDlg").close();return handleYT(q)}
   if(await ytResults(q,$("ytOut"),()=>$("allDlg").close()))$("ytRes").dataset.q=q;
 }
@@ -3565,6 +3611,7 @@ async function searchYT(){
 async function ytBar(){
   const v=$("ytUrl").value.trim();if(!v)return;
   if(/youtu\.?be|youtube\.com/i.test(v)&&ytVid(v)){$("ytHome").hidden=true;return handleYT(v)}
+  if(SPOT_RE.test(v)){$("ytUrl").value="";return spLink(v)}
   if(v.length<2)return;
   $("ytHome").hidden=false;$("ytBox").classList.add("open");
   await ytResults(v,$("ytHome"),()=>{$("ytHome").hidden=true;$("ytBox").classList.remove("open");$("ytUrl").value=""});
@@ -3636,16 +3683,25 @@ function syncQueue(song,id){                         // keep the queue pointing 
 }
 async function playQ(i){
   const e=queue[i];if(!e)return;qPos=i;
-  if(e.lazy&&!e.vid){                                 // a related song: find it on YouTube just before it plays
+  if(e.lazy&&!e.vid){                                 // a related or Spotify song: find it on YouTube just before it plays
     toast("Finding “"+e.title+"” on YouTube…",2500);
     try{
-      const r=await api("/api/yt-search?q="+encodeURIComponent(e.lazy)),d=await r.json().catch(()=>({}));
-      if(!r.ok||!d.length)throw new Error(d.error||"Not found on YouTube.");
+      let d;
+      if(e.sp){
+        const r=await api("/api/spotify/match?"+new URLSearchParams({title:e.sp.title,artist:e.sp.artist,secs:Math.round((e.sp.ms||0)/1000)})),j=await r.json().catch(()=>({}));
+        if(!r.ok)throw new Error(j.error||"Not found on YouTube.");d=[j];
+      }else{
+        const r=await api("/api/yt-search?q="+encodeURIComponent(e.lazy));d=await r.json().catch(()=>({}));
+        if(!r.ok||!d.length)throw new Error(d.error||"Not found on YouTube.");
+      }
       e.vid=d[0].id;if(!e.cover)e.cover=d[0].thumb;
     }catch(err){toast("Couldn't play “"+e.title+"”: "+err.message,4000,true);const n=queue.indexOf(e);if(n>=0&&queue[n+1])goQ(n+1);return}
     qPos=queue.indexOf(e);if(qPos<0)return;
   }
-  if(e.pend||(!e.id&&e.vid)){$("artist").value="";$("title").value="";return handleYT("https://www.youtube.com/watch?v="+e.vid)}   // a YouTube song that has not been looked up yet
+  if(e.pend||(!e.id&&e.vid)){
+    $("artist").value=e.sp?e.sp.artist.split(", ")[0]:"";$("title").value=e.sp?e.sp.title:"";
+    try{return await handleYT("https://www.youtube.com/watch?v="+e.vid,e.sp?{secs:Math.round((e.sp.ms||0)/1000)}:undefined)}finally{if(e.sp){$("artist").value="";$("title").value=""}}
+  }   // a YouTube song that has not been looked up yet
   return openFromLib(e,queue);
 }
 const qFix=()=>{qPos=Math.max(-1,queue.indexOf(curEntry))};
@@ -3726,13 +3782,16 @@ async function qSearchYT(){
   const vid=(q.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)||[])[1];
   if(vid){qAddEntry({pend:true,id:null,vid,yt:"",title:"YouTube video",artist:q.replace(/^https?:\/\//,"").slice(0,40),cover:"https://i.ytimg.com/vi/"+vid+"/mqdefault.jpg"},false);$("qSearch").value="";$("qRes").hidden=true;return}
   let out=$("qYtOut");if(!out){qShowRes();out=$("qYtOut")}
+  if(SPOT_RE.test(q)){$("qSearch").value="";$("qRes").hidden=true;return spLink(q)}
   out.innerHTML='<div class="qnote">Searching YouTube…</div>';
-  const chP=chanFetch(q);
+  const chP=chanFetch(q),spP=spFetch(q);
   try{
     const r=await api("/api/yt-search?q="+encodeURIComponent(q)),d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||"Search failed.");
     const chn=await chP;
+    const sp=await spP;
     out=$("qYtOut");if(!out)return;out.innerHTML="";
+    sp.forEach(t=>out.append(qResRow(spEntry(t),"Spotify")));
     if(chn)out.append(chanRow(chn));
     if(!d.length){out.innerHTML='<div class="qnote">Nothing found on YouTube for that.</div>';return}
     d.forEach(v=>out.append(qResRow({pend:true,id:null,vid:v.id,yt:"",title:v.title,artist:v.channel,cover:v.thumb},"YouTube")));
