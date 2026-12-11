@@ -91,7 +91,8 @@ body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr 
 .cseg button,.cust .menu.keep button{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:40px;padding:9px 12px;border:0!important;border-radius:8px!important;background:color-mix(in srgb,var(--text) 5%,var(--bg))!important;color:var(--dim);font:500 13.5px 'JetBrains Mono',monospace;text-align:center;text-shadow:none;cursor:pointer;transition:background .15s,color .15s}
 .cseg button:hover,.cust .menu.keep button:hover{background:color-mix(in srgb,var(--text) 11%,var(--bg))!important;color:var(--text)}
 .cseg button[aria-pressed=true],.cust .menu.keep button[aria-checked=true]{background:color-mix(in srgb,var(--text) 20%,var(--bg))!important;color:var(--text)}
-.cust .menu.keep button svg{display:none}.cust .menu.keep .fnt{justify-content:flex-start;min-width:0}.cust .menu.keep .fnt i{width:auto;font-size:19px;margin-right:2px}.cust .sw{width:14px;height:14px;border-radius:50%;border:1px solid #fff4;flex:none}
+.cust .menu.keep button svg{display:none}.cust .menu.keep .fnt{justify-content:flex-start;min-width:0}.cust .menu.keep .fnt i{width:auto;font-size:19px;margin-right:2px}.cust .sw{width:34px;height:24px;border-radius:6px;border:1px solid #8886;flex:none;display:block}
+.cust #mTheme.keep{display:flex!important;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding-bottom:6px}.cust #mTheme.keep button{flex:1 0 auto;min-width:0;white-space:nowrap;font-size:13px;display:flex;align-items:center;gap:8px;padding:10px 12px}
 .csl{display:flex;align-items:center;gap:12px;min-width:0}.csl input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.csl b{min-width:64px;text-align:right;font:500 13px 'JetBrains Mono',monospace;color:var(--text)}.crs{border:0;background:none;color:var(--acc);cursor:pointer;font-size:16px;padding:2px 4px}
 .ccol{width:56px;height:38px;border:0;border-radius:8px;background:color-mix(in srgb,var(--text) 5%,var(--bg));padding:4px;cursor:pointer}
 .cust .zoom{padding:0;min-width:0;gap:10px}.cust .zoom .lab{display:none}
@@ -4987,12 +4988,13 @@ function spPollSet(){
   const hex=c=>{const x=document.createElement("canvas").getContext("2d");x.fillStyle="#000";x.fillStyle=c;const v=x.fillStyle;return v[0]==="#"?v:"#888888"};
 
   let s=sec("theme");
-  menu(s,"mTheme","theme","The overall look. Cover Glow takes its colours from the song's cover. Featherlight turns the heavy effects off for slower computers.","theme");
+  menu(s,"mTheme","theme","The overall look. Cover Glow takes its colours from the song's cover. Featherlight turns the heavy effects off for slower computers.","theme",true);
   THEMES.forEach(([k])=>{
     const b=$("mTheme").querySelector('[data-k="'+k+'"]');if(!b)return;
     const p=document.createElement("div");p.dataset.theme=k;p.style.cssText="position:absolute;visibility:hidden";document.body.append(p);
-    const cs=getComputedStyle(p),bg=cs.getPropertyValue("--bg").trim()||"#111",ac=cs.getPropertyValue("--acc").trim()||"#d9a35e";p.remove();
-    const i=el("i","sw");i.style.background=k==="album"?"linear-gradient(135deg,#7a4ea3,#e0605a 55%,#f0b34a)":`linear-gradient(135deg,${bg} 50%,${ac} 50%)`;b.prepend(i);
+    const cs=getComputedStyle(p),bg=cs.getPropertyValue("--bg").trim()||"#111",ac=cs.getPropertyValue("--acc").trim()||"#d9a35e",tx=cs.getPropertyValue("--text").trim()||"#eee";p.remove();
+    const i=el("i","sw");const pb=k==="album"?"linear-gradient(135deg,#3a2a6a,#1a5a6a)":bg;   // a tiny screen: the theme's background, an accent bar and two lines of text
+    i.style.background=`linear-gradient(${ac},${ac}) 5px 6px/14px 3px no-repeat,linear-gradient(${tx},${tx}) 5px 12px/24px 2px no-repeat,linear-gradient(${tx},${tx}) 5px 17px/18px 2px no-repeat,${pb}`;b.prepend(i);
   });
   color(s,"acc",()=>hex(cssv("--acc")),"accent colour","The colour of highlights, the playing line, sliders and the scrollbar. Auto follows the theme.","cust");
   color(s,"txt",()=>hex(cssv("--text")),"text colour","The colour of the lyrics and of the text in the app. Auto follows the theme.","font");
