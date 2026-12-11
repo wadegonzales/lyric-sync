@@ -338,7 +338,7 @@ app.get("/api/demo/:id", validId, wrap(async (req, res) => {
 app.use(express.static("public"));
 
 // --- Guests can search/play YouTube and open a shared song. Everything else needs your password (admin).
-const OPEN_API = [/^\/hits$/, /^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
+const OPEN_API = [/^\/hits$/, /^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/spotify\/(search|match|link)$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
 app.use("/api", (req, res, next) => (OPEN_API.some((r) => r.test(req.path)) ? next() : auth(req, res, next)));
 app.get("/api/shared/:id", validId, wrap(async (req, res) => {
   if (!shareOk(req.params.id, req.query.t)) return res.status(403).json({ error: "This share link is not valid." });
@@ -656,14 +656,15 @@ function cleanYt(raw, author) {
   const by = String(author || "").replace(/\s*(-\s*Topic|VEVO|Official)$/i, "").trim();
   return m ? { artist: m[1].trim(), title: m[2].trim() } : { artist: by, title: t };
 }
-async function lrclibAny(artist, title) {
+async function lrclibAny(artist, title, secs) {
   const base = (p) => fetch("https://lrclib.net/api/search?" + new URLSearchParams(p), {
     headers: { "User-Agent": "Lyricode/1.0 (https://github.com/wadegonzales/lyric-sync)" }, signal: AbortSignal.timeout(8000) })
     .then((r) => (r.ok ? r.json() : [])).catch(() => []);
   const bare = title.replace(/\s*[\(\[]?\s*(ft\.?|feat\.?|featuring)\s[^\)\]]*[\)\]]?/i, "").trim();
   const tries = [{ track_name: title, ...(artist ? { artist_name: artist } : {}) }, { q: `${artist} ${bare}`.trim() }, { track_name: bare }];
   for (const p of tries) {
-    const hit = (await base(p)).find((x) => x.syncedLyrics);
+    const all = (await base(p)).filter((x) => x.syncedLyrics);
+    const hit = secs > 0 ? all.sort((x, y) => Math.abs((x.duration || 0) - secs) - Math.abs((y.duration || 0) - secs))[0] : all[0];
     if (hit) { const l = parseLrc(hit.syncedLyrics, hit.duration); if (l) return l; }
   }
   return null;
@@ -723,7 +724,7 @@ app.post("/api/youtube", wrap(async (req, res) => {
     if (!lines.length) return res.status(400).json({ error: "No lyrics to save." });
     source = "manual";
   } else {
-    try { lines = await lrclibAny(artist, title); if (lines) source = "lrclib"; } catch (err) { console.error("LRCLIB lookup failed:", err.message); }
+    try { lines = await lrclibAny(artist, title, +b.secs || 0); if (lines) source = "lrclib"; } catch (err) { console.error("LRCLIB lookup failed:", err.message); }
     if (!lines) {                                               // nothing online: try the video's own written captions
       try { const c = await ytCaptions(vid); if (c) { lines = c.lines; source = "captions"; } } catch (err) { console.error("Captions lookup failed:", err.message); }
     }
@@ -754,6 +755,106 @@ const unent = (t) => String(t).replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi,
   const n = k[1] === "x" ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
   return Number.isFinite(n) ? String.fromCodePoint(n) : m;
 });
+// --- Spotify (search + links only; the sound always comes from YouTube). Needs SPOTIFY_ID and SPOTIFY_SECRET from a free developer app.
+let spTok = { v: "", exp: 0 };
+async function spToken() {
+  if (spTok.v && Date.now() < spTok.exp - 30000) return spTok.v;
+  const id = process.env.SPOTIFY_ID, sec = process.env.SPOTIFY_SECRET;
+  if (!id || !sec) { const e = new Error("Spotify is not set up yet. Add SPOTIFY_ID and SPOTIFY_SECRET in Render."); e.status = 501; e.setup = true; throw e; }
+  const r = await fetch("https://accounts.spotify.com/api/token", { method: "POST", signal: AbortSignal.timeout(8000),
+    headers: { Authorization: "Basic " + Buffer.from(id + ":" + sec).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=client_credentials" });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.access_token) { const e = new Error("Spotify refused the keys (" + (d.error_description || d.error || r.status) + "). Check SPOTIFY_ID and SPOTIFY_SECRET."); e.status = 502; throw e; }
+  spTok = { v: d.access_token, exp: Date.now() + (d.expires_in || 3600) * 1000 };
+  return spTok.v;
+}
+async function spApi(path) {
+  const go = async () => fetch("https://api.spotify.com/v1" + path, { headers: { Authorization: "Bearer " + (await spToken()) }, signal: AbortSignal.timeout(9000) });
+  let r = await go();
+  if (r.status === 401) { spTok = { v: "", exp: 0 }; r = await go(); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const e = new Error(r.status === 429 ? "Spotify says too many requests. Try again in a minute."
+      : r.status === 404 || r.status === 403 ? "Spotify would not share that (private or Spotify-made playlists are blocked for apps)."
+      : "Spotify request failed (" + r.status + ")."); e.status = r.status === 429 ? 429 : r.status === 404 || r.status === 403 ? 404 : 502; throw e;
+  }
+  return d;
+}
+const spTrack = (t, cover) => t && t.id ? ({
+  id: t.id, title: t.name, artist: (t.artists || []).map((a) => a.name).join(", "), album: (t.album && t.album.name) || "",
+  cover: cover || ((t.album && t.album.images && (t.album.images[1] || t.album.images[0])) || {}).url || "", ms: t.duration_ms || 0,
+}) : null;
+const spHits = new Map(), spCache = new Map();
+const spGate = (req, res) => {
+  const now = Date.now(), recent = (spHits.get(req.ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 40) { res.status(429).json({ error: "Too many searches. Wait a minute." }); return false; }
+  recent.push(now); spHits.set(req.ip, recent); return true;
+};
+const spFail = (res, e) => res.status(e.status || 502).json({ error: e.message || "Spotify failed.", ...(e.setup ? { setup: true } : {}) });
+app.get("/api/spotify/search", wrap(async (req, res) => {
+  const q = String(req.query.q || "").trim().slice(0, 120);
+  if (q.length < 2) return res.json([]);
+  if (!process.env.SPOTIFY_ID || !process.env.SPOTIFY_SECRET) return res.status(501).json({ error: "Spotify is not set up yet.", setup: true });
+  if (!spGate(req, res)) return;
+  const k = "s:" + q.toLowerCase(), hit = spCache.get(k);
+  if (hit && Date.now() - hit.t < 10 * 60000) return res.json(hit.v);
+  try {
+    const d = await spApi("/search?" + new URLSearchParams({ q, type: "track", limit: "8" }));
+    const out = ((d.tracks && d.tracks.items) || []).map((t) => spTrack(t)).filter(Boolean);
+    spCache.set(k, { t: Date.now(), v: out }); if (spCache.size > 300) spCache.delete(spCache.keys().next().value);
+    res.json(out);
+  } catch (e) { spFail(res, e); }
+}));
+app.get("/api/spotify/link", wrap(async (req, res) => {
+  const raw = String(req.query.url || "").trim().slice(0, 300);
+  const m = raw.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]{22})/) || raw.match(/^spotify:(track|album|playlist):([A-Za-z0-9]{22})$/);
+  if (!m) return res.status(400).json({ error: "That does not look like a Spotify song, album or playlist link." });
+  if (!process.env.SPOTIFY_ID || !process.env.SPOTIFY_SECRET) return res.status(501).json({ error: "Spotify is not set up yet.", setup: true });
+  if (!spGate(req, res)) return;
+  const [, kind, id] = m;
+  try {
+    if (kind === "track") { const t = spTrack(await spApi("/tracks/" + id)); return res.json({ kind, name: t ? t.title : "", tracks: t ? [t] : [] }); }
+    if (kind === "album") {
+      const a = await spApi("/albums/" + id), cover = ((a.images || [])[1] || (a.images || [])[0] || {}).url || "";
+      const tracks = ((a.tracks && a.tracks.items) || []).map((t) => spTrack({ ...t, album: a }, cover)).filter(Boolean);
+      return res.json({ kind, name: a.name, tracks: tracks.slice(0, 100) });
+    }
+    const pl = await spApi("/playlists/" + id + "?" + new URLSearchParams({ fields: "name,tracks.items(track(id,name,duration_ms,artists(name),album(name,images)))" }));
+    const tracks = ((pl.tracks && pl.tracks.items) || []).map((i) => spTrack(i.track)).filter(Boolean);
+    return res.json({ kind, name: pl.name, tracks: tracks.slice(0, 100) });
+  } catch (e) { spFail(res, e); }
+}));
+const isoSecs = (d) => { const m = String(d || "").match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
+const BAD_VER = /\b(live|cover|remix|karaoke|instrumental|sped ?up|slowed|reverb|8d|nightcore|reaction|tutorial|lesson|mashup|acoustic|piano version)\b/i;
+app.get("/api/spotify/match", wrap(async (req, res) => {
+  if (!process.env.YOUTUBE_API_KEY) return res.status(501).json({ error: "YouTube search is not set up yet. Add YOUTUBE_API_KEY in Render.", setup: true });
+  const title = String(req.query.title || "").trim().slice(0, 160), artist = String(req.query.artist || "").trim().slice(0, 160), secs = Math.max(0, +req.query.secs || 0);
+  if (!title) return res.status(400).json({ error: "Missing song title." });
+  const key = "m:" + (artist + "|" + title + "|" + Math.round(secs)).toLowerCase(), hit = spCache.get(key);
+  if (hit && Date.now() - hit.t < 6 * 3600000) return res.json(hit.v);
+  if (!ytGate(req, res, 1)) return;
+  try {
+    const q = (artist.split(",")[0] + " " + title).trim();
+    let items = (await ytApi("search", { part: "snippet", type: "video", maxResults: "6", videoEmbeddable: "true", videoCategoryId: "10", q })).items || [];
+    if (!items.length) items = (await ytApi("search", { part: "snippet", type: "video", maxResults: "6", videoEmbeddable: "true", q })).items || [];
+    items = items.filter((i) => i.id && i.id.videoId);
+    if (!items.length) return res.status(404).json({ error: "Not found on YouTube." });
+    const det = await ytApi("videos", { part: "contentDetails", id: items.map((i) => i.id.videoId).join(",") });
+    const dur = new Map((det.items || []).map((v) => [v.id, isoSecs(v.contentDetails && v.contentDetails.duration)]));
+    const a1 = normName(artist.split(",")[0]);
+    const scored = items.map((i) => {
+      const t = unent(i.snippet.title), ch = unent(i.snippet.channelTitle), d = dur.get(i.id.videoId) || 0;
+      let sc = secs && d ? Math.min(90, Math.abs(d - secs)) : 25;
+      if (BAD_VER.test(t + " " + ch) && !BAD_VER.test(title)) sc += 40;
+      if (/- topic$/i.test(ch)) sc -= 12; else if (a1 && normName(ch).includes(a1)) sc -= 8;
+      if (/\blyrics?\b/i.test(t)) sc += 4;
+      return { sc, d, id: i.id.videoId, title: t, channel: ch, thumb: (i.snippet.thumbnails.medium || i.snippet.thumbnails.default || {}).url || `https://i.ytimg.com/vi/${i.id.videoId}/mqdefault.jpg` };
+    }).sort((x, y) => x.sc - y.sc);
+    const b = scored[0], out = { id: b.id, title: b.title, channel: b.channel, thumb: b.thumb, secs: b.d, delta: secs && b.d ? Math.round(b.d - secs) : null };
+    spCache.set(key, { t: Date.now(), v: out });
+    res.json(out);
+  } catch (e) { res.status(e.status || 502).json({ error: e.message || "Could not match it on YouTube." }); }
+}));
 app.get("/api/yt-search", wrap(async (req, res) => {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return res.status(501).json({ error: "YouTube search is not set up yet. Add YOUTUBE_API_KEY in Render.", setup: true });
