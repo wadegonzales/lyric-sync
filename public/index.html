@@ -1663,7 +1663,7 @@ $("nvAcct").onclick=()=>{
   store.set("ls-key","");store.set("ls-off","[]");try{sessionStorage.removeItem("ls-role")}catch{}
   (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).catch(()=>{}).then(()=>location.reload());
 };
-async function startApp(){const link=/[?&](yt|s)=/.test(location.search);await loadLib();if(!DEMO_PATH)loadPl();openFromUrl();if(!GUEST&&!USER)loadSettings();if(!link&&!DEMO_PATH)await resumeLocal();resBoot=false}
+async function startApp(){const link=/[?&](yt|s)=/.test(location.search);await loadLib();if(!DEMO_PATH)loadPl();openFromUrl();if(!GUEST&&!USER)loadSettings();try{store.set("ls-resume","")}catch{}resBoot=false}
 async function boot(){
   if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
   accessKey=store.get("ls-key")||"";
@@ -2082,6 +2082,8 @@ function nextIndex(manual){
   if(qPos>=0&&queue[qPos+1])return qPos+1;
   return repMode==="all"?0:-1;
 }
+/* picking a song from a search always opens the player, even when the mini player is showing */
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#ytHome button,#allDlg .item button,#spDlg .item button"))stayMini=false},true);
 function goQ(n){
   if(miniMode)stayMini=true;
   if(n===qPos&&curEntry){player.currentTime=0;player.play();return}       // a one-song queue repeating itself
@@ -3488,7 +3490,7 @@ let handMyTs=0,handSeen=0,handBusy=false,handPause=false;
 let resBoot=true,noAuto=false;
 const resWho=()=>USER?"u:"+USER.name:GUEST?"g":"a";
 function resSave(){
-  if(resBoot)return;
+  return;                                   // resume after refresh is off
   try{
     if(!curSong||!player||!curEntry&&!curId&&!curSong.yt||player.ended||($("stage").hidden&&!miniMode)){store.set("ls-resume","");return}
     store.set("ls-resume",JSON.stringify({who:resWho(),e:entryOf(curSong,curId),t:player.currentTime||0,playing:!player.paused,q:queue.slice(0,60),qPos,ts:Date.now()}));
