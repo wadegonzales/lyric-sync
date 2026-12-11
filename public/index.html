@@ -1084,6 +1084,7 @@ body.ytbg:not(.ytpaused):not(.nobgvid) #cvbg{opacity:0!important}
 body.ytbg.ytonly:has(#ytbox:not([hidden])) #stage{opacity:0;pointer-events:none;transition:opacity .4s}
 body.ytbg.ytonly:has(#ytbox:not([hidden])) #chNow{display:none}
 body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #lyFile,body.user label:has(#fDemo),body.user .foot.priv{display:none!important}
+.uAlt{margin:2px 0 0;font-size:13px;color:var(--dim)}.uAlt a{color:var(--acc);text-decoration:underline;text-underline-offset:3px}.uAlt a:hover{color:var(--text)}
 </style>
 </head>
 <body>
@@ -1197,9 +1198,10 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
   <p class="sub" id="lockSub">Choose how you want to enter.</p>
   <div id="lockPick">
     <button id="pickAdmin" type="button"><b>Admin</b><small>Password. Full access to the library.</small></button>
-    <button id="pickUser" type="button"><b>Account</b><small>Sign in or sign up. Your own library, playlists and settings, on any device.</small></button>
+    <button id="pickUser" type="button"><b>Sign up</b><small>Make a free account. Your own library, playlists and settings, on any device.</small></button>
     <button id="pickGuest" type="button"><b>Guest</b><small>No password. Search YouTube and play. Nothing is saved.</small></button>
   </div>
+  <p id="lockHave" class="uAlt">Already have an account? <a href="#" id="haveIn">Sign in.</a></p>
   <div id="lockAdmin" hidden>
     <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
     <button id="unlock">Unlock</button>
@@ -1208,8 +1210,8 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
   <div id="lockUser" hidden>
     <input id="uName" type="text" placeholder="Username" autocomplete="username" maxlength="20" autocapitalize="off" autocorrect="off" spellcheck="false">
     <input id="uPw" type="password" placeholder="Password (8 or more characters)" autocomplete="current-password" maxlength="100">
-    <button id="uIn" type="button">Sign in</button>
-    <button id="uUp" type="button" class="acct">Create a new account</button>
+    <button id="uGo" type="button">Create account</button>
+    <p id="uAlt" class="uAlt"><span id="uAltT">Already have an account?</span> <a href="#" id="uSw">Sign in.</a></p>
     <button id="uBack" type="button" class="acct">Back</button>
   </div>
   <div id="lockmsg" role="status"></div>
@@ -1516,12 +1518,16 @@ async function api(u,o={}){
   if(r.status===401){if(USER)userLogout();else showLock("Please enter your password.")}
   return r;
 }
-const lockView=(a,u)=>{$("lockPick").hidden=!!(a||u);$("lockAdmin").hidden=!a;$("lockUser").hidden=!u;$("lockSub").textContent=a?"Admin. Enter your password.":u?"Sign in to your account, or create one.":"Choose how you want to enter.";if(a)setTimeout(()=>$("pw").focus(),30);if(u)setTimeout(()=>$("uName").focus(),30)};
+const lockView=(a,u)=>{$("lockPick").hidden=!!(a||u);$("lockHave").hidden=!!(a||u);$("lockAdmin").hidden=!a;$("lockUser").hidden=!u;$("lockSub").textContent=a?"Admin. Enter your password.":u?"Sign in to your account, or create one.":"Choose how you want to enter.";if(a)setTimeout(()=>$("pw").focus(),30);if(u)setTimeout(()=>$("uName").focus(),30)};
 function showLock(t){$("lock").hidden=false;$("lockmsg").textContent=t||"";lockView(true)}      // password step (also used when a saved password stops working)
 function showLogin(){$("lock").hidden=false;$("lockmsg").textContent="";$("pw").value="";lockView(false)}   // the login page: Admin or Guest
 $("pickAdmin").onclick=()=>{$("lockmsg").textContent="";lockView(true)};
 $("lockBack").onclick=()=>{$("lockmsg").textContent="";lockView(false)};
-$("pickUser").onclick=()=>{$("lockmsg").textContent="";lockView(false,true)};
+let uMode="up";
+function uSet(m){uMode=m;$("uGo").textContent=m==="up"?"Create account":"Sign in";$("uAltT").textContent=m==="up"?"Already have an account?":"New here?";$("uSw").textContent=m==="up"?"Sign in.":"Create an account.";$("uPw").autocomplete=m==="up"?"new-password":"current-password";$("lockSub").textContent=m==="up"?"Create your account.":"Sign in to your account.";$("lockmsg").textContent=""}
+$("pickUser").onclick=()=>{lockView(false,true);uSet("up")};
+$("haveIn").onclick=e=>{e.preventDefault();lockView(false,true);uSet("in")};
+$("uSw").onclick=e=>{e.preventDefault();uSet(uMode==="up"?"in":"up")};
 $("uBack").onclick=()=>{$("lockmsg").textContent="";lockView(false)};
 async function userAuth(kind){
   const username=$("uName").value.trim(),password=$("uPw").value;
@@ -1538,8 +1544,8 @@ async function userAuth(kind){
     location.href="/";
   }catch(e){$("lockmsg").textContent=friendly(e)}
 }
-$("uIn").onclick=()=>userAuth("in");$("uUp").onclick=()=>userAuth("up");
-$("uPw").addEventListener("keydown",e=>{if(e.key==="Enter")userAuth("in")});$("uName").addEventListener("keydown",e=>{if(e.key==="Enter")$("uPw").focus()});
+$("uGo").onclick=()=>userAuth(uMode);
+$("uPw").addEventListener("keydown",e=>{if(e.key==="Enter")userAuth(uMode)});$("uName").addEventListener("keydown",e=>{if(e.key==="Enter")$("uPw").focus()});
 function userStash(){                                       // keep this browser's own settings safe while an account is signed in
   if(rawGet("ls-stash"))return;const o={};[...PREF_KEYS,...SP_KEYS.map(x=>x[0])].forEach(k=>{const v=rawGet(k);if(v!=null)o[k]=v});rawSet("ls-stash",JSON.stringify(o));
 }
