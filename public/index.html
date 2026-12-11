@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lyricode">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#060a08;--text:#d4d4d4;--dim:#6b6f6d;--acc:#569cd6;--line:#1f2623;
   --fn:#dcdcaa;--str:#ce9178;--pu:#d4d4d4;--cmt:#6a9955;
@@ -1008,6 +1008,16 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
 .qchips{display:flex;gap:6px;flex-wrap:wrap;padding:2px 16px 8px}.qchips button{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
 .qchips button[aria-pressed=true]{color:#000;background:var(--acc);border-color:var(--acc)}.qsh{margin-top:14px}#qSugAll{margin:8px 16px 18px}
 .qrow .grip{width:34px!important;opacity:.8!important;cursor:grab;touch-action:none}.qrow .grip svg{width:18px!important;height:18px!important}
+
+/* glass + grain: every window, menu, the queue and the toasts are frosted glass with a fine film grain */
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+dialog,.menu,#qDlg,#hand,#toast{background-color:color-mix(in srgb,var(--bg) 72%,transparent)!important;background-image:var(--grain),linear-gradient(155deg,#ffffff14,#ffffff03 40%,#00000022);background-size:180px 180px,100% 100%;background-blend-mode:soft-light,normal;-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid color-mix(in srgb,var(--text) 14%,transparent);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff06,0 24px 70px #000a}
+.menu{background-color:color-mix(in srgb,var(--bg) 82%,transparent)!important}
+dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000cc);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cust .menu.keep{background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:0}
+[data-theme=lite] dialog,[data-theme=lite] .menu,[data-theme=lite] #qDlg,[data-theme=lite] #hand,[data-theme=lite] #toast{background:var(--bg)!important;background-image:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 24px #000a}
+[data-theme=lite] dialog::backdrop{background:#000c;backdrop-filter:none}
+[data-theme=light] dialog,[data-theme=light] .menu,[data-theme=light] #qDlg{background-blend-mode:multiply,normal}
 </style>
 </head>
 <body>
@@ -3919,8 +3929,8 @@ function drawQr(cv,text){
 let shTitle="song";
 /* the share card: a poster drawn on a canvas (so it can be saved as a picture), shown with a 3D tilt and a shine */
 async function drawCard(url,title,artist){
-  const cv=$("shCard"),S=1080,c=cv.getContext("2d"),fam='"Banks Miles Single Line","JetBrains Mono",monospace';
-  try{await Promise.all([document.fonts.load('700 60px "Banks Miles Single Line"'),document.fonts.load('700 60px "JetBrains Mono"')])}catch{}
+  const cv=$("shCard"),S=1080,c=cv.getContext("2d"),fam='"JetBrains Mono",monospace';
+  try{await document.fonts.load('800 60px "JetBrains Mono"')}catch{}
   cv.width=cv.height=S;
   /* stippled gradient background: dots get denser where a glow is strong */
   const g=document.createElement("canvas");g.width=g.height=S;const gx=g.getContext("2d");
@@ -3959,9 +3969,9 @@ async function drawCard(url,title,artist){
   c.fillStyle="#0b0d10";
   for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(q.isDark(a,b))c.fillRect(x0+(b+quiet)*px,y0+(a+quiet)*px,px,px);
   /* texts */
-  const T=(t,x,y,sz2,col,w)=>{c.font=`700 ${sz2}px ${fam}`;c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle=col;c.strokeStyle=col;c.lineJoin="round";c.lineWidth=w||0;c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=14;c.shadowOffsetY=4;if(w)c.strokeText(t,x,y);c.fillText(t,x,y);c.shadowColor="transparent"};
-  const fit=(t,max,sz2)=>{c.font=`700 ${sz2}px ${fam}`;while(c.measureText(t).width>max&&sz2>20){sz2-=2;c.font=`700 ${sz2}px ${fam}`}return sz2};
-  c.font=`700 112px ${fam}`;const lw=c.measureText("Lyricode").width,gw=c.measureText(">").width,tx=S/2-(gw+lw)/2;
+  const T=(t,x,y,sz2,col,w)=>{c.font=`800 ${sz2}px ${fam}`;c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle=col;c.strokeStyle=col;c.lineJoin="round";c.lineWidth=w||0;c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=14;c.shadowOffsetY=4;if(w)c.strokeText(t,x,y);c.fillText(t,x,y);c.shadowColor="transparent"};
+  const fit=(t,max,sz2)=>{c.font=`800 ${sz2}px ${fam}`;while(c.measureText(t).width>max&&sz2>20){sz2-=2;c.font=`800 ${sz2}px ${fam}`}return sz2};
+  c.font=`800 104px ${fam}`;const lw=c.measureText("Lyricode").width,gw=c.measureText(">").width,tx=S/2-(gw+lw)/2;
   c.textAlign="left";c.fillStyle="#d9a35e";c.strokeStyle="#d9a35e";c.lineWidth=5;c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=14;c.shadowOffsetY=4;c.strokeText(">",tx,176);c.fillText(">",tx,176);
   c.fillStyle="#fff";c.strokeStyle="#fff";c.strokeText("Lyricode",tx+gw,176);c.fillText("Lyricode",tx+gw,176);c.shadowColor="transparent";
   const t1=(title||"Song").trim();T(t1,540,926,fit(t1,880,78),"#fff",2.5);
