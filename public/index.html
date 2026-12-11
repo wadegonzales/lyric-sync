@@ -435,7 +435,7 @@ dialog[open]::backdrop{animation:pop .2s steps(4)}
 #home{min-width:0;min-height:0;overflow:auto;padding:30px 32px 44px;display:flex;flex-direction:column;align-items:stretch;
   background:linear-gradient(180deg,color-mix(in srgb,var(--v1,var(--acc)) 26%,var(--bg)) 0,color-mix(in srgb,var(--bg) 82%,transparent) 360px)}
 #home>*{width:100%;max-width:1100px}
-#greet{font:700 clamp(26px,3.4vw,40px)/1.1 'JetBrains Mono',monospace;margin:8px 0 6px;letter-spacing:-.03em}
+#greet{font:700 clamp(34px,5vw,56px)/1.1 'JetBrains Mono',monospace;margin:8px 0 6px;letter-spacing:-.03em}
 #hero .sub{margin:0 0 22px}
 #up{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;border-radius:12px;background:color-mix(in srgb,var(--text) 5%,transparent);border:1px solid var(--line);max-width:680px}
 #up #opt{width:100%}
@@ -1085,6 +1085,39 @@ body.ytbg.ytonly:has(#ytbox:not([hidden])) #stage{opacity:0;pointer-events:none;
 body.ytbg.ytonly:has(#ytbox:not([hidden])) #chNow{display:none}
 body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #lyFile,body.user label:has(#fDemo),body.user .foot.priv{display:none!important}
 .uAlt{margin:2px 0 0;font-size:13px;color:var(--dim)}.uAlt a{color:var(--acc);text-decoration:underline;text-underline-offset:3px}.uAlt a:hover{color:var(--text)}
+/* nav: the logo sits in the middle; the buttons come out of it when you hover or tap it */
+#nav{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:0!important;width:min(calc(100vw - 16px),980px);padding:8px 0 10px!important;pointer-events:none;transform:translateX(-50%)!important}
+#nav>*{pointer-events:auto}
+.navlogo,.navlogo:hover,.navlogo:active{background:none!important;box-shadow:none!important;border:0!important;border-radius:12px}
+.navlogo{grid-column:2;grid-row:1;justify-self:center;position:relative;z-index:2;width:clamp(66px,7.5vw,90px);aspect-ratio:785/526;padding:0;cursor:pointer;perspective:520px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.navlogo:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:12px}
+.lg3{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .2s ease-out}
+.lg3 img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;filter:drop-shadow(var(--dx,0px) var(--dy,5px) 7px #000c) drop-shadow(0 0 14px color-mix(in srgb,var(--acc) 22%,transparent))}
+.lgs{position:absolute;inset:0;opacity:0;transition:opacity .25s;-webkit-mask:url(/logo.png) center/contain no-repeat;mask:url(/logo.png) center/contain no-repeat;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc) 85%,#fff) 0,color-mix(in srgb,var(--acc) 40%,transparent) 28%,transparent 62%);mix-blend-mode:normal;transform:translateZ(14px)}
+.navlogo:hover .lgs,#nav.open .lgs{opacity:1}
+#nav .ng{grid-row:1;display:flex;gap:6px;align-items:flex-start;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s var(--ios),visibility 0s .35s}
+#nav .ng:first-child{grid-column:1;justify-self:end;justify-content:flex-end}
+#nav .ng:last-child{grid-column:3;justify-self:start}
+#nav.open .ng{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s var(--ios),visibility 0s}
+#nav .ng:first-child .nv{--d:46px}#nav .ng:last-child .nv{--d:-46px}
+#nav.open .nv{animation:navPop .5s var(--spring) backwards;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes navPop{from{opacity:0;transform:translateX(var(--d,0px)) scale(.35)}}
+@media(max-width:800px){
+  #nav{grid-template-columns:1fr;justify-items:center}
+  .navlogo,#nav .ng:first-child,#nav .ng:last-child{grid-column:1}
+  #nav .ng:first-child{grid-row:2;justify-self:center;justify-content:center;flex-wrap:wrap}
+  #nav .ng:last-child{grid-row:3;justify-self:center;justify-content:center;flex-wrap:wrap}
+  #nav.open .ng{background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:16px;padding:2px 6px;margin-top:6px}
+  #nav .ng:first-child .nv,#nav .ng:last-child .nv{--d:0px}
+  #nav.open .nv{animation-name:navPopM}
+}
+@keyframes navPopM{from{opacity:0;transform:translateY(-26px) scale(.4)}}
+#nav .nv{width:48px;min-width:0!important;padding:8px 0}
+#nav .nv .lb{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:max-content;pointer-events:none}
+#nav .nv.tipon .lb{margin-top:2px}
+@media(max-width:980px){#nav .ng{gap:0}}
+@media(max-width:560px){#nav .nv{width:44px}}
+@media(prefers-reduced-motion:reduce){#nav.open .nv{animation:none}.lg3{transition:none}}
 </style>
 </head>
 <body>
@@ -1126,7 +1159,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
       <button class="nv" id="nvHome"><i data-ic="home"></i><span class="lb">Home</span></button>
       <button class="nv" id="nvSearch" hidden><i data-ic="search"></i><span class="lb">Search</span></button>
     </div>
-    <h1 class="logo">Lyricode</h1>
+    <button type="button" id="navLogo" class="navlogo" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="lg3"><img src="/logo.png" alt="Lyricode" draggable="false"><i class="lgs" aria-hidden="true"></i></span></button>
     <div class="ng">
       <button class="nv" id="allBtn" aria-haspopup="dialog" hidden><i id="allIc"></i><span class="lb">Songs</span><span class="cnt" id="allN"></span></button>
       <button class="nv" id="nvSp" type="button" aria-label="Spotify"><i id="nvSpi"></i><span class="lb">Spotify</span></button>
@@ -1138,7 +1171,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
   </nav>
   <main id="home">
     <div id="hero">
-      <h2 id="greet">Welcome back</h2>
+      <h1 id="greet">Lyricode</h1>
       <p class="sub" id="sub">Drop a song. Watch the lyrics get written.</p>
     </div>
     <div id="up">
@@ -1803,7 +1836,6 @@ function renderLib(){
   $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=true;$("allN").textContent=libAll.length;$("allDlg").hidden=!has&&!spLive();
   const st=sorted.filter(x=>x.demo);$("starHd").hidden=DEMO||!st.length;fillView($("stars"),DEMO?[]:st.slice(0,RECENT),()=>st);
   if(typeof renderPlHome==="function")renderPlHome();
-  const h=new Date().getHours();$("greet").textContent=h<5?"Still up?":h<12?"Good morning":h<18?"Good afternoon":"Good evening";
   if($("allDlg").open)renderAll();
 }
 const hueOf=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h};
@@ -3663,6 +3695,34 @@ $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.t
 
 VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),VIS,m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;mark($("mVis"),vmode);
 setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont(fontK);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setView(view);setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
+/* nav logo: tilts toward the cursor with a shine, and the buttons come out of it (hover on a computer, tap on a phone) */
+(()=>{
+  const nav=$("nav"),lg=$("navLogo"),g3=lg.querySelector(".lg3");
+  let pinned=false,pt="",ct=0;
+  const set=o=>{nav.classList.toggle("open",o);lg.setAttribute("aria-expanded",String(o))};
+  [...nav.querySelectorAll(".ng")].forEach((g,gi)=>{const vis=[...g.querySelectorAll(":scope>.nv,:scope>.dd>.nv")];vis.forEach((b,k)=>b.style.setProperty("--i",gi===0?vis.length-1-k:k))});
+  lg.addEventListener("pointerdown",e=>{pt=e.pointerType});
+  lg.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){clearTimeout(ct);set(true)}});
+  nav.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")clearTimeout(ct)});
+  nav.addEventListener("pointerleave",e=>{if(e.pointerType!=="mouse"||pinned)return;clearTimeout(ct);ct=setTimeout(()=>{if(!nav.querySelector(".menu:not([hidden])"))set(false)},500)});
+  lg.addEventListener("click",()=>{
+    if(pt==="mouse"){pinned=!pinned;set(true)}
+    else{const o=!nav.classList.contains("open");pinned=o;set(o)}
+    pt="";
+  });
+  nav.addEventListener("click",e=>{const b=e.target.closest(".nv");if(!b||b.closest(".dd"))return;if(!pinned)setTimeout(()=>{if(!nav.querySelector(".menu:not([hidden])")&&!matchMedia("(hover:hover)").matches)set(false)},180)});
+  document.addEventListener("pointerdown",e=>{if(!nav.contains(e.target)){pinned=false;if(nav.classList.contains("open"))set(false)}});
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&nav.classList.contains("open")&&!document.querySelector("dialog[open]")){pinned=false;set(false)}});
+  const calm=matchMedia("(prefers-reduced-motion:reduce)");
+  lg.addEventListener("pointermove",e=>{
+    if(calm.matches)return;
+    const r=lg.getBoundingClientRect(),px=((e.clientX-r.left)/r.width-.5)*2,py=((e.clientY-r.top)/r.height-.5)*2;
+    g3.style.setProperty("--rx",(-py*26).toFixed(1)+"deg");g3.style.setProperty("--ry",(px*30).toFixed(1)+"deg");g3.style.setProperty("--sc","1.14");
+    g3.style.setProperty("--mx",((px+1)*50).toFixed(0)+"%");g3.style.setProperty("--my",((py+1)*50).toFixed(0)+"%");
+    g3.style.setProperty("--dx",(-px*9).toFixed(1)+"px");g3.style.setProperty("--dy",(6-py*7).toFixed(1)+"px");
+  });
+  lg.addEventListener("pointerleave",()=>["--rx","--ry","--sc","--mx","--my","--dx","--dy"].forEach(k=>g3.style.removeProperty(k)));
+})();
 boot();
 
 /* labels show only when an icon is clicked */
