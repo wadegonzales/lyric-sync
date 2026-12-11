@@ -1602,7 +1602,7 @@ $("nvAcct").onclick=()=>{
   store.set("ls-key","");store.set("ls-off","[]");try{sessionStorage.removeItem("ls-role")}catch{}
   (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).catch(()=>{}).then(()=>location.reload());
 };
-async function startApp(){await loadLib();if(!DEMO_PATH)loadPl();openFromUrl();if(!GUEST&&!USER)loadSettings()}
+async function startApp(){const link=/[?&](yt|s)=/.test(location.search);await loadLib();if(!DEMO_PATH)loadPl();openFromUrl();if(!GUEST&&!USER)loadSettings();if(!link&&!DEMO_PATH)await resumeLocal();resBoot=false}
 async function boot(){
   if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
   accessKey=store.get("ls-key")||"";
@@ -2187,11 +2187,11 @@ function openSong(song,src,id){
   newPlayer(src||"",id);build();chUI();setCvBg(song.cover);
   const keep=miniMode&&stayMini;stayMini=false;
   if(miniMode&&!keep)leaveMini();
-  if(keep){setEdit(false);setMedia();showNp();miniInfo();setCvBg("");resetUndo();$("bEdit").hidden=!canEdit();offSoon(song,id);player.play();miniSync();return}
+  if(keep){setEdit(false);setMedia();showNp();miniInfo();setCvBg("");resetUndo();$("bEdit").hidden=!canEdit();offSoon(song,id);if(!noAuto)player.play();miniSync();return}
   $("intro").hidden=true;$("stage").hidden=false;$("back").hidden=false;
   $("viz").hidden=!vizWanted;sizeViz();setEdit(false);setMedia();showNp();resetUndo();$("bEdit").hidden=!canEdit();
   offSoon(song,id);
-  player.play();cancelAnimationFrame(raf);loop();wake();
+  if(!noAuto)player.play();cancelAnimationFrame(raf);loop();wake();
 }
 
 /* ---------- grouping by pauses, rendering styles ---------- */
@@ -3422,6 +3422,30 @@ fillMenu($("mStyle"),[["line","Line by line"],["type","Fast typing"],["word","Wo
 let devId=store.get("ls-dev");if(!devId){devId=Math.random().toString(36).slice(2,12);store.set("ls-dev",devId)}
 const devName=(()=>{const u=navigator.userAgent;return /iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?"Android phone":/Mac/.test(u)?"Mac":/Windows/.test(u)?"Windows PC":/Linux/.test(u)?"Linux PC":"another device"})();
 let handMyTs=0,handSeen=0,handBusy=false,handPause=false;
+/* keep playing after a refresh: remember the song, queue and position on this device, and pick them up again when the page loads */
+let resBoot=true,noAuto=false;
+const resWho=()=>USER?"u:"+USER.name:GUEST?"g":"a";
+function resSave(){
+  if(resBoot)return;
+  try{
+    if(!curSong||!player||!curEntry&&!curId&&!curSong.yt||player.ended||($("stage").hidden&&!miniMode)){store.set("ls-resume","");return}
+    store.set("ls-resume",JSON.stringify({who:resWho(),e:entryOf(curSong,curId),t:player.currentTime||0,playing:!player.paused,q:queue.slice(0,60),qPos,ts:Date.now()}));
+  }catch{}
+}
+async function resumeLocal(){
+  let o=null;try{o=JSON.parse(store.get("ls-resume")||"null")}catch{}
+  if(!o||o.who!==resWho()||!o.e||Date.now()-o.ts>12*3600000)return;
+  const e={...o.e};if(!e.id&&(e.yt||e.vid)&&!e.spId){e.pend=true;e.vid=e.vid||e.yt;e.yt=""}
+  if(o.q&&o.q.length&&o.qPos>=0&&o.qPos<o.q.length){queue=o.q.map(x=>({...x}));qPos=o.qPos;curEntry=null}else{queue=[e];qPos=0;curEntry=null}
+  resumeAt=Math.max(0,+o.t||0);renderQ();
+  noAuto=!o.playing&&!o.e.spId;                               // it was paused: open it paused, without a blip of sound
+  try{await playQ(qPos)}catch{noAuto=false;return}
+  noAuto=false;const t0=Date.now();
+  if(!o.playing&&o.e.spId){const stop=()=>{try{if(player&&!player.paused)player.pause()}catch{}};[700,1600,2600].forEach(ms=>setTimeout(()=>{if(Date.now()-t0<3000)stop()},ms))}
+  else if(o.playing)setTimeout(()=>{try{if(player&&player.paused)toast("Your browser blocked the sound after the refresh. Press play to continue.",6000)}catch{}},3500);
+}
+setInterval(()=>{if(player&&!player.paused)resSave()},2000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)resSave()});addEventListener("pagehide",resSave);
 const handLive=()=>!DEMO&&!GUEST&&$("lock").hidden&&!!curSong&&(!!curSong.yt||!!curId)&&!!player&&!!curEntry;
 async function handPush(force){
   if(handPause||handBusy||!handLive())return;
