@@ -76,17 +76,26 @@ h1{text-shadow:var(--tsh)}
 body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr #np,body.nolyr #bar,body.nolyr #chStat{display:none!important}
 @media(max-height:560px){#av .avc{width:min(40vh,60vw)}#av{gap:8px;padding-top:50px}#av .avb #avPlay{width:54px;height:54px}}
 #opts>.dd{display:none!important}
-.cust{width:min(600px,96vw)}.cust .dh .lbtn{margin-right:8px}.cust .cb{overflow:auto;padding:4px 18px 22px;display:flex;flex-direction:column;gap:6px}
-.cust section{padding:12px 0 8px;border-top:1px solid var(--line)}.cust section:first-child{border-top:0}.cust h3{margin:0 0 8px;font:600 15px 'JetBrains Mono',monospace;color:var(--acc)}.cust h4{margin:12px 0 6px;font:500 11.5px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
-.cust .chint{margin:-4px 0 8px;font-size:12px;opacity:.6}
-.crow{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:10px;align-items:center;padding:4px 0;font-size:13px}.crow>span{opacity:.85}
-.csl{display:flex;align-items:center;gap:10px;min-width:0}.csl input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.csl b{min-width:54px;text-align:right;font:500 12px 'JetBrains Mono',monospace;opacity:.8}.crs{border:0;background:none;color:var(--acc);cursor:pointer;font-size:15px;padding:2px 4px}
-.ccol{width:44px;height:30px;border:1px solid var(--line);border-radius:6px;background:none;padding:2px;cursor:pointer}
-.cust .menu.keep{position:static!important;display:flex!important;flex-wrap:wrap;gap:6px;min-width:0;width:auto;padding:0;border:0;background:none;box-shadow:none;animation:none!important;transform:none}
-.cust .menu.keep button{width:auto;border:1px solid var(--line)!important;border-radius:999px!important;padding:7px 13px;font-size:13px;gap:8px;text-shadow:none}.cust .menu.keep button svg{display:none}
-.cust .menu.keep button[aria-checked=true]{border-color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 14%,transparent)!important}
-.cust .menu.keep .fnt{min-width:0;padding:6px 12px 6px 8px}.cust .menu.keep .fnt i{width:auto;font-size:19px}.cust .sw{width:14px;height:14px;border-radius:50%;border:1px solid #fff4;flex:none}
-.cust .tg{padding:7px 2px}.cust .zoom{padding:0;min-width:0}
+/* customize window: a settings page. Name and description on the left, the choices on the right */
+.cust{width:min(1120px,96vw);max-height:92vh}.cust .dh{padding:14px 18px 6px}.cust .dh .lbtn{margin-right:4px}
+.cust .cb{overflow:auto;padding:0 26px 30px;display:flex;flex-direction:column}
+.cust section{padding:6px 0 4px;border-top:0}.cust h3{margin:26px 0 4px;font:600 13px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.cset{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 48px;padding:16px 0;align-items:start}.cset.wide{grid-template-columns:1fr}
+.cl .ct{display:flex;align-items:center;gap:9px;font:600 15px 'JetBrains Mono',monospace;color:var(--text);margin-bottom:7px}
+.cl .ci{display:inline-grid;place-items:center;color:var(--text);opacity:.8}.cl .ci svg{width:16px;height:16px;transform:none!important;filter:none!important}
+.cl p{margin:0;font-size:13.5px;line-height:1.55;color:var(--dim);max-width:62ch}
+.cr{min-width:0}
+.cseg,.cust .menu.keep{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;position:static!important;min-width:0;width:auto;padding:0;border:0;background:none;box-shadow:none;animation:none!important;transform:none}
+.cset.wide .menu.keep{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.cseg button,.cust .menu.keep button{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:40px;padding:9px 12px;border:0!important;border-radius:8px!important;background:color-mix(in srgb,var(--text) 5%,var(--bg))!important;color:var(--dim);font:500 13.5px 'JetBrains Mono',monospace;text-align:center;text-shadow:none;cursor:pointer;transition:background .15s,color .15s}
+.cseg button:hover,.cust .menu.keep button:hover{background:color-mix(in srgb,var(--text) 11%,var(--bg))!important;color:var(--text)}
+.cseg button[aria-pressed=true],.cust .menu.keep button[aria-checked=true]{background:color-mix(in srgb,var(--text) 20%,var(--bg))!important;color:var(--text)}
+.cust .menu.keep button svg{display:none}.cust .menu.keep .fnt{justify-content:flex-start;min-width:0}.cust .menu.keep .fnt i{width:auto;font-size:19px;margin-right:2px}.cust .sw{width:14px;height:14px;border-radius:50%;border:1px solid #fff4;flex:none}
+.csl{display:flex;align-items:center;gap:12px;min-width:0}.csl input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.csl b{min-width:64px;text-align:right;font:500 13px 'JetBrains Mono',monospace;color:var(--text)}.crs{border:0;background:none;color:var(--acc);cursor:pointer;font-size:16px;padding:2px 4px}
+.ccol{width:56px;height:38px;border:0;border-radius:8px;background:color-mix(in srgb,var(--text) 5%,var(--bg));padding:4px;cursor:pointer}
+.cust .zoom{padding:0;min-width:0;gap:10px}.cust .zoom .lab{display:none}
+.cr>.lbtn{width:100%;min-height:40px}
+@media(max-width:820px){.cset{grid-template-columns:1fr;gap:12px}.cust .cb{padding:0 16px 26px}}
 /* peek: while a slider is held, the window fades to 10% (the slider you hold stays 100%) so the lyrics show the change live */
 .cust,.cust .dh,.cust section>*{transition:opacity .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease}
 .cust input[type=range]{touch-action:none}
@@ -3215,7 +3224,7 @@ fillMenu($("mTheme"),THEMES,t=>setTheme(t));
 ["mThemeH","mThemeL"].forEach(id=>fillMenu($(id),THEMES,t=>setTheme(t)));   // same theme picker on the home page and the login page
 wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
 $("bThemeH").firstChild.innerHTML=IC.theme;$("bThemeL").innerHTML=IC.theme;
-fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>setCam(m));
+fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>{c3clear();setCam(m)});
 fillMenu($("mStyle"),[["line","Line by line"],["type","Fast typing"],["word","Word glow"]],s=>setStyle(s));
 /* ---------- continue on another device (admin): the song, position and queue follow you ---------- */
 let devId=store.get("ls-dev");if(!devId){devId=Math.random().toString(36).slice(2,12);store.set("ls-dev",devId)}
@@ -3314,7 +3323,7 @@ function custApply(){
   document.body.classList.toggle("nograin",c.grain===0);document.body.classList.toggle("nocur",c.cur===0);
   if(typeof chRelayout==="function")setTimeout(chRelayout,150);
 }
-function custSet(k,v){if(v==null||v==="")delete cust[k];else cust[k]=v;store.set("ls-cust",JSON.stringify(cust));custApply()}
+function custSet(k,v){if(v==null||v==="")delete cust[k];else cust[k]=v;store.set("ls-cust",JSON.stringify(cust));custApply();if(k[0]==="c"&&k[1]==="3")try{applyCam()}catch{}}
 /* ---------- lyrics font ---------- */
 const FONTS=[
  ["jb","JetBrains Mono","'JetBrains Mono',monospace",500,1,null],
@@ -3395,8 +3404,13 @@ function setTheme(t){
 }
 function applyCam(){
   const k=matchMedia("(max-width:700px)").matches?.6:1,c=editing?CAMS.front:CAMS[cam];
-  screenEl.style.transform=`translate(-50%,-50%) rotateY(${c.y*k}deg) rotateX(${c.x*k}deg) rotateZ(${c.z*k}deg)`;
+  const o=editing?{}:cust,n=(v,d)=>o[v]!=null?+o[v]:d;
+  const ry=n("c3y",c.y),rx=n("c3x",c.x),rz=n("c3z",c.z),ox=n("c3ox",0),oy=n("c3oy",0),sc=n("c3s",100)/100;
+  screenEl.style.transform=`translate(calc(-50% + ${ox}px),calc(-50% + ${oy}px)) rotateY(${ry*k}deg) rotateX(${rx*k}deg) rotateZ(${rz*k}deg)`+(sc!==1?` scale(${sc})`:"");
+  parEl.style.perspective=o.c3p!=null?o.c3p+"px":"";
 }
+const C3KEYS=["c3y","c3x","c3z","c3p","c3ox","c3oy","c3s"];
+function c3clear(){let h=0;C3KEYS.forEach(k=>{if(cust[k]!=null){delete cust[k];h=1}});if(h){store.set("ls-cust",JSON.stringify(cust));applyCam()}}
 function setCam(m){cam=m;store.set("ls-cam",m);mark($("mCam"),m);applyCam();if(m==="flat")parEl.style.transform=""}
 function setStyle(s){style=s;store.set("ls-style",s);mark($("mStyle"),s);if(lines.length)rebuildKeep();else ul.dataset.style=s}
 function setZoom(v){
@@ -3994,104 +4008,108 @@ let qJustDropped=false;
   $("qDlg").addEventListener("close",()=>finish(false));
   addEventListener("keydown",e=>{if(e.key==="Escape"&&st&&st.drag)finish(false)});
 })();
-/* ---------- customize window: one button, everything in it ---------- */
+/* ---------- customize window: one button, everything in it (settings-page layout) ---------- */
 (function(){
   const dlg=document.createElement("dialog");dlg.id="custDlg";dlg.className="cust";dlg.setAttribute("aria-labelledby","custT");
-  dlg.innerHTML='<div class="dh"><button class="ib back3d" id="custX" type="button" aria-label="Close"><span>&lt;&lt;&lt;</span></button><h2 id="custT">Customize</h2><span class="sp"></span><button class="lbtn" id="custReset" type="button">Reset all</button></div><div class="cb" id="custB"></div>';
+  dlg.innerHTML='<div class="dh"><button class="ib back3d" id="custX" type="button" aria-label="Close"><span>&lt;&lt;&lt;</span></button><h2 id="custT">Customize</h2><span class="sp"></span><button class="lbtn" id="custReset" type="button">Reset all</button></div><div class="cb" id="custB"></div><div id="custHold" hidden></div>';
   document.body.appendChild(dlg);
-  const B=$("custB"),secs={};
-  const sec=(id,title,hint)=>{const s=document.createElement("section");s.innerHTML="<h3></h3>"+(hint?"<p class='chint'></p>":"");s.firstChild.textContent=title;if(hint)s.lastChild.textContent=hint;B.append(s);secs[id]=s;return s};
-  const sub=(s,t)=>{const h=document.createElement("h4");h.textContent=t;s.append(h)};
-  const row=(s,label,node)=>{const r=document.createElement("div");r.className="crow";const l=document.createElement("span");l.textContent=label;r.append(l,node);s.append(r);return r};
-  const redraw=[];
-  function slider(s,label,key,min,max,step,def,fmt,hint){
-    const wrap=document.createElement("div");wrap.className="csl";
-    const inp=document.createElement("input");inp.type="range";inp.min=min;inp.max=max;inp.step=step;inp.setAttribute("aria-label",label);
-    const val=document.createElement("b"),rs=document.createElement("button");rs.type="button";rs.className="crs";rs.textContent="↺";rs.title="Back to the theme's own setting";rs.setAttribute("aria-label","Reset "+label);
-    const show=()=>{const v=cust[key]!=null?cust[key]:def;inp.value=v;val.textContent=fmt(v);rs.style.visibility=cust[key]!=null?"visible":"hidden";if(hint)val.title=hint};
+  const B=$("custB"),hold=$("custHold"),redraw=[];
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const sec=title=>{const s=el("section");s.append(el("h3","",title));B.append(s);return s};
+  function setting(s,{title,desc,icon,node,wide}){
+    const r=el("div","cset"+(wide?" wide":"")),l=el("div","cl"),t=el("div","ct"),ic=el("i","ci");
+    ic.innerHTML=IC[icon]||IC.cust;t.append(ic,el("span","",title));l.append(t);if(desc)l.append(el("p","",desc));
+    const c=el("div","cr");c.append(node);r.append(l,c);s.append(r);return r;
+  }
+  function seg(opts,get,set){                                // a row of buttons, one selected (like off / on)
+    const w=el("div","cseg");w.setAttribute("role","group");
+    opts.forEach(([v,label])=>{const b=el("button","",label);b.type="button";b.onclick=()=>{set(v);show()};w.append(b);b._v=v});
+    const show=()=>{const g=get();[...w.children].forEach(b=>b.setAttribute("aria-pressed",String(b._v===g)))};
+    redraw.push(show);show();return w;
+  }
+  const onoff=[[0,"off"],[1,"on"]];
+  function checkbox(s,id,title,desc,icon){                   // an existing on/off checkbox: it stays in the page (its code still runs), the buttons drive it
+    const lab=$(id).closest("label");hold.append(lab);const i=$(id);
+    setting(s,{title,desc,icon,node:seg(onoff,()=>i.checked?1:0,v=>{i.checked=!!v;i.dispatchEvent(new Event("change",{bubbles:true}))})});
+  }
+  function toggle(s,key,defOn,title,desc,icon){
+    setting(s,{title,desc,icon,node:seg(onoff,()=>(cust[key]==null?defOn:!!cust[key])?1:0,v=>custSet(key,!!v===defOn?null:v))});
+  }
+  function slider(s,key,min,max,step,def,fmt,title,desc,icon){
+    const w=el("div","csl"),inp=el("input");inp.type="range";inp.min=min;inp.max=max;inp.step=step;inp.setAttribute("aria-label",title);
+    const val=el("b"),rs=el("button","crs","↺");rs.type="button";rs.title="Back to the theme's own setting";rs.setAttribute("aria-label","Reset "+title);
+    const show=()=>{const v=cust[key]!=null?cust[key]:(typeof def==="function"?def():def);inp.value=v;val.textContent=fmt(v);rs.style.visibility=cust[key]!=null?"visible":"hidden"};
     inp.oninput=()=>{custSet(key,+inp.value);show()};rs.onclick=()=>{custSet(key,null);show()};
-    wrap.append(inp,val,rs);row(s,label,wrap);redraw.push(show);show();
+    w.append(inp,val,rs);redraw.push(show);show();setting(s,{title,desc,icon,node:w});
   }
-  function toggle(s,label,key,defOn){
-    const l=document.createElement("label");l.className="tg";const i=document.createElement("input");i.type="checkbox";
-    const show=()=>{i.checked=cust[key]==null?defOn:!!cust[key]};
-    i.onchange=()=>custSet(key,i.checked===defOn?null:(i.checked?1:0));
-    l.append(i,document.createTextNode(" "+label));s.append(l);redraw.push(show);show();
-  }
-  function color(s,label,key,fallback){
-    const wrap=document.createElement("div");wrap.className="csl";
-    const inp=document.createElement("input");inp.type="color";inp.className="ccol";inp.setAttribute("aria-label",label);
-    const rs=document.createElement("button");rs.type="button";rs.className="lbtn";rs.textContent="Auto";
+  function color(s,key,fallback,title,desc,icon){
+    const w=el("div","csl"),inp=el("input","ccol");inp.type="color";inp.setAttribute("aria-label",title);
+    const rs=el("button","lbtn","Auto");rs.type="button";
     const show=()=>{inp.value=cust[key]||fallback();rs.style.visibility=cust[key]?"visible":"hidden"};
     inp.oninput=()=>{custSet(key,inp.value);show()};rs.onclick=()=>{custSet(key,null);show()};
-    wrap.append(inp,rs);row(s,label,wrap);redraw.push(show);show();
+    w.append(inp,rs);redraw.push(show);show();setting(s,{title,desc,icon,node:w});
   }
-  const moved=(s,label,el)=>{if(el.classList.contains("menu")){el.hidden=false;el.classList.add("keep");s.append(el)}else{row(s,label,el)}};
+  const menu=(s,id,title,desc,icon,wide)=>{const m=$(id);m.hidden=false;m.classList.add("keep");setting(s,{title,desc,icon,node:m,wide})};
+  const zoomRow=(s,id,title,desc,icon)=>setting(s,{title,desc,icon,node:$(id).closest(".zoom")});
   const cssv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim()||"#888";
   const hex=c=>{const x=document.createElement("canvas").getContext("2d");x.fillStyle="#000";x.fillStyle=c;const v=x.fillStyle;return v[0]==="#"?v:"#888888"};
 
-  /* theme */
-  let s=sec("th","Theme");moved(s,"",$("mTheme"));
-  THEMES.forEach(([k])=>{                                   // a little colour chip on each theme button
+  let s=sec("theme");
+  menu(s,"mTheme","theme","The overall look. Album blend takes its colours from the song's cover. Lite turns the heavy effects off for slower computers.","theme");
+  THEMES.forEach(([k])=>{
     const b=$("mTheme").querySelector('[data-k="'+k+'"]');if(!b)return;
     const p=document.createElement("div");p.dataset.theme=k;p.style.cssText="position:absolute;visibility:hidden";document.body.append(p);
     const cs=getComputedStyle(p),bg=cs.getPropertyValue("--bg").trim()||"#111",ac=cs.getPropertyValue("--acc").trim()||"#d9a35e";p.remove();
-    const i=document.createElement("i");i.className="sw";i.style.background=k==="album"?"linear-gradient(135deg,#7a4ea3,#e0605a 55%,#f0b34a)":`linear-gradient(135deg,${bg} 50%,${ac} 50%)`;b.prepend(i);
+    const i=el("i","sw");i.style.background=k==="album"?"linear-gradient(135deg,#7a4ea3,#e0605a 55%,#f0b34a)":`linear-gradient(135deg,${bg} 50%,${ac} 50%)`;b.prepend(i);
   });
-  color(s,"Accent colour","acc",()=>hex(cssv("--acc")));
-  color(s,"Text colour","txt",()=>hex(cssv("--text")));
+  color(s,"acc",()=>hex(cssv("--acc")),"accent colour","The colour of highlights, the playing line, sliders and the scrollbar. Auto follows the theme.","cust");
+  color(s,"txt",()=>hex(cssv("--text")),"text colour","The colour of the lyrics and of the text in the app. Auto follows the theme.","font");
 
-  /* background */
-  s=sec("bg","Background","The blurred picture behind the lyrics comes from the album cover or the YouTube thumbnail.");
-  const tcv=$("tCv").closest("label");s.append(tcv);
-  slider(s,"Blur","blur",0,120,2,42,v=>v+" px");
-  slider(s,"Brightness","br",10,150,5,50,v=>v+"%");
-  slider(s,"Colour strength","sat",0,250,10,140,v=>v+"%");
-  slider(s,"Visibility","op",0,100,5,85,v=>v+"%");
-  [["tSpec"],["tBars"],["tYv"]].forEach(([id])=>s.append($(id).closest("label")));
-  toggle(s,"Film grain","grain",true);
+  s=sec("background");
+  checkbox(s,"tCv","album background","Shows the album cover, or the YouTube thumbnail, blurred behind the lyrics, and tints the colours from it.","card");
+  slider(s,"blur",0,120,2,42,v=>v+" px","blur","How soft the background picture is. 0 is the sharp cover.","cust");
+  slider(s,"br",10,150,5,50,v=>v+"%","brightness","How bright the background picture is. Lower is better for reading the lyrics.","cust");
+  slider(s,"sat",0,250,10,140,v=>v+"%","colour strength","How vivid the colours of the background picture are.","cust");
+  slider(s,"op",0,100,5,85,v=>v+"%","visibility","How much of the background picture shows through. 0 hides it.","cust");
+  checkbox(s,"tSpec","spectrum background","A moving sound visual behind the lyrics. Pick which one under effects.","vis");
+  checkbox(s,"tBars","black bars","The cinematic black bars at the top and bottom of the screen.","cam");
+  checkbox(s,"tYv","show the youtube video","Shows the video itself for YouTube songs, instead of only the lyrics.","cam");
+  toggle(s,"grain",true,"film grain","The light moving grain over the picture in the cinematic look.","cust");
 
-  /* text */
-  s=sec("tx","Text and font");sub(s,"Font");moved(s,"",$("mFont"));
-  sub(s,"Size and shape");
-  moved(s,"Lyric size",$("zr").closest(".zoom"));
-  moved(s,"Upcoming lines",$("gr").closest(".zoom"));
-  slider(s,"Weight","wt",300,900,100,500,v=>v);
-  slider(s,"Line spacing","lh",110,220,5,150,v=>(v/100).toFixed(2));
-  slider(s,"Letter spacing","ls",-20,30,1,0,v=>(v/100).toFixed(2)+" em");
-  toggle(s,"Glow behind the text","glow",true);
-  sub(s,"Lyric style");moved(s,"",$("mStyle"));
+  s=sec("text");
+  menu(s,"mFont","font","The typeface of the lyrics. Fonts load from Google Fonts, so they need a connection the first time.","font",true);
+  zoomRow(s,"zr","lyric size","How large the lyrics are on screen.","zoom");
+  zoomRow(s,"gr","upcoming lines","How bright the lines that haven't played yet are.","zoom");
+  slider(s,"wt",300,900,100,500,v=>v,"weight","How thick the letters are. Fonts with fewer weights jump between steps.","font");
+  slider(s,"lh",110,220,5,150,v=>(v/100).toFixed(2),"line spacing","The space between lines of one lyric.","font");
+  slider(s,"ls",-20,30,1,0,v=>(v/100).toFixed(2)+" em","letter spacing","The space between letters. Negative squeezes them together.","font");
+  toggle(s,"glow",true,"glow behind the text","The soft shadow and glow that lifts the lyrics off the background.","font");
+  menu(s,"mStyle","lyric style","Line by line lights the whole line. Fast typing writes it letter by letter. Word glow lights each word as it is sung.","style");
 
-  /* effects */
-  s=sec("fx","Effects and camera");
-  sub(s,"Camera angle");moved(s,"",$("mCam"));
-  sub(s,"Sound visual");moved(s,"",$("mVis"));
-  slider(s,"Sound effect opacity","vz",0,100,5,75,v=>v+"%");
-  sub(s,"Extras");
-  s.append($("tPar").closest("label"));
-  toggle(s,"Cursor effect","cur",true);
-  const nl=document.createElement("button");nl.type="button";nl.className="lbtn";nl.textContent="Show only the big cover (no lyrics)";nl.onclick=()=>{dlg.close();setAlbum(true)};s.append(nl);
+  s=sec("effects");
+  menu(s,"mCam","camera angle","The tilt of the lyric screen. 2D is flat and the lightest on the computer. Picking one resets the 3D sliders below.","cam");
+  const cp=()=>CAMS[cam]||CAMS.front,deg=v=>v+"°",px=v=>v+" px";
+  slider(s,"c3y",-75,75,1,()=>cp().y,deg,"3D · turn left / right","Rotates the lyric screen around its vertical axis, like opening a door.","cam");
+  slider(s,"c3x",-30,80,1,()=>cp().x,deg,"3D · lean back / forward","Tips the top of the screen away from you or towards you.","cam");
+  slider(s,"c3z",-45,45,1,()=>cp().z,deg,"3D · roll","Spins the screen like a wheel, clockwise or the other way.","cam");
+  slider(s,"c3p",250,3000,50,850,px,"3D · depth (perspective)","How strong the 3D effect looks. Small is dramatic and stretched, large is almost flat.","cam");
+  slider(s,"c3ox",-400,400,5,0,px,"3D · move sideways","Slides the lyric screen left or right.","cam");
+  slider(s,"c3oy",-300,300,5,0,px,"3D · move up / down","Slides the lyric screen up or down.","cam");
+  slider(s,"c3s",40,160,5,100,v=>v+"%","3D · size","Makes the whole lyric screen bigger or smaller.","zoom");
+  menu(s,"mVis","sound visual","The animation that moves with the music. It shows when the spectrum background is on.","vis");
+  slider(s,"vz",0,100,5,75,v=>v+"%","sound effect opacity","How strong the sound visual is. Hold the slider to see the lyrics behind this window.","vis");
+  checkbox(s,"tPar","parallax","The lyrics drift slightly as you move the mouse or tilt the phone.","cam");
+  toggle(s,"cur",true,"cursor effect","The glow that follows the mouse pointer.","cust");
+  const nl=el("button","lbtn","show only the cover");nl.type="button";nl.onclick=()=>{dlg.close();setAlbum(true)};
+  setting(s,{title:"no-lyrics mode",desc:"Hides the lyrics and shows the big cover with the title and the seek bar in the middle.",icon:"card",node:nl});
 
-  /* hold or drag a slider: the window fades to 10% so you can see the change, and that slider stays at full strength */
-  toggle(secs.fx,"Fade this window while I drag a slider","nofade",true);
-  const fadeOn=()=>cust.nofade!==0;
-  let liveRow=null;
-  const endDrag=()=>{if(!liveRow)return;liveRow.classList.remove("live");liveRow=null;dlg.classList.remove("drag")};
-  dlg.addEventListener("pointerdown",e=>{
-    const r=e.target.closest&&e.target.closest("input[type=range]");if(!r||!fadeOn())return;
-    liveRow=r.closest(".crow")||r.parentElement;liveRow.classList.add("live");dlg.classList.add("drag");
-  });
-  ["pointerup","pointercancel","touchend","touchcancel","blur"].forEach(t=>addEventListener(t,endDrag,true));
-  dlg.addEventListener("close",endDrag);
-
-  /* the old top-right buttons are replaced by one */
   const sync=()=>{redraw.forEach(f=>f());mark($("mTheme"),document.documentElement.dataset.theme);mark($("mFont"),fontK);mark($("mCam"),cam);mark($("mStyle"),style);mark($("mVis"),vmode)};
   const open=()=>{closeMenus();dlg.showModal();sync();FONTS.forEach(loadFont)};
   $("bCust").innerHTML=IC.cust;$("bCust").onclick=open;$("bCustH").firstChild.innerHTML=IC.cust;$("bCustH").onclick=open;
   $("custX").onclick=()=>dlg.close();
   $("custReset").onclick=()=>{
     if(!confirm("Reset the theme, font and every customisation to the defaults?"))return;
-    cust={};store.set("ls-cust","{}");custApply();setTheme("cinematic");setFont("jb");setZoom(100);setGhost(22);setCam("front");setStyle("line");sync();toast("Everything is back to the defaults.",3000);
+    cust={};store.set("ls-cust","{}");custApply();setTheme("cinematic");setFont("jb");setZoom(100);setGhost(22);setCam("front");applyCam();setStyle("line");sync();toast("Everything is back to the defaults.",3000);
   };
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
   dlg.addEventListener("click",()=>setTimeout(sync,0));
@@ -4101,10 +4119,7 @@ let qJustDropped=false;
   });
   /* hold a slider: fade the window so the lyrics behind it show the change */
   let peekT=0;
-  const peekOn=el=>{
-    const r=el.closest("section>*");if(!r)return;
-    dlg.querySelectorAll(".peeking").forEach(x=>x.classList.remove("peeking"));r.classList.add("peeking");dlg.classList.add("peek");
-  };
+  const peekOn=elm=>{const r=elm.closest("section>*");if(!r)return;dlg.querySelectorAll(".peeking").forEach(x=>x.classList.remove("peeking"));r.classList.add("peeking");dlg.classList.add("peek")};
   const peekOff=()=>{clearTimeout(peekT);dlg.classList.remove("peek");dlg.querySelectorAll(".peeking").forEach(x=>x.classList.remove("peeking"))};
   dlg.addEventListener("pointerdown",e=>{if(e.target.matches&&e.target.matches('input[type=range]'))peekOn(e.target)},true);
   ["pointerup","pointercancel","touchend","touchcancel"].forEach(t=>addEventListener(t,peekOff,true));addEventListener("blur",peekOff);
