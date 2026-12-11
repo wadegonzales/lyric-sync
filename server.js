@@ -1008,13 +1008,13 @@ const isoSecs = (d) => { const m = String(d || "").match(/^PT(?:(\d+)H)?(?:(\d+)
 const BAD_VER = /\b(live|cover|remix|karaoke|instrumental|sped ?up|slowed|reverb|8d|nightcore|reaction|tutorial|lesson|mashup|acoustic|piano version)\b/i;
 app.get("/api/spotify/match", wrap(async (req, res) => {
   if (!process.env.YOUTUBE_API_KEY) return res.status(501).json({ error: "YouTube search is not set up yet. Add YOUTUBE_API_KEY in Render.", setup: true });
-  const title = String(req.query.title || "").trim().slice(0, 160), artist = String(req.query.artist || "").trim().slice(0, 160), secs = Math.max(0, +req.query.secs || 0);
+  const title = String(req.query.title || "").trim().slice(0, 160), artist = String(req.query.artist || "").trim().slice(0, 160), secs = Math.max(0, +req.query.secs || 0), pref = req.query.pref === "audio" ? "audio" : "video";
   if (!title) return res.status(400).json({ error: "Missing song title." });
-  const key = "m:" + (artist + "|" + title + "|" + Math.round(secs)).toLowerCase(), hit = spCache.get(key);
+  const key = "m:" + pref + (artist + "|" + title + "|" + Math.round(secs)).toLowerCase(), hit = spCache.get(key);
   if (hit && Date.now() - hit.t < 6 * 3600000) return res.json(hit.v);
   if (!ytGate(req, res, 1)) return;
   try {
-    const q = (artist.split(",")[0] + " " + title).trim();
+    const q = (artist.split(",")[0] + " " + title + (pref === "video" ? " official music video" : "")).trim();
     let items = (await ytApi("search", { part: "snippet", type: "video", maxResults: "6", videoEmbeddable: "true", videoCategoryId: "10", q })).items || [];
     if (!items.length) items = (await ytApi("search", { part: "snippet", type: "video", maxResults: "6", videoEmbeddable: "true", q })).items || [];
     items = items.filter((i) => i.id && i.id.videoId);
@@ -1026,8 +1026,14 @@ app.get("/api/spotify/match", wrap(async (req, res) => {
       const t = unent(i.snippet.title), ch = unent(i.snippet.channelTitle), d = dur.get(i.id.videoId) || 0;
       let sc = secs && d ? Math.min(90, Math.abs(d - secs)) : 25;
       if (BAD_VER.test(t + " " + ch) && !BAD_VER.test(title)) sc += 40;
-      if (/- topic$/i.test(ch)) sc -= 12; else if (a1 && normName(ch).includes(a1)) sc -= 8;
-      if (/\blyrics?\b/i.test(t)) sc += 4;
+      if (pref === "video") {                                   // the real music video, not the audio-only upload
+        if (/official\s*(music\s*)?video|official\s*mv\b|\bm\/?v\b/i.test(t)) sc -= 14;
+        if (/- topic$/i.test(ch)) sc += 8; else if (a1 && normName(ch).includes(a1)) sc -= 8;
+        if (/\b(audio|lyrics?|visuali[sz]er)\b/i.test(t)) sc += 10;
+      } else {
+        if (/- topic$/i.test(ch)) sc -= 12; else if (a1 && normName(ch).includes(a1)) sc -= 8;
+        if (/\blyrics?\b/i.test(t)) sc += 4;
+      }
       return { sc, d, id: i.id.videoId, title: t, channel: ch, thumb: (i.snippet.thumbnails.medium || i.snippet.thumbnails.default || {}).url || `https://i.ytimg.com/vi/${i.id.videoId}/mqdefault.jpg` };
     }).sort((x, y) => x.sc - y.sc);
     const b = scored[0], out = { id: b.id, title: b.title, channel: b.channel, thumb: b.thumb, secs: b.d, delta: secs && b.d ? Math.round(b.d - secs) : null };
@@ -1046,9 +1052,9 @@ app.get("/api/yt-search", wrap(async (req, res) => {
   const hit = ytCache.get(q.toLowerCase());
   if (hit && now - hit.t < 10 * 60000) return res.json(hit.v);
   if (!budget(req, res)) return;                                // guests share a daily budget, accounts get their own, so nobody uses up your YouTube quota
-  const ask = async (music) => {
+  const ask = async (music, qq) => {
     const u = new URL("https://www.googleapis.com/youtube/v3/search");
-    Object.entries({ part: "snippet", type: "video", maxResults: "8", videoEmbeddable: "true", q, key, ...(music ? { videoCategoryId: "10" } : {}) })
+    Object.entries({ part: "snippet", type: "video", maxResults: "8", videoEmbeddable: "true", q: qq || q, key, ...(music ? { videoCategoryId: "10" } : {}) })
       .forEach(([k, v]) => u.searchParams.set(k, v));
     const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
     const d = await r.json().catch(() => ({}));
@@ -1065,6 +1071,15 @@ app.get("/api/yt-search", wrap(async (req, res) => {
   try {
     let out = await ask(true);
     if (!out.length) out = await ask(false);
+    const isMv = (x) => /music\s*video|official\s*(video|mv)|\bm\/?v\b|\(official\)/i.test(x.title);
+    if (out.length && !out.some(isMv) && !/music video/i.test(q)) {      // only audio uploads came back: also look for the real music video
+      try {
+        const mv = (await ask(true, q + " official music video")).filter(isMv);
+        const seen = new Set(), merged = [];
+        [...out.slice(0, 3), ...mv.slice(0, 4), ...out.slice(3), ...mv.slice(4)].forEach((x) => { if (!seen.has(x.id)) { seen.add(x.id); merged.push(x); } });
+        out = merged.slice(0, 10);
+      } catch {}
+    }
     ytCache.set(q.toLowerCase(), { t: now, v: out });
     if (ytCache.size > 200) ytCache.delete(ytCache.keys().next().value);
     res.json(out);
