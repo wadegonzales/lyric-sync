@@ -87,7 +87,20 @@ body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr 
 .cust .menu.keep button[aria-checked=true]{border-color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 14%,transparent)!important}
 .cust .menu.keep .fnt{min-width:0;padding:6px 12px 6px 8px}.cust .menu.keep .fnt i{width:auto;font-size:19px}.cust .sw{width:14px;height:14px;border-radius:50%;border:1px solid #fff4;flex:none}
 .cust .tg{padding:7px 2px}.cust .zoom{padding:0;min-width:0}
+/* peek: while a slider is held, the window fades to 10% (the slider you hold stays 100%) so the lyrics show the change live */
+.cust,.cust .dh,.cust section>*{transition:opacity .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease}
+.cust input[type=range]{touch-action:none}
+.cust.peek{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.cust.peek::backdrop{background:transparent!important;backdrop-filter:none!important}
+.cust.peek .dh,.cust.peek section>*{opacity:.1;pointer-events:none}
+.cust.peek section>.peeking{opacity:1;background:var(--bg);border-radius:10px;padding:8px 10px;box-shadow:0 10px 34px #000c,0 0 0 1px var(--line)}
 body.nograin #grain{display:none!important}body.nocur #curfx{display:none!important}
+.cust,.cust .dh,.cust .cb,.cust section,.cust .crow,.cust h3,.cust h4,.cust .chint,.cust .tg,.cust .menu,.cust .lbtn,.cust .ib{transition:opacity .15s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
+.cust.drag{background:color-mix(in srgb,var(--bg) 10%,transparent);border-color:transparent;box-shadow:none;backdrop-filter:none}
+.cust.drag::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none}
+.cust.drag .dh,.cust.drag h3,.cust.drag h4,.cust.drag .chint,.cust.drag .tg,.cust.drag .menu,.cust.drag .cb>.lbtn,.cust.drag .crow:not(.live){opacity:.1}
+.cust.drag section{border-color:transparent}
+.cust.drag .crow.live{opacity:1;background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:10px;padding:8px 10px;box-shadow:0 6px 30px #0008}
 @font-face{font-family:'Banks Miles Single Line';src:url(/fonts/BanksMilesSingleLine.ttf) format('truetype');font-weight:100 900;font-display:swap}
 .menu .fnt{font-size:14px;white-space:nowrap;min-width:230px}.menu .fnt i{font-style:normal;font-size:20px;width:30px;text-align:center;flex:none;line-height:1}.menu .fnt small{display:block;opacity:.55;font:400 10px 'JetBrains Mono',monospace}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 15px/1.5 'JetBrains Mono',ui-monospace,monospace;overflow:hidden}
@@ -4033,6 +4046,18 @@ let qJustDropped=false;
   toggle(s,"Cursor effect","cur",true);
   const nl=document.createElement("button");nl.type="button";nl.className="lbtn";nl.textContent="Show only the big cover (no lyrics)";nl.onclick=()=>{dlg.close();setAlbum(true)};s.append(nl);
 
+  /* hold or drag a slider: the window fades to 10% so you can see the change, and that slider stays at full strength */
+  toggle(secs.fx,"Fade this window while I drag a slider","nofade",true);
+  const fadeOn=()=>cust.nofade!==0;
+  let liveRow=null;
+  const endDrag=()=>{if(!liveRow)return;liveRow.classList.remove("live");liveRow=null;dlg.classList.remove("drag")};
+  dlg.addEventListener("pointerdown",e=>{
+    const r=e.target.closest&&e.target.closest("input[type=range]");if(!r||!fadeOn())return;
+    liveRow=r.closest(".crow")||r.parentElement;liveRow.classList.add("live");dlg.classList.add("drag");
+  });
+  ["pointerup","pointercancel","touchend","touchcancel","blur"].forEach(t=>addEventListener(t,endDrag,true));
+  dlg.addEventListener("close",endDrag);
+
   /* the old top-right buttons are replaced by one */
   const sync=()=>{redraw.forEach(f=>f());mark($("mTheme"),document.documentElement.dataset.theme);mark($("mFont"),fontK);mark($("mCam"),cam);mark($("mStyle"),style);mark($("mVis"),vmode)};
   const open=()=>{closeMenus();dlg.showModal();sync()};
@@ -4048,6 +4073,17 @@ let qJustDropped=false;
   document.addEventListener("keydown",e=>{
     if((e.key==="c"||e.key==="C")&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.target.closest("input,textarea,select"))open();
   });
+  /* hold a slider: fade the window so the lyrics behind it show the change */
+  let peekT=0;
+  const peekOn=el=>{
+    const r=el.closest("section>*");if(!r)return;
+    dlg.querySelectorAll(".peeking").forEach(x=>x.classList.remove("peeking"));r.classList.add("peeking");dlg.classList.add("peek");
+  };
+  const peekOff=()=>{clearTimeout(peekT);dlg.classList.remove("peek");dlg.querySelectorAll(".peeking").forEach(x=>x.classList.remove("peeking"))};
+  dlg.addEventListener("pointerdown",e=>{if(e.target.matches&&e.target.matches('input[type=range]'))peekOn(e.target)},true);
+  ["pointerup","pointercancel","touchend","touchcancel"].forEach(t=>addEventListener(t,peekOff,true));addEventListener("blur",peekOff);
+  dlg.addEventListener("keydown",e=>{if(e.target.matches&&e.target.matches('input[type=range]')&&/^Arrow|^Page|^Home$|^End$/.test(e.key)){peekOn(e.target);clearTimeout(peekT);peekT=setTimeout(peekOff,900)}});
+  dlg.addEventListener("close",peekOff);
   custApply();
 })();
 
