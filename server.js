@@ -338,7 +338,7 @@ app.get("/api/demo/:id", validId, wrap(async (req, res) => {
 app.use(express.static("public"));
 
 // --- Guests can search/play YouTube and open a shared song. Everything else needs your password (admin).
-const OPEN_API = [/^\/hits$/, /^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/spotify\/(search|match|link)$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
+const OPEN_API = [/^\/hits$/, /^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/spotify\/(search|match|link|config|song)$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
 app.use("/api", (req, res, next) => (OPEN_API.some((r) => r.test(req.path)) ? next() : auth(req, res, next)));
 app.get("/api/shared/:id", validId, wrap(async (req, res) => {
   if (!shareOk(req.params.id, req.query.t)) return res.status(403).json({ error: "This share link is not valid." });
@@ -791,6 +791,20 @@ const spGate = (req, res) => {
   recent.push(now); spHits.set(req.ip, recent); return true;
 };
 const spFail = (res, e) => res.status(e.status || 502).json({ error: e.message || "Spotify failed.", ...(e.setup ? { setup: true } : {}) });
+app.get("/api/spotify/config", (req, res) => res.json({ clientId: process.env.SPOTIFY_ID || "" }));
+// synced lyrics for a Spotify track, found by its exact artist, title and length (the sound itself plays inside Spotify)
+app.post("/api/spotify/song", wrap(async (req, res) => {
+  if (!spGate(req, res)) return;
+  const b = req.body || {}, title = String(b.title || "").trim().slice(0, 200), artist = String(b.artist || "").split(",")[0].trim().slice(0, 200), secs = Math.max(0, +b.secs || 0);
+  if (!title) return res.status(400).json({ error: "Missing song title." });
+  const key = "l:" + (artist + "|" + title + "|" + Math.round(secs)).toLowerCase(), hit = spCache.get(key);
+  if (hit && Date.now() - hit.t < 6 * 3600000) return res.json(hit.v);
+  let lines = null;
+  try { lines = await lrclibAny(artist, title, secs); } catch (err) { console.error("LRCLIB lookup failed:", err.message); }
+  const out = { lines: lines || null, source: lines ? "lrclib" : "" };
+  if (lines) { spCache.set(key, { t: Date.now(), v: out }); if (spCache.size > 300) spCache.delete(spCache.keys().next().value); }
+  res.json(out);
+}));
 app.get("/api/spotify/search", wrap(async (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 120);
   if (q.length < 2) return res.json([]);
@@ -819,8 +833,10 @@ app.get("/api/spotify/link", wrap(async (req, res) => {
       const tracks = ((a.tracks && a.tracks.items) || []).map((t) => spTrack({ ...t, album: a }, cover)).filter(Boolean);
       return res.json({ kind, name: a.name, tracks: tracks.slice(0, 100) });
     }
-    const pl = await spApi("/playlists/" + id + "?" + new URLSearchParams({ fields: "name,tracks.items(track(id,name,duration_ms,artists(name),album(name,images)))" }));
-    const tracks = ((pl.tracks && pl.tracks.items) || []).map((i) => spTrack(i.track)).filter(Boolean);
+    const pl = await spApi("/playlists/" + id);
+    const arr = (pl.items && pl.items.items) || (pl.tracks && pl.tracks.items) || [];
+    const tracks = arr.map((i) => spTrack(i && (i.item || i.track))).filter(Boolean);
+    if (!tracks.length) return res.status(404).json({ error: "Spotify only shares the songs of playlists that belong to your own Spotify account. Log in with Spotify (the Spotify button) and open it from there." });
     return res.json({ kind, name: pl.name, tracks: tracks.slice(0, 100) });
   } catch (e) { spFail(res, e); }
 }));
