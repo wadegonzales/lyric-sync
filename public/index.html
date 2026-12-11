@@ -75,6 +75,19 @@ h1{text-shadow:var(--tsh)}
 #av .avx{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr #np,body.nolyr #bar,body.nolyr #chStat{display:none!important}
 @media(max-height:560px){#av .avc{width:min(40vh,60vw)}#av{gap:8px;padding-top:50px}#av .avb #avPlay{width:54px;height:54px}}
+#opts>.dd{display:none!important}
+.cust{width:min(600px,96vw)}.cust .dh .lbtn{margin-right:8px}.cust .cb{overflow:auto;padding:4px 18px 22px;display:flex;flex-direction:column;gap:6px}
+.cust section{padding:12px 0 8px;border-top:1px solid var(--line)}.cust section:first-child{border-top:0}.cust h3{margin:0 0 8px;font:600 15px 'JetBrains Mono',monospace;color:var(--acc)}.cust h4{margin:12px 0 6px;font:500 11.5px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+.cust .chint{margin:-4px 0 8px;font-size:12px;opacity:.6}
+.crow{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:10px;align-items:center;padding:4px 0;font-size:13px}.crow>span{opacity:.85}
+.csl{display:flex;align-items:center;gap:10px;min-width:0}.csl input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.csl b{min-width:54px;text-align:right;font:500 12px 'JetBrains Mono',monospace;opacity:.8}.crs{border:0;background:none;color:var(--acc);cursor:pointer;font-size:15px;padding:2px 4px}
+.ccol{width:44px;height:30px;border:1px solid var(--line);border-radius:6px;background:none;padding:2px;cursor:pointer}
+.cust .menu.keep{position:static!important;display:flex!important;flex-wrap:wrap;gap:6px;min-width:0;width:auto;padding:0;border:0;background:none;box-shadow:none;animation:none!important;transform:none}
+.cust .menu.keep button{width:auto;border:1px solid var(--line)!important;border-radius:999px!important;padding:7px 13px;font-size:13px;gap:8px;text-shadow:none}.cust .menu.keep button svg{display:none}
+.cust .menu.keep button[aria-checked=true]{border-color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 14%,transparent)!important}
+.cust .menu.keep .fnt{min-width:0;padding:6px 12px 6px 8px}.cust .menu.keep .fnt i{width:auto;font-size:19px}.cust .sw{width:14px;height:14px;border-radius:50%;border:1px solid #fff4;flex:none}
+.cust .tg{padding:7px 2px}.cust .zoom{padding:0;min-width:0}
+body.nograin #grain{display:none!important}body.nocur #curfx{display:none!important}
 @font-face{font-family:'Banks Miles Single Line';src:url(/fonts/BanksMilesSingleLine.ttf) format('truetype');font-weight:100 900;font-display:swap}
 .menu .fnt{font-size:14px;white-space:nowrap;min-width:230px}.menu .fnt i{font-style:normal;font-size:20px;width:30px;text-align:center;flex:none;line-height:1}.menu .fnt small{display:block;opacity:.55;font:400 10px 'JetBrains Mono',monospace}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 15px/1.5 'JetBrains Mono',ui-monospace,monospace;overflow:hidden}
@@ -141,7 +154,7 @@ button:hover,button:focus-visible{border-color:var(--acc);outline:none}
 :-webkit-full-screen #bar,:-webkit-full-screen #opts,:-webkit-full-screen #back,:-webkit-full-screen #follow,:-webkit-full-screen #tap{display:none}
 #opts{position:fixed;top:14px;right:16px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 /* lyric lines: whole line lights up when sung; upcoming lines wait at low opacity; view moves per pause-group */
-.ln{--d:0;text-align:center;font:var(--lfw,500) calc(clamp(22px,3.7vw,54px) * var(--zoom,1) * var(--lfs,1))/1.5 var(--lfont,'JetBrains Mono',monospace);cursor:pointer;color:var(--text);
+.ln{--d:0;text-align:center;font:var(--lfw,500) calc(clamp(22px,3.7vw,54px) * var(--zoom,1) * var(--lfs,1))/var(--llh,1.5) var(--lfont,'JetBrains Mono',monospace);letter-spacing:var(--lls,0);cursor:pointer;color:var(--text);
   opacity:var(--ghost,.22);filter:blur(calc(min(var(--d),3) * 1.2px));transition:opacity .12s steps(3),filter .16s steps(4)}
 .ln.bs{margin-top:1em}
 .ln.lit{opacity:calc(1 - min(var(--d),4) * .2)}
@@ -699,9 +712,9 @@ button.pri{color:var(--acc)}
 .ib.lbtn span{letter-spacing:.02em}
 .lbtn svg{width:20px!important;height:20px!important}
 /* album art behind the lyrics */
-#cvbg{position:fixed;inset:-8%;z-index:0;background:center/cover no-repeat;filter:blur(42px) saturate(1.4) brightness(.5);opacity:0;pointer-events:none;transition:opacity 1.4s var(--ios),background-image .6s}
-body.hascv #cvbg{opacity:.85}
-[data-theme=light] #cvbg{filter:blur(42px) saturate(1.2) brightness(1.15);opacity:0}[data-theme=light].hascv #cvbg,[data-theme=light] body.hascv #cvbg{opacity:.5}
+#cvbg{position:fixed;inset:-8%;z-index:0;background:center/cover no-repeat;filter:blur(var(--cvblur,42px)) saturate(var(--cvsat,1.4)) brightness(var(--cvbr,.5));opacity:0;pointer-events:none;transition:opacity 1.4s var(--ios),background-image .6s}
+body.hascv #cvbg{opacity:var(--cvop,.85)}
+[data-theme=light] #cvbg{filter:blur(var(--cvblur,42px)) saturate(var(--cvsat,1.2)) brightness(var(--cvbr,1.15));opacity:0}[data-theme=light].hascv #cvbg,[data-theme=light] body.hascv #cvbg{opacity:var(--cvop,.5)}
 /* YouTube's own player must stay visible */
 #ytbox{position:fixed;left:-300px;top:0;z-index:9;opacity:0;pointer-events:none;width:248px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);background:#000;transition:opacity .5s var(--ios),transform .6s var(--spring)}
 #ytbox[hidden]{display:none}#ytp,#ytp iframe{width:100%;height:100%;display:block;border:0}
@@ -942,7 +955,7 @@ body.hasmini #intro{padding-bottom:96px}
 #thDd .nv .lb{display:none}#thDd{display:flex;align-items:center}#thDd .menu{z-index:20}
 /* album blend: the whole look is built from the cover (or YouTube thumbnail) */
 [data-theme=album]{--bg:#07080b;--text:#ece8f2;--dim:#77737f;--acc:#b58cff;--a2:#5fd0e8;--line:#262431;--cmt:#9aa7b8;--b1:#3a2a6a;--b2:#1a5a6a;--b3:#201a3a;--v1:#8a6cff;--v2:#47d0e6;--panel:#0b0a10aa;--barbg:#000b;--err:#ff9a86;--tsh:0 0 12px color-mix(in srgb,var(--acc) 35%,transparent)}
-[data-theme=album] #cvbg{filter:blur(46px) saturate(1.5) brightness(.62)}
+[data-theme=album] #cvbg{filter:blur(var(--cvblur,46px)) saturate(var(--cvsat,1.5)) brightness(var(--cvbr,.62))}
 [data-theme=album] .bg i{opacity:.62}
 body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block}body.bars0 .lbx.t,body.bars0 .lbx.b{display:none}
 #cnDlg{width:min(520px,94vw)}.cnb{padding:4px 18px 18px;display:flex;flex-direction:column;gap:10px;max-height:min(80vh,720px);overflow:auto}
@@ -961,6 +974,7 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
 <canvas id="viz" hidden></canvas>
 <div id="hand" hidden><div class="ht"><b id="handT"></b><small id="handS"></small></div><button class="go" id="handGo" type="button">Continue here</button><button class="x" id="handX" type="button" aria-label="Dismiss">×</button></div>
 <div id="opts">
+  <button class="ib" id="bCust" aria-label="Customize" title="Customize: theme, background, text, font and more"></button>
   <div class="dd"><button class="ib" id="bTheme" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mTheme" role="menu" hidden></div></div>
   <div class="dd"><button class="ib" id="bCam" aria-label="Camera angle" title="Camera angle" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mCam" role="menu" hidden></div></div>
   <div class="dd"><button class="ib" id="bStyle" aria-label="Lyric style" title="Lyric style" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mStyle" role="menu" hidden></div></div>
@@ -996,7 +1010,7 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
     <div class="ng">
       <button class="nv" id="allBtn" aria-haspopup="dialog" hidden><i id="allIc"></i><span class="lb">Songs</span><span class="cnt" id="allN"></span></button>
       <button class="nv" id="nvQ"><i id="nvQi"></i><span class="lb">Queue</span><span class="cnt" id="nvQn" hidden></span></button>
-      <div class="dd" id="thDd"><button class="nv" id="bThemeH" type="button" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"><i></i><span class="lb">Theme</span></button><div class="menu" id="mThemeH" role="menu" hidden></div></div>
+      <button class="nv" id="bCustH" type="button" aria-label="Customize" title="Customize"><i></i><span class="lb">Customize</span></button><div class="dd" id="thDd"><button class="nv" id="bThemeH" type="button" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"><i></i><span class="lb">Theme</span></button><div class="menu" id="mThemeH" role="menu" hidden></div></div>
       <button class="nv priv" id="nvUp"><i data-ic="upload"></i><span class="lb">Upload</span></button>
       <button class="nv" id="nvAcct" type="button" aria-label="Admin sign in"><i id="acctIc"></i><span class="lb" id="acctLb">Admin sign in</span></button>
     </div>
@@ -1331,6 +1345,8 @@ const IC={
   home:svg('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),
   search:svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>'),
   upload:svg('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'),
+  cust:svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
+  lite:svg('<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>'),
   pin:svg('<path d="M12 4v10M8 11l4 4 4-4"/><path d="M5 19h14"/>'),
   pinOn:svg('<circle cx="12" cy="12" r="8.5"/><path d="M8 12.3l2.8 2.8L16 9.6"/>'),
   bk10:svg('<path d="M12 5a7.5 7.5 0 1 1-7.1 5.2"/><path d="M12 2l-3.2 3L12 8" fill="none"/><text x="12" y="15.4" text-anchor="middle" font-size="7.6" font-weight="700" stroke="none" fill="currentColor" font-family="JetBrains Mono,monospace">10</text>'),
@@ -1936,7 +1952,7 @@ $("bPin").onclick=pinToggle;$("bBk").onclick=()=>skip(-10);$("bFw").onclick=()=>
 function jumpLine(dir){if(!lines.length)return;const n=Math.max(0,Math.min(lines.length-1,(active<0?-1:active)+dir));follow();player.currentTime=Math.max(0,VS[n]-LEAD)}
 let cvOn=store.get("ls-cv")!=="0";
 const isAlbum=()=>document.documentElement.dataset.theme==="album",cvActive=()=>cvOn||isAlbum();
-function clearCv(){const r=document.documentElement;r.classList.remove("cvtheme");["--acc","--a2","--v1","--v2","--b1","--b2","--b3"].forEach(k=>r.style.removeProperty(k))}
+function clearCv(){const r=document.documentElement;setTimeout(()=>{if(typeof custApply==="function")custApply()},0);r.classList.remove("cvtheme");["--acc","--a2","--v1","--v2","--b1","--b2","--b3"].forEach(k=>r.style.removeProperty(k))}
 function applyCv(c){const r=document.documentElement;
   if(!c||!cvActive()||stageEl.hidden)return clearCv();
   r.style.setProperty("--acc",c[0]);r.style.setProperty("--a2",c[1]);r.style.setProperty("--v1",c[0]);r.style.setProperty("--v2",c[1]);r.classList.add("cvtheme");if(isAlbum()){r.style.setProperty("--b1",c[0]);r.style.setProperty("--b2",c[1]);r.style.setProperty("--b3",`color-mix(in srgb,${c[0]} 50%,${c[1]})`)}}
@@ -3154,7 +3170,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- dropdowns, theme, camera, style, zoom ---------- */
-function closeMenus(except){menus.forEach(([b,m])=>{if(m!==except){m.hidden=true;b.setAttribute("aria-expanded","false")}})}
+function closeMenus(except){menus.forEach(([b,m])=>{if(m!==except&&!m.classList.contains("keep")){m.hidden=true;b.setAttribute("aria-expanded","false")}})}
 function wire(b,m){menus.push([b,m]);b.onclick=e=>{e.stopPropagation();const open=m.hidden;closeMenus();m.hidden=!open;b.setAttribute("aria-expanded",String(open))}}
 wire($("bTheme"),$("mTheme"));wire($("bCam"),$("mCam"));wire($("bStyle"),$("mStyle"));wire($("bZoom"),$("mZoom"));wire($("bMore"),$("mMore"));
 function tipify(b,up){const t=b.dataset.tip||b.getAttribute("aria-label")||b.title;if(!t)return;b.dataset.tip=t;b.removeAttribute("title");b.classList.add("tipb");if(up)b.classList.add("up")}
@@ -3262,6 +3278,20 @@ $("avShuf").onclick=()=>$("bShuf").click();$("avRep").onclick=()=>$("bRep").clic
 $("avSeek").oninput=e=>{avSeeking=true;if(player.duration)player.currentTime=e.target.value/1000*player.duration;$("avSeek").style.setProperty("--p",e.target.value/10+"%")};
 $("avSeek").onchange=()=>{avSeeking=false};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&albumMode&&!e.defaultPrevented&&!document.querySelector("dialog[open]")&&!stageEl.hidden){setAlbum(false)}});
+/* ---------- customize: saved settings that sit on top of the theme ---------- */
+let cust={};try{cust=JSON.parse(store.get("ls-cust")||"{}")||{}}catch{cust={}}
+function custApply(){
+  const r=document.documentElement.style,c=cust,has=k=>c[k]!=null&&c[k]!=="";
+  const set=(k,v)=>{if(v==null)r.removeProperty(k);else r.setProperty(k,v)};
+  set("--cvblur",has("blur")?c.blur+"px":null);set("--cvbr",has("br")?c.br/100:null);set("--cvsat",has("sat")?c.sat/100:null);set("--cvop",has("op")?c.op/100:null);
+  set("--llh",has("lh")?c.lh/100:null);set("--lls",has("ls")?c.ls/100+"em":null);
+  set("--text",has("txt")?c.txt:null);set("--acc",has("acc")?c.acc:null);
+  set("--tsh",c.glow===0?"none":null);
+  if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
+  document.body.classList.toggle("nograin",c.grain===0);document.body.classList.toggle("nocur",c.cur===0);
+  if(typeof chRelayout==="function")setTimeout(chRelayout,150);
+}
+function custSet(k,v){if(v==null||v==="")delete cust[k];else cust[k]=v;store.set("ls-cust",JSON.stringify(cust));custApply()}
 /* ---------- lyrics font ---------- */
 const FONTS=[
  ["jb","JetBrains Mono","'JetBrains Mono',monospace",500,1,null],
@@ -3280,7 +3310,7 @@ function loadFont(f){
 }
 function setFont(k){
   const f=FONTS.find(x=>x[0]===k)||FONTS[0];fontK=f[0];store.set("ls-font",fontK);loadFont(f);
-  const r=document.documentElement.style;r.setProperty("--lfont",f[2]);r.setProperty("--lfw",f[3]);r.setProperty("--lfs",f[4]);
+  const r=document.documentElement.style;r.setProperty("--lfont",f[2]);r.setProperty("--lfw",cust.wt!=null?cust.wt:f[3]);r.setProperty("--lfs",f[4]);
   mark($("mFont"),fontK);
   if(document.fonts&&document.fonts.load)document.fonts.load("32px "+f[2].split(",")[0]).catch(()=>{}).then(()=>{if(active>-2)setActive(active);chRelayout()});
   if(active>-2)setActive(active);setTimeout(()=>{chRelayout()},250);
@@ -3476,7 +3506,7 @@ addEventListener("pointermove",e=>{const r=document.documentElement.style;r.setP
    const kick=()=>{const d=devicePixelRatio||1;fi.setAttribute("width",220*d+.01);fi.setAttribute("height",220*d+.01);requestAnimationFrame(()=>{fi.setAttribute("width",220*d);fi.setAttribute("height",220*d)})};   // re-draw once the map image has really loaded
    window.__lensKick=kick;fi.setAttributeNS("http://www.w3.org/1999/xlink","href",u)}
   let tx=-999,ty=-999,x=-999,y=-999,run=false,rip=0;
-  const on=()=>!$("intro").hidden&&!$("lock").offsetParent&&document.documentElement.dataset.theme!=="lite";
+  const on=()=>!$("intro").hidden&&!$("lock").offsetParent&&document.documentElement.dataset.theme!=="lite"&&!document.body.classList.contains("nocur");
   function draw(){
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,R*2,R*2);
     const light=document.documentElement.dataset.theme==="light",rt=rip?(performance.now()-rip)/1000:9;
@@ -3924,6 +3954,103 @@ let qJustDropped=false;
   $("qDlg").addEventListener("close",()=>finish(false));
   addEventListener("keydown",e=>{if(e.key==="Escape"&&st&&st.drag)finish(false)});
 })();
+/* ---------- customize window: one button, everything in it ---------- */
+(function(){
+  const dlg=document.createElement("dialog");dlg.id="custDlg";dlg.className="cust";dlg.setAttribute("aria-labelledby","custT");
+  dlg.innerHTML='<div class="dh"><button class="ib back3d" id="custX" type="button" aria-label="Close"><span>&lt;&lt;&lt;</span></button><h2 id="custT">Customize</h2><span class="sp"></span><button class="lbtn" id="custReset" type="button">Reset all</button></div><div class="cb" id="custB"></div>';
+  document.body.appendChild(dlg);
+  const B=$("custB"),secs={};
+  const sec=(id,title,hint)=>{const s=document.createElement("section");s.innerHTML="<h3></h3>"+(hint?"<p class='chint'></p>":"");s.firstChild.textContent=title;if(hint)s.lastChild.textContent=hint;B.append(s);secs[id]=s;return s};
+  const sub=(s,t)=>{const h=document.createElement("h4");h.textContent=t;s.append(h)};
+  const row=(s,label,node)=>{const r=document.createElement("div");r.className="crow";const l=document.createElement("span");l.textContent=label;r.append(l,node);s.append(r);return r};
+  const redraw=[];
+  function slider(s,label,key,min,max,step,def,fmt,hint){
+    const wrap=document.createElement("div");wrap.className="csl";
+    const inp=document.createElement("input");inp.type="range";inp.min=min;inp.max=max;inp.step=step;inp.setAttribute("aria-label",label);
+    const val=document.createElement("b"),rs=document.createElement("button");rs.type="button";rs.className="crs";rs.textContent="↺";rs.title="Back to the theme's own setting";rs.setAttribute("aria-label","Reset "+label);
+    const show=()=>{const v=cust[key]!=null?cust[key]:def;inp.value=v;val.textContent=fmt(v);rs.style.visibility=cust[key]!=null?"visible":"hidden";if(hint)val.title=hint};
+    inp.oninput=()=>{custSet(key,+inp.value);show()};rs.onclick=()=>{custSet(key,null);show()};
+    wrap.append(inp,val,rs);row(s,label,wrap);redraw.push(show);show();
+  }
+  function toggle(s,label,key,defOn){
+    const l=document.createElement("label");l.className="tg";const i=document.createElement("input");i.type="checkbox";
+    const show=()=>{i.checked=cust[key]==null?defOn:!!cust[key]};
+    i.onchange=()=>custSet(key,i.checked===defOn?null:(i.checked?1:0));
+    l.append(i,document.createTextNode(" "+label));s.append(l);redraw.push(show);show();
+  }
+  function color(s,label,key,fallback){
+    const wrap=document.createElement("div");wrap.className="csl";
+    const inp=document.createElement("input");inp.type="color";inp.className="ccol";inp.setAttribute("aria-label",label);
+    const rs=document.createElement("button");rs.type="button";rs.className="lbtn";rs.textContent="Auto";
+    const show=()=>{inp.value=cust[key]||fallback();rs.style.visibility=cust[key]?"visible":"hidden"};
+    inp.oninput=()=>{custSet(key,inp.value);show()};rs.onclick=()=>{custSet(key,null);show()};
+    wrap.append(inp,rs);row(s,label,wrap);redraw.push(show);show();
+  }
+  const moved=(s,label,el)=>{if(el.classList.contains("menu")){el.hidden=false;el.classList.add("keep");s.append(el)}else{row(s,label,el)}};
+  const cssv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim()||"#888";
+  const hex=c=>{const x=document.createElement("canvas").getContext("2d");x.fillStyle="#000";x.fillStyle=c;const v=x.fillStyle;return v[0]==="#"?v:"#888888"};
+
+  /* theme */
+  let s=sec("th","Theme");moved(s,"",$("mTheme"));
+  THEMES.forEach(([k])=>{                                   // a little colour chip on each theme button
+    const b=$("mTheme").querySelector('[data-k="'+k+'"]');if(!b)return;
+    const p=document.createElement("div");p.dataset.theme=k;p.style.cssText="position:absolute;visibility:hidden";document.body.append(p);
+    const cs=getComputedStyle(p),bg=cs.getPropertyValue("--bg").trim()||"#111",ac=cs.getPropertyValue("--acc").trim()||"#d9a35e";p.remove();
+    const i=document.createElement("i");i.className="sw";i.style.background=k==="album"?"linear-gradient(135deg,#7a4ea3,#e0605a 55%,#f0b34a)":`linear-gradient(135deg,${bg} 50%,${ac} 50%)`;b.prepend(i);
+  });
+  color(s,"Accent colour","acc",()=>hex(cssv("--acc")));
+  color(s,"Text colour","txt",()=>hex(cssv("--text")));
+
+  /* background */
+  s=sec("bg","Background","The blurred picture behind the lyrics comes from the album cover or the YouTube thumbnail.");
+  const tcv=$("tCv").closest("label");s.append(tcv);
+  slider(s,"Blur","blur",0,120,2,42,v=>v+" px");
+  slider(s,"Brightness","br",10,150,5,50,v=>v+"%");
+  slider(s,"Colour strength","sat",0,250,10,140,v=>v+"%");
+  slider(s,"Visibility","op",0,100,5,85,v=>v+"%");
+  [["tSpec"],["tBars"],["tYv"]].forEach(([id])=>s.append($(id).closest("label")));
+  toggle(s,"Film grain","grain",true);
+
+  /* text */
+  s=sec("tx","Text and font");sub(s,"Font");moved(s,"",$("mFont"));
+  sub(s,"Size and shape");
+  moved(s,"Lyric size",$("zr").closest(".zoom"));
+  moved(s,"Upcoming lines",$("gr").closest(".zoom"));
+  slider(s,"Weight","wt",300,900,100,500,v=>v);
+  slider(s,"Line spacing","lh",110,220,5,150,v=>(v/100).toFixed(2));
+  slider(s,"Letter spacing","ls",-3,12,1,0,v=>(v/100).toFixed(2)+" em");
+  toggle(s,"Glow behind the text","glow",true);
+  sub(s,"Lyric style");moved(s,"",$("mStyle"));
+
+  /* effects */
+  s=sec("fx","Effects and camera");
+  sub(s,"Camera angle");moved(s,"",$("mCam"));
+  sub(s,"Sound visual");moved(s,"",$("mVis"));
+  sub(s,"Extras");
+  s.append($("tStars").closest("label"));
+  moved(s,"Star blur",$("sbl").closest(".zoom"));moved(s,"Star speed",$("ssp").closest(".zoom"));
+  s.append($("tPar").closest("label"));
+  toggle(s,"Cursor effect","cur",true);
+  const nl=document.createElement("button");nl.type="button";nl.className="lbtn";nl.textContent="Show only the big cover (no lyrics)";nl.onclick=()=>{dlg.close();setAlbum(true)};s.append(nl);
+
+  /* the old top-right buttons are replaced by one */
+  const sync=()=>{redraw.forEach(f=>f());mark($("mTheme"),document.documentElement.dataset.theme);mark($("mFont"),fontK);mark($("mCam"),cam);mark($("mStyle"),style);mark($("mVis"),vmode)};
+  const open=()=>{closeMenus();dlg.showModal();sync()};
+  $("bCust").innerHTML=IC.cust;$("bCust").onclick=open;$("bCustH").firstChild.innerHTML=IC.cust;$("bCustH").onclick=open;
+  $("custX").onclick=()=>dlg.close();
+  $("custReset").onclick=()=>{
+    if(!confirm("Reset the theme, font and every customisation to the defaults?"))return;
+    cust={};store.set("ls-cust","{}");custApply();setTheme("cinematic");setFont("jb");setZoom(100);setGhost(22);setCam("front");setStyle("line");sync();toast("Everything is back to the defaults.",3000);
+  };
+  dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+  dlg.addEventListener("click",()=>setTimeout(sync,0));
+  dlg.addEventListener("input",()=>setTimeout(sync,0));
+  document.addEventListener("keydown",e=>{
+    if((e.key==="c"||e.key==="C")&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.target.closest("input,textarea,select"))open();
+  });
+  custApply();
+})();
+
 </script>
 </body>
 </html>
