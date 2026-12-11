@@ -89,8 +89,8 @@ function keyOk(req) {
 }
 // Share links: a signed token per song, so a link or QR code can play one private song without the password.
 const SHARE_SECRET = KEY || "lyricode-dev";
-const shareTok = (id) => crypto.createHmac("sha256", SHARE_SECRET).update("share:" + id).digest("base64url").slice(0, 22);
-const shareOk = (id, t) => { const a = Buffer.from(String(t || "")), b = Buffer.from(shareTok(id)); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+const shareTok = (id, uid = "") => crypto.createHmac("sha256", SHARE_SECRET).update("share:" + (uid ? uid + ":" : "") + id).digest("base64url").slice(0, 22);
+const shareOk = (id, t, uid = "") => { const a = Buffer.from(String(t || "")), b = Buffer.from(shareTok(id, uid)); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 // Admin switch: may guests see and play your whole library and playlists? (default yes; off = guests only see starred demo songs)
 let settingsCache = null;
 async function getSet() {
@@ -236,6 +236,16 @@ if (useSb) {
     async putSettings(o) {
       ok(await bucket.upload("_settings.json", Buffer.from(JSON.stringify(o)), { contentType: "application/json", upsert: true }));
     },
+    async blobGet(n) {                                // small JSON files (accounts)
+      const { data, error } = await bucket.download(n);
+      if (error || !data) return null;
+      try { return JSON.parse(await data.text()); } catch { return null; }
+    },
+    async blobPut(n, o) { ok(await bucket.upload(n, Buffer.from(JSON.stringify(o)), { contentType: "application/json", upsert: true })); },
+    async blobCount(prefix) {
+      const { data } = await bucket.list("", { limit: 1000, search: prefix });
+      return (data || []).filter((f) => f.name.startsWith(prefix)).length;
+    },
     async probe() {                                   // used by /api/storage-check
       const n = "_check.mp3";
       ok(await bucket.upload(n, Buffer.from("ok"), { contentType: "audio/mpeg", upsert: true }));
@@ -272,6 +282,9 @@ if (useSb) {
     async putChords(id, o) { fs.writeFileSync(path.join(LIB, id + ".chords"), JSON.stringify(o)); },
     async getSettings() { try { return JSON.parse(fs.readFileSync(path.join(LIB, "settings.dat"), "utf8")); } catch { return {}; } },
     async putSettings(o) { fs.writeFileSync(path.join(LIB, "settings.dat"), JSON.stringify(o)); },
+    async blobGet(n) { try { return JSON.parse(fs.readFileSync(path.join(LIB, n.replace(/\.json$/, ".dat")), "utf8")); } catch { return null; } },
+    async blobPut(n, o) { fs.writeFileSync(path.join(LIB, n.replace(/\.json$/, ".dat")), JSON.stringify(o)); },
+    async blobCount(prefix) { return fs.readdirSync(LIB).filter((f) => f.startsWith(prefix)).length; },
   };
   app.get("/audio/:id", validId, async (req, res) => {          // local mode only: stream with seeking
     const s = await store.get(req.params.id);
@@ -324,7 +337,7 @@ async function lrclib(artist, title, duration) {
   return hit ? parseLrc(hit.syncedLyrics, hit.duration) : null;
 }
 
-const withChords = async (s) => (s && !s.yt ? { ...s, chords: await store.getChords(s.id).catch(() => null) } : s);
+const withChords = async (s, st = store) => (s && !s.yt ? { ...s, chords: await st.getChords(s.id).catch(() => null) } : s);
 
 // --- Open routes (no password): health ping, the demo page and demo songs
 app.get("/healthz", (req, res) => res.type("text").send("ok"));
@@ -339,15 +352,156 @@ app.use(express.static("public"));
 
 // --- Guests can search/play YouTube and open a shared song. Everything else needs your password (admin).
 const OPEN_API = [/^\/hits$/, /^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/spotify\/(search|match|link|config|song)$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
-app.use("/api", (req, res, next) => (OPEN_API.some((r) => r.test(req.path)) ? next() : auth(req, res, next)));
+// --- Accounts: username + password. Each account has its own library, playlists, settings and Spotify login, kept in small JSON files next to the songs.
+const USER_SECRET = process.env.USER_SECRET || KEY || (useSb ? "" : "lyricode-dev");
+const SIGNUPS_ON = process.env.SIGNUPS !== "off", MAX_USERS = +process.env.MAX_USERS || 200, MAX_USER_SONGS = +process.env.MAX_USER_SONGS || 150;
+const NAME_RE = /^[a-z0-9_]{3,20}$/;
+const uidOf = (name) => crypto.createHash("sha256").update("u:" + name).digest("hex").slice(0, 16);
+const ucache = new Map(), ulocks = new Map();
+const withLock = (uid, fn) => { const prev = ulocks.get(uid) || Promise.resolve(); const next = prev.then(fn, fn); ulocks.set(uid, next.catch(() => {})); return next; };
+async function loadUser(uid) {
+  if (ucache.has(uid)) return ucache.get(uid);
+  const p = await store.blobGet("_user_" + uid + ".json");
+  if (!p) return null;
+  const sg = await store.blobGet("_usongs_" + uid + ".json");
+  const u = { p, songs: sg && Array.isArray(sg.songs) ? sg.songs : [] };
+  ucache.set(uid, u);
+  if (ucache.size > 300) ucache.delete(ucache.keys().next().value);
+  return u;
+}
+const saveP = (uid, u) => store.blobPut("_user_" + uid + ".json", u.p);
+const saveS = (uid, u) => store.blobPut("_usongs_" + uid + ".json", { songs: u.songs });
+const scryptP = (pw, salt) => new Promise((ok2, no) => crypto.scrypt(String(pw), salt, 32, (e, k) => (e ? no(e) : ok2(k))));
+const tokSig = (uid, exp, h8) => crypto.createHmac("sha256", USER_SECRET).update("u:" + uid + "." + exp + "." + h8).digest("base64url").slice(0, 32);
+const mkTok = (uid, u) => { const exp = Date.now() + 60 * 86400000; return uid + "." + exp + "." + tokSig(uid, exp, u.p.hash.slice(0, 8)); };
+async function userOf(req) {                                  // who is this, from the x-user-token header (null if nobody valid)
+  if (!USER_SECRET) return null;
+  const m = String(req.get("x-user-token") || "").match(/^([a-f0-9]{16})\.(\d{10,14})\.([\w-]{32})$/);
+  if (!m || +m[2] < Date.now()) return null;
+  const u = await loadUser(m[1]);
+  if (!u) return null;
+  const a = Buffer.from(m[3]), b = Buffer.from(tokSig(m[1], m[2], u.p.hash.slice(0, 8)));
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? { uid: m[1], u } : null;
+}
+function userStore({ uid, u }) {                              // same shape as the main store, but for one account (no audio files: YouTube and Spotify songs only)
+  const find = (id) => u.songs.findIndex((x) => x.id === id);
+  return {
+    legacy: false,
+    async list() { return u.songs.map(listRow).sort((a, b) => b.created - a.created); },
+    async get(id) { const s = u.songs[find(id)]; return s ? { ...s, audio: "" } : null; },
+    async all() { return u.songs; },
+    async count() { return u.songs.length; },
+    putMeta: (song) => withLock(uid, async () => { if (find(song.id) < 0) { u.songs.push(song); await saveS(uid, u); } }),
+    patch: (id, obj) => withLock(uid, async () => { const i = find(id); if (i >= 0) { u.songs[i] = { ...u.songs[i], ...obj }; await saveS(uid, u); } }),
+    remove: (s) => withLock(uid, async () => { const i = find(s.id); if (i >= 0) { u.songs.splice(i, 1); await saveS(uid, u); } }),
+    async getPlaylists() { return u.p.playlists || []; },
+    putPlaylists: (list) => withLock(uid, async () => { u.p.playlists = list; await saveP(uid, u); }),
+    async getChords() { return null; },
+    async putChords() {},
+  };
+}
+const isAdmin = (req) => keyOk(req);
+const S = (req) => (!keyOk(req) && req.usr ? userStore(req.usr) : store);        // the store this request should use
+const capFor = (req) => (!keyOk(req) && req.usr ? MAX_USER_SONGS : MAX_SONGS);
+const whoKey = (req) => (!keyOk(req) && req.usr ? req.usr.uid : "admin");
+const tries = new Map();                                      // sign-up / login throttling
+function throttle(k, max, ms) {
+  const now = Date.now(), r = (tries.get(k) || []).filter((t) => now - t < ms);
+  if (r.length >= max) return false;
+  r.push(now); tries.set(k, r);
+  if (tries.size > 2000) tries.delete(tries.keys().next().value);
+  return true;
+}
+const userDay = new Map();                                    // YouTube searches per account per day
+const USER_DAILY = +process.env.USER_SEARCHES_PER_DAY || 150;
+function budget(req, res, cost = 1) {                         // admin: free. account: own daily number. guest: shared daily number.
+  if (keyOk(req)) return true;
+  const day = new Date().toISOString().slice(0, 10);
+  if (req.usr) {
+    const k = req.usr.uid + day, n = userDay.get(k) || 0;
+    if (n + cost > USER_DAILY) { res.status(429).json({ error: "Your searches are used up for today. Paste a YouTube link instead, or try again tomorrow." }); return false; }
+    userDay.set(k, n + cost); if (userDay.size > 3000) userDay.delete(userDay.keys().next().value); return true;
+  }
+  if (day !== guestDay) { guestDay = day; guestN = 0; }
+  if (guestN + cost > GUEST_DAILY) { res.status(429).json({ error: "Guest searches are used up for today. Paste a YouTube link instead, or try again tomorrow." }); return false; }
+  guestN += cost; return true;
+}
+const USER_API = [/^\/ping$/, /^\/library(\/[a-f0-9]{16})?$/, /^\/playlists$/, /^\/share\/[a-f0-9]{16}$/, /^\/handoff$/, /^\/export$/, /^\/spotify\/save$/];
+OPEN_API.push(/^\/me(\/\w+)?$/);
+app.use("/api", wrap(async (req, res, next) => {
+  req.usr = req.get("x-user-token") ? await userOf(req) : null;
+  if (OPEN_API.some((r) => r.test(req.path))) return next();
+  if (req.usr && !keyOk(req)) return USER_API.some((r) => r.test(req.path)) ? next() : res.status(403).json({ error: "That is for the admin only." });
+  auth(req, res, next);
+}));
+const cleanPrefs = (o) => {
+  const out = {};
+  if (o && typeof o === "object") for (const [k, v] of Object.entries(o).slice(0, 60)) if (/^ls-[a-z0-9-]{1,24}$/.test(k) && typeof v === "string" && v.length <= 12000) out[k] = v;
+  return out;
+};
+const me = (u) => ({ name: u.p.name, prefs: u.p.prefs || {}, sp: u.p.sp || "" });
+app.post("/api/me/signup", wrap(async (req, res) => {
+  if (!USER_SECRET) return res.status(503).json({ error: "Accounts are not set up on this server (set ACCESS_KEY)." });
+  if (!SIGNUPS_ON) return res.status(403).json({ error: "Sign ups are closed right now." });
+  if (!throttle("su" + req.ip, 5, 3600000)) return res.status(429).json({ error: "Too many new accounts from this connection. Try again later." });
+  const name = String((req.body && req.body.username) || "").trim().toLowerCase(), pw = String((req.body && req.body.password) || "");
+  if (!NAME_RE.test(name)) return res.status(400).json({ error: "Username: 3 to 20 letters, numbers or underscores." });
+  if (pw.length < 8 || pw.length > 100) return res.status(400).json({ error: "Password: at least 8 characters." });
+  const uid = uidOf(name);
+  if (await loadUser(uid)) return res.status(409).json({ error: "That username is taken." });
+  if ((await store.blobCount("_user_")) >= MAX_USERS) return res.status(403).json({ error: "Sign ups are full right now." });
+  const salt = crypto.randomBytes(16), hash = (await scryptP(pw, salt)).toString("hex");
+  const p = { v: 1, name, salt: salt.toString("hex"), hash, created: Date.now(), playlists: [], prefs: {}, sp: "" };
+  await store.blobPut("_user_" + uid + ".json", p);
+  const u = { p, songs: [] }; ucache.set(uid, u);
+  res.json({ token: mkTok(uid, u), ...me(u) });
+}));
+app.post("/api/me/login", wrap(async (req, res) => {
+  if (!USER_SECRET) return res.status(503).json({ error: "Accounts are not set up on this server (set ACCESS_KEY)." });
+  const name = String((req.body && req.body.username) || "").trim().toLowerCase(), pw = String((req.body && req.body.password) || "");
+  if (!throttle("li" + req.ip, 12, 900000) || !throttle("ln" + name, 12, 900000)) return res.status(429).json({ error: "Too many tries. Wait a few minutes." });
+  const u = NAME_RE.test(name) ? await loadUser(uidOf(name)) : null;
+  const got = await scryptP(pw.slice(0, 100), u ? Buffer.from(u.p.salt, "hex") : Buffer.alloc(16));
+  const good = u && got.length === Buffer.from(u.p.hash, "hex").length && crypto.timingSafeEqual(got, Buffer.from(u.p.hash, "hex"));
+  if (!good) return res.status(401).json({ error: "Wrong username or password." });
+  res.json({ token: mkTok(uidOf(name), u), ...me(u) });
+}));
+app.get("/api/me", wrap(async (req, res) => (req.usr ? res.json(me(req.usr.u)) : res.status(401).json({ error: "Please sign in." }))));
+app.put("/api/me/prefs", wrap(async (req, res) => {          // the Customize settings, theme, font, view and so on, so they follow the account
+  if (!req.usr) return res.status(401).json({ error: "Please sign in." });
+  const { uid, u } = req.usr;
+  await withLock(uid, async () => { u.p.prefs = cleanPrefs(req.body && req.body.prefs); await saveP(uid, u); });
+  res.json({ ok: true });
+}));
+app.put("/api/me/sp", wrap(async (req, res) => {             // the Spotify login for this account
+  if (!req.usr) return res.status(401).json({ error: "Please sign in." });
+  const { uid, u } = req.usr, v = req.body && req.body.sp;
+  if (typeof v !== "string" || v.length > 4000) return res.status(400).json({ error: "Bad data." });
+  await withLock(uid, async () => { u.p.sp = v; await saveP(uid, u); });
+  res.json({ ok: true });
+}));
+app.post("/api/me/password", wrap(async (req, res) => {
+  if (!req.usr) return res.status(401).json({ error: "Please sign in." });
+  const { uid, u } = req.usr, b = req.body || {}, np = String(b.next || "");
+  if (!throttle("pw" + uid, 10, 900000)) return res.status(429).json({ error: "Too many tries. Wait a few minutes." });
+  const got = await scryptP(String(b.old || "").slice(0, 100), Buffer.from(u.p.salt, "hex")), want = Buffer.from(u.p.hash, "hex");
+  if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return res.status(401).json({ error: "Your current password is not right." });
+  if (np.length < 8 || np.length > 100) return res.status(400).json({ error: "New password: at least 8 characters." });
+  const salt = crypto.randomBytes(16);
+  await withLock(uid, async () => { u.p.salt = salt.toString("hex"); u.p.hash = (await scryptP(np, salt)).toString("hex"); await saveP(uid, u); });
+  res.json({ token: mkTok(uid, u) });
+}));
 app.get("/api/shared/:id", validId, wrap(async (req, res) => {
-  if (!shareOk(req.params.id, req.query.t)) return res.status(403).json({ error: "This share link is not valid." });
-  const s = await store.get(req.params.id);
-  s ? res.json(await withChords(s)) : res.status(404).json({ error: "That song is no longer available." });
+  const su = ID_RE.test(req.query.u || "") ? req.query.u : "";
+  if (!shareOk(req.params.id, req.query.t, su)) return res.status(403).json({ error: "This share link is not valid." });
+  const st = su ? (await loadUser(su)) && userStore({ uid: su, u: await loadUser(su) }) : store;
+  const s = st ? await st.get(req.params.id) : null;
+  s ? res.json(await withChords(s, st)) : res.status(404).json({ error: "That song is no longer available." });
 }));
 app.post("/api/share/:id", validId, wrap(async (req, res) => {
-  if (!(await store.get(req.params.id))) return res.status(404).json({ error: "Not found." });
-  res.json({ token: shareTok(req.params.id) });
+  if (!(await S(req).get(req.params.id))) return res.status(404).json({ error: "Not found." });
+  const mine = !keyOk(req) && req.usr ? req.usr.uid : "";
+  res.json({ token: shareTok(req.params.id, mine), ...(mine ? { u: mine } : {}) });
 }));
 const cleanItem = (x) => ({
   id: ID_RE.test(x && x.id) ? x.id : "",
@@ -369,7 +523,7 @@ app.put("/api/settings", wrap(async (req, res) => {
   await store.putSettings(g);
   res.json(g);
 }));
-app.get("/api/playlists", wrap(async (req, res) => res.json(await store.getPlaylists())));
+app.get("/api/playlists", wrap(async (req, res) => res.json(await S(req).getPlaylists())));
 app.put("/api/playlists", wrap(async (req, res) => {
   const src = Array.isArray(req.body && req.body.playlists) ? req.body.playlists.slice(0, 100) : null;
   if (!src) return res.status(400).json({ error: "Bad playlists." });
@@ -379,20 +533,21 @@ app.put("/api/playlists", wrap(async (req, res) => {
     created: +(p && p.created) || Date.now(),
     items: (Array.isArray(p && p.items) ? p.items : []).slice(0, 300).map(cleanItem).filter((x) => x.id || x.vid),
   }));
-  await store.putPlaylists(list);
+  await S(req).putPlaylists(list);
   res.json({ ok: true });
 }));
 // --- Continue on another device: the admin's "now playing" (song, position, queue), kept in memory.
-let handoff = null;
-app.get("/api/handoff", (req, res) => res.json({ now: Date.now(), h: handoff }));
+const handoffs = new Map();
+app.get("/api/handoff", (req, res) => res.json({ now: Date.now(), h: handoffs.get(whoKey(req)) || null }));
 app.put("/api/handoff", (req, res) => {
   const b = req.body || {}, s = b.song || {};
   const str = (v, n) => String(v == null ? "" : v).slice(0, n);
   const ent = (e) => ({ id: /^[a-f0-9]{16}$/.test(e && e.id) ? e.id : null, title: str(e && e.title, 200), artist: str(e && e.artist, 200), cover: str(e && e.cover, 400),
     yt: /^[\w-]{11}$/.test(e && e.yt) ? e.yt : "", vid: /^[\w-]{11}$/.test(e && e.vid) ? e.vid : "", pend: !!(e && e.pend), lazy: str(e && e.lazy, 140) });
   if (!(s.id || s.yt || s.vid)) return res.status(400).json({ error: "No song." });
-  handoff = { dev: str(b.dev, 40), name: str(b.name, 40), song: ent(s), t: Math.max(0, +b.t || 0), playing: !!b.playing, ts: Date.now(),
+  const handoff = { dev: str(b.dev, 40), name: str(b.name, 40), song: ent(s), t: Math.max(0, +b.t || 0), playing: !!b.playing, ts: Date.now(),
     queue: (Array.isArray(b.queue) ? b.queue : []).slice(0, 60).map(ent), qPos: Math.max(0, Math.min(59, +b.qPos || 0)) };
+  handoffs.set(whoKey(req), handoff); if (handoffs.size > 500) handoffs.delete(handoffs.keys().next().value);
   res.json({ ok: true, ts: handoff.ts });
 });
 app.get("/api/ping", (req, res) => res.json({ ok: true }));
@@ -410,18 +565,18 @@ app.get("/api/storage-check", wrap(async (req, res) => {
 }));
 
 app.get("/api/library", wrap(async (req, res) => {
-  const list = await store.list();
-  if (store.legacy) res.set("x-library-setup", "old");      // the page shows a one-time hint
+  const st = S(req), list = await st.list();
+  if (st.legacy) res.set("x-library-setup", "old");      // the page shows a one-time hint
   res.json(list);
 }));
 app.get("/api/export", wrap(async (req, res) => {      // lyrics backup (not the audio files)
   res.setHeader("Content-Disposition", 'attachment; filename="lyricode-backup.json"');
-  res.json(await store.all());
+  res.json(await S(req).all());
 }));
 
 app.get("/api/library/:id", validId, wrap(async (req, res) => {
-  const s = await store.get(req.params.id);
-  s ? res.json(await withChords(s)) : res.status(404).json({ error: "Not found." });
+  const st = S(req), s = await st.get(req.params.id);
+  s ? res.json(await withChords(s, st)) : res.status(404).json({ error: "Not found." });
 }));
 // Chords detected in the browser from the audio file, saved so they only have to be worked out once
 const CHORD_RE = /^[A-G][#b]?(m|7|maj7|m7|sus2|sus4)?$/;
@@ -436,13 +591,7 @@ function ytGate(req, res, cost = 1) {                          // same per-IP li
   const now = Date.now(), recent = (ytHits.get(req.ip) || []).filter((t) => now - t < 60000);
   if (recent.length >= 30) { res.status(429).json({ error: "Too many searches. Wait a minute." }); return false; }
   recent.push(now); ytHits.set(req.ip, recent);
-  if (!keyOk(req)) {
-    const day = new Date().toISOString().slice(0, 10);
-    if (day !== guestDay) { guestDay = day; guestN = 0; }
-    if (guestN + cost > GUEST_DAILY) { res.status(429).json({ error: "Guest searches are used up for today." }); return false; }
-    guestN += cost;
-  }
-  return true;
+  return budget(req, res, cost);
 }
 async function ytApi(path, params) {
   const u = new URL("https://www.googleapis.com/youtube/v3/" + path);
@@ -615,7 +764,8 @@ app.put("/api/chords/:id", validId, wrap(async (req, res) => {
 }));
 
 app.put("/api/library/:id", validId, wrap(async (req, res) => {
-  if (!(await store.get(req.params.id))) return res.status(404).json({ error: "Not found." });
+  const st = S(req);
+  if (!(await st.get(req.params.id))) return res.status(404).json({ error: "Not found." });
   const b = req.body || {}, patch = {};
   if (Array.isArray(b.lines)) patch.lines = b.lines.map((l) => ({
     start: +l.start, end: +l.end, text: String(l.text),
@@ -625,13 +775,13 @@ app.put("/api/library/:id", validId, wrap(async (req, res) => {
   if (typeof b.artist === "string") patch.artist = b.artist.trim().slice(0, 200);
   if (typeof b.demo === "boolean") patch.demo = b.demo;
   if (!Object.keys(patch).length) return res.status(400).json({ error: "Nothing to update." });
-  await store.patch(req.params.id, patch);
-  res.json({ ok: true, partial: !!store.legacy && ("artist" in patch || "demo" in patch) });   // partial = the new columns are missing
+  await st.patch(req.params.id, patch);
+  res.json({ ok: true, partial: !!st.legacy && ("artist" in patch || "demo" in patch) });   // partial = the new columns are missing
 }));
 
 app.delete("/api/library/:id", validId, wrap(async (req, res) => {
-  const s = await store.get(req.params.id);
-  if (s) await store.remove(s);
+  const st = S(req), s = await st.get(req.params.id);
+  if (s) await st.remove(s);
   res.json({ ok: true });
 }));
 
@@ -697,8 +847,8 @@ async function ytCaptions(vid) {
 }
 const guestHits = new Map();
 app.post("/api/youtube", wrap(async (req, res) => {
-  const admin = keyOk(req);
-  if (!admin) {                                                 // guests: lyrics lookup only, 60 songs per 10 minutes per person
+  const admin = keyOk(req), mine = !admin && !!req.usr, st = S(req), canSave = admin || mine;
+  if (!canSave) {                                               // guests: lyrics lookup only, 60 songs per 10 minutes per person
     const now = Date.now(), recent = (guestHits.get(req.ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
     if (recent.length >= 60) return res.status(429).json({ error: "Slow down a little. Try again in a few minutes." });
     recent.push(now); guestHits.set(req.ip, recent);
@@ -706,8 +856,8 @@ app.post("/api/youtube", wrap(async (req, res) => {
   const b = req.body || {}, vid = ytId(b.url);
   if (!vid) return res.status(400).json({ error: "That does not look like a YouTube link." });
   const id = crypto.createHash("sha256").update("yt:" + vid).digest("hex").slice(0, 16);
-  const cached = await store.get(id);
-  if (cached) return res.json({ ...cached, saved: admin, cached: true });
+  const cached = await st.get(id);
+  if (cached) return res.json({ ...cached, saved: canSave, cached: true });
 
   let info;
   try {
@@ -734,10 +884,10 @@ app.post("/api/youtube", wrap(async (req, res) => {
 
   const song = { id, lines, language: "", created: Date.now(), title, artist, cover, source, demo: false, ext: "", yt: vid };
   let saved = false, saveError;
-  if (admin && b.save !== "0") {
+  if (canSave && b.save !== "0") {
     try {
-      if ((await store.count()) >= MAX_SONGS) throw new Error(`Library is full (${MAX_SONGS} songs).`);
-      await store.putMeta(song); saved = true;
+      if ((await st.count()) >= capFor(req)) throw new Error(`Library is full (${capFor(req)} songs).`);
+      await st.putMeta(song); saved = true;
     } catch (err) { console.error("Save failed:", err); saveError = err.message || String(err); }
   }
   res.json({ ...song, audio: "", saved, saveError });
@@ -812,11 +962,12 @@ app.post("/api/spotify/save", wrap(async (req, res) => {
   const lines = Array.isArray(b.lines) ? b.lines.slice(0, 400).map((l) => ({ start: +l.start || 0, end: +l.end || 0, text: String(l.text || "").trim().slice(0, 300) })).filter((l) => l.text) : [];
   if (!lines.length) return res.status(400).json({ error: "No lyrics to save." });
   const id = crypto.createHash("sha256").update("sp:" + tid).digest("hex").slice(0, 16);
-  if (await store.get(id)) return res.json({ id, saved: true, exists: true });
-  if ((await store.count()) >= MAX_SONGS) return res.status(400).json({ error: `Library is full (${MAX_SONGS} songs).` });
+  const st = S(req);
+  if (await st.get(id)) return res.json({ id, saved: true, exists: true });
+  if ((await st.count()) >= capFor(req)) return res.status(400).json({ error: `Library is full (${capFor(req)} songs).` });
   const song = { id, lines, language: "", created: Date.now(), title: String(b.title || "Spotify song").slice(0, 200), artist: String(b.artist || "").slice(0, 200),
     cover: /^https:\/\//.test(b.cover || "") ? String(b.cover).slice(0, 400) : "", source: "lrclib", demo: false, ext: "", yt: "sp:" + tid };
-  try { await store.putMeta(song); res.json({ id, saved: true }); } catch (err) { res.status(500).json({ error: err.message || "Could not save." }); }
+  try { await st.putMeta(song); res.json({ id, saved: true }); } catch (err) { res.status(500).json({ error: err.message || "Could not save." }); }
 }));
 app.get("/api/spotify/search", wrap(async (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 120);
@@ -894,12 +1045,7 @@ app.get("/api/yt-search", wrap(async (req, res) => {
   recent.push(now); ytHits.set(req.ip, recent);
   const hit = ytCache.get(q.toLowerCase());
   if (hit && now - hit.t < 10 * 60000) return res.json(hit.v);
-  if (!keyOk(req)) {                                            // guests share a daily budget so they cannot use up your YouTube quota
-    const day = new Date().toISOString().slice(0, 10);
-    if (day !== guestDay) { guestDay = day; guestN = 0; }
-    if (guestN >= GUEST_DAILY) return res.status(429).json({ error: "Guest searches are used up for today. Paste a YouTube link instead, or try again tomorrow." });
-    guestN++;
-  }
+  if (!budget(req, res)) return;                                // guests share a daily budget, accounts get their own, so nobody uses up your YouTube quota
   const ask = async (music) => {
     const u = new URL("https://www.googleapis.com/youtube/v3/search");
     Object.entries({ part: "snippet", type: "video", maxResults: "8", videoEmbeddable: "true", q, key, ...(music ? { videoCategoryId: "10" } : {}) })
