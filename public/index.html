@@ -2251,6 +2251,7 @@ setInterval(()=>{                                  // lock screen: play state an
 const skip=dt=>{player.currentTime=Math.max(0,Math.min(player.duration||1e9,player.currentTime+dt))};
 $("bPin").onclick=pinToggle;$("bBk").onclick=()=>skip(-10);$("bFw").onclick=()=>skip(10);
 function jumpLine(dir){if(!lines.length)return;const n=Math.max(0,Math.min(lines.length-1,(active<0?-1:active)+dir));follow();player.currentTime=Math.max(0,VS[n]-LEAD)}
+const bgFresh=store.get("ls-cv")===null&&store.get("ls-ytb")===null&&store.get("ls-bgm")===null;
 let cvOn=store.get("ls-cv")!=="0";
 const isAlbum=()=>document.documentElement.dataset.theme==="album",cvActive=()=>cvOn||(isAlbum()&&store.get("ls-bgm")!=="none");
 function clearCv(){const r=document.documentElement;setTimeout(()=>{if(typeof custApply==="function")custApply()},0);r.classList.remove("cvtheme");["--acc","--a2","--v1","--v2","--b1","--b2","--b3"].forEach(k=>r.style.removeProperty(k))}
@@ -3739,7 +3740,7 @@ function setYtMode(m){
 setYtMode(ytMode());$("tYv").onchange=e=>setYtMode(e.target.checked?"win":"off");
 $("tBars").onchange=e=>{bars=e.target.checked?"1":"0";store.set("ls-bars",bars);applyBars()};
 /* one background choice: album cover | video | none. It drives the old switches, so everything else keeps working */
-function bgMode(){let m=store.get("ls-bgm");if(m!=="cover"&&m!=="video"&&m!=="none")m=ytMode()==="bg"?"video":cvOn?"cover":"none";return m}
+function bgMode(){let m=store.get("ls-bgm");if(m!=="cover"&&m!=="video"&&m!=="none")m=ytMode()==="bg"?"video":cvOn?"cover":"none";if(bgFresh&&store.get("ls-bgm")===null)m="video";return m}   // new visitors start with the video background
 const bgSub=()=>store.get("ls-ytsub")==="win"?"win":"bg";
 function setBgMode(m){
   store.set("ls-bgm",m);
