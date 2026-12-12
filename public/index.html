@@ -4715,9 +4715,12 @@ function spSdkState(s){
   const t=s.track_window.current_track,prev=SP.st,now=performance.now();
   const was=prev.id===t.id&&!prev.paused?prev.pos+(now-prev.ts)/1000:0;
   SP.st={id:t.id,pos:s.position/1000,dur:s.duration/1000,paused:s.paused,ts:now};
-  const spa=SP.spa;if(!spa||spa.id!==t.id)return;
+  const spa=SP.spa;
+  if(spa&&!spa.over&&spa.id!==t.id&&prev.id===spa.id&&prev.dur&&(prev.paused?prev.pos:prev.pos+(now-prev.ts)/1000)>=prev.dur-5){spa._end();return}      // Spotify went on to another track
+  if(!spa||spa.id!==t.id)return;
   if(s.paused&&s.position===0&&prev.id===t.id&&prev.dur&&was>=prev.dur-3)spa._end();else spa._tick();
 }
+/* the SDK sometimes skips the "paused at 0" update at the end of a song, or moves on to a track of its own: both mean the song ended */
 /* ---- the "player" the lyrics screen drives: same shape as an <audio> element ---- */
 class SPA{
   constructor(id,o){
@@ -4726,6 +4729,11 @@ class SPA{
     const t=this.o.t||{};
     if(SP.st.id!==id)SP.st={id,pos:0,dur:(t.ms||0)/1000,paused:true,ts:performance.now()};
     setTimeout(()=>this._fire("loadedmetadata"),30);
+    this.wd=setInterval(()=>{                                   // watchdog: the clock reached the end of the song but no "ended" came
+      if(this.over||this.dead)return;
+      const st=this.s;
+      if(st&&st.dur&&!st.paused&&this.currentTime>=st.dur-.2){this._et=this._et||Date.now();if(Date.now()-this._et>1800)this._end()}else this._et=0;
+    },500);
   }
   _fire(n){(this.L[n]||[]).slice().forEach(h=>{h.f();if(h.once)this.L[n].splice(this.L[n].indexOf(h),1)})}
   addEventListener(n,f,o){(this.L[n]=this.L[n]||[]).push({f,once:!!(o&&o.once)})}
@@ -4744,7 +4752,7 @@ class SPA{
   pause(){spCtl("pause")}
   _tick(){const p=this.paused;if(p!==this.wp){this.wp=p;this._fire(p?"pause":"play")}}
   _end(){if(this.over)return;this.over=true;this.wp=true;this._fire("pause");this._fire("ended")}
-  destroy(){this.dead=true;if(SP.spa===this)SP.spa=null}
+  destroy(){this.dead=true;clearInterval(this.wd);if(SP.spa===this)SP.spa=null}
 }
 let spVolT=0;
 function spVol(a){clearTimeout(spVolT);spVolT=setTimeout(()=>{const v=a._m?0:a._v;
