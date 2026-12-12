@@ -234,6 +234,10 @@ body.demo .priv{display:none!important}
   background-image:linear-gradient(90deg,var(--text) calc(var(--p,-10%) - 8%),color-mix(in srgb,var(--text) 18%,transparent) calc(var(--p,-10%) + 8%));
   transition:filter .2s steps(5),transform .2s steps(5)}
 .ln:not(.lit) .w{color:var(--text);background-image:none}
+[data-style=karaoke] .w{transition:none!important;background-image:linear-gradient(90deg,var(--acc) calc(var(--p,-10%) - 2%),color-mix(in srgb,var(--text) 30%,transparent) calc(var(--p,-10%) + 2%))}
+[data-style=karaoke] .ln.on .w.on{transform:translateY(-1px);filter:drop-shadow(0 0 10px var(--acc))}
+[data-style=karaoke] .ln.on .w.done{filter:none}
+[data-style=karaoke] .ln:not(.lit) .w{color:var(--text);background-image:none}
 .ln.on .w.done{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 55%,transparent))}
 .ln.on .w.on{filter:drop-shadow(0 0 12px var(--acc));transform:translateY(-2px) scale(1.05)}
 /* edit mode */
@@ -354,7 +358,7 @@ button.pri{border-color:var(--acc);color:var(--acc)}
 [data-style=line] .ln.on .code{animation:lineIn .24s steps(6) backwards}
 [data-style=line] .ln.on .tx{animation:typeIn .36s steps(14) backwards}
 .ln.on .ts{animation:tsIn .4s steps(1) backwards .1s}
-[data-style=type] .ln.on .code,[data-style=word] .ln.on .code{animation:lineIn .24s steps(6) backwards}
+[data-style=type] .ln.on .code,[data-style=word] .ln.on .code,[data-style=karaoke] .ln.on .code{animation:lineIn .24s steps(6) backwards}
 /* a song opens: the lyric screen boots top-to-bottom, like a terminal clearing */
 #stage:not([hidden]) #persp{animation:boot .5s steps(12) backwards}
 #stage:not([hidden])~#bar{animation:pop .3s steps(4) backwards .25s}
@@ -574,7 +578,7 @@ body:has(#intro:not([hidden]))::after{opacity:.35}
 @keyframes stageIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
 /* lyrics */
 .ln{transition:opacity .5s var(--ios),filter .5s var(--ios)}
-[data-style=line] .ln.on .code,[data-style=type] .ln.on .code,[data-style=word] .ln.on .code{animation:lineIn .6s var(--ios) backwards}
+[data-style=line] .ln.on .code,[data-style=type] .ln.on .code,[data-style=word] .ln.on .code,[data-style=karaoke] .ln.on .code{animation:lineIn .6s var(--ios) backwards}
 [data-style=line] .ln.on .tx{animation:none}
 .ln.on .ts{animation:fadeIn .6s var(--ios) backwards .15s}
 .w{transition:filter .35s var(--ios),transform .4s var(--spring)}
@@ -2338,12 +2342,15 @@ function plan(){
   runs.forEach(split);
   blockOf=[];blocks.forEach((b,n)=>b.forEach(i=>blockOf[i]=n));
 }
-let style=["line","type","word"].includes(store.get("ls-style"))?store.get("ls-style"):"line";
+let style=["line","type","word","karaoke"].includes(store.get("ls-style"))?store.get("ls-style"):"line";
+const wordy=()=>style==="word"||style==="karaoke";       // both light words one by one; karaoke sweeps smoothly across each word
 function tokens(i){                                  // word timing for the word-glow style
   const l=lines[i],toks=l.text.split(/\s+/).filter(Boolean),W=l.words||[];
   if(W.length&&W.length===toks.length)return toks.map((t,k)=>({t,s:W[k].s,e:W[k].e}));
-  const a=VS[i],b=W.length?VE[i]:a+(VE[i]-a)*.85,tot=toks.reduce((n,t)=>n+t.length,0)||1;let c=0;
-  return toks.map(t=>{const s0=a+(b-a)*c/tot;c+=t.length;return{t,s:s0,e:a+(b-a)*c/tot}});
+  const a=VS[i],b=W.length?VE[i]:a+(VE[i]-a)*.85;
+  const wt=t=>{const z=t.toLowerCase().replace(/[^a-z\u00c0-\u024f]/g,""),v=(z.match(/[aeiouy\u00e0-\u00ff]+/g)||[]).length;return Math.max(1,v)*2+Math.min(z.length,9)*.35+(/[,.;:!?]$/.test(t)?1.2:0)};   // longer and more syllables take longer to sing
+  const ws=toks.map(wt),tot=ws.reduce((n,x)=>n+x,0)||1;let c=0;
+  return toks.map((t,k)=>{const s0=a+(b-a)*c/tot;c+=ws[k];return{t,s:s0,e:a+(b-a)*c/tot}});
 }
 function keyTimes(chars,i){                          // when each key is "pressed" in the typing style
   const len=chars.length||1,dur=Math.max(.3,VE[i]-VS[i]),T=Math.max(.25,Math.min(len/45,dur*.6,1.4));
@@ -2352,7 +2359,7 @@ function keyTimes(chars,i){                          // when each key is "presse
 }
 function fill(li,i){
   const tx=li.querySelector(".tx");li.n=-1;
-  if(style==="word"){
+  if(wordy()){
     li.tk=tokens(i);tx.innerHTML="";li.st=li.tk.map(()=>-1);
     li.ws=li.tk.map((w,k)=>{const sp=document.createElement("span");sp.className="w";sp.textContent=w.t;tx.append(sp,k<li.tk.length-1?" ":"");return sp});
   }else if(style==="type"){
@@ -2369,13 +2376,14 @@ function setWords(i,v){
   const L=lis[i];
   L.ws.forEach((el,k)=>{if(L.st[k]===v)return;L.st[k]=v;el.style.setProperty("--p",(-10+120*v)+"%");el.classList.remove("on");el.classList.toggle("done",v===1)});
 }
-function setState(i,v){if(style==="type")setChars(i,v?lis[i].chars.length:0);else if(style==="word")setWords(i,v)}
+function setState(i,v){if(style==="type")setChars(i,v?lis[i].chars.length:0);else if(wordy())setWords(i,v)}
 function drive(i,t){                                 // per frame, for the line being sung
   const L=lis[i];
   if(style==="type"){const e=t-VS[i];let n=0;while(n<L.cum.length&&L.cum[n]<=e)n++;setChars(i,n)}
-  else if(style==="word"){
+  else if(wordy()){
+    const kar=style==="karaoke";
     L.ws.forEach((el,k)=>{
-      const w=L.tk[k];let p=(t-w.s)/Math.max(.08,w.e-w.s);p=p<0?0:p>1?1:Math.round(p*20)/20;
+      const w=L.tk[k];let p=(t-w.s)/Math.max(.08,w.e-w.s);p=p<0?0:p>1?1:(kar?Math.round(p*100)/100:Math.round(p*20)/20);
       if(L.st[k]===p)return;L.st[k]=p;
       el.style.setProperty("--p",(-10+120*p)+"%");el.classList.toggle("on",p>0&&p<1);el.classList.toggle("done",p>=1);
     });
@@ -3528,7 +3536,7 @@ fillMenu($("mTheme"),THEMES,t=>setTheme(t));
 wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
 $("bThemeH").firstChild.innerHTML=IC.theme;$("bThemeL").innerHTML=IC.theme;
 fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>{c3clear();setCam(m)});
-fillMenu($("mStyle"),[["line","Line by line"],["type","Fast typing"],["word","Word glow"]],s=>setStyle(s));
+fillMenu($("mStyle"),[["line","Line by line"],["type","Fast typing"],["word","Word glow"],["karaoke","Karaoke"]],s=>setStyle(s));
 /* ---------- continue on another device (admin): the song, position and queue follow you ---------- */
 let devId=store.get("ls-dev");if(!devId){devId=Math.random().toString(36).slice(2,12);store.set("ls-dev",devId)}
 const devName=(()=>{const u=navigator.userAgent;return /iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?"Android phone":/Mac/.test(u)?"Mac":/Windows/.test(u)?"Windows PC":/Linux/.test(u)?"Linux PC":"another device"})();
@@ -5112,7 +5120,7 @@ function spPollSet(){
   slider(s,"lh",110,220,5,150,v=>(v/100).toFixed(2),"line spacing","The space between lines of one lyric.","font");
   slider(s,"ls",-20,30,1,0,v=>(v/100).toFixed(2)+" em","letter spacing","The space between letters. Negative squeezes them together.","font");
   toggle(s,"glow",true,"glow behind the text","The soft shadow and glow that lifts the lyrics off the background.","font");
-  menu(s,"mStyle","lyric style","Line by line lights the whole line. Fast typing writes it letter by letter. Word glow lights each word as it is sung.","style");
+  menu(s,"mStyle","lyric style","Line by line lights the whole line. Fast typing writes it letter by letter. Word glow lights each word as it is sung. Karaoke sweeps the colour smoothly across every word, like a bouncing ball.","style");
 
   s=sec("effects");
   menu(s,"mCam","camera angle","The tilt of the lyric screen. 2D is flat and the lightest on the computer. Picking one resets the 3D sliders below.","cam");
