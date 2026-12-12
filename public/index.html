@@ -234,10 +234,7 @@ body.demo .priv{display:none!important}
   background-image:linear-gradient(90deg,var(--text) calc(var(--p,-10%) - 8%),color-mix(in srgb,var(--text) 18%,transparent) calc(var(--p,-10%) + 8%));
   transition:filter .2s steps(5),transform .2s steps(5)}
 .ln:not(.lit) .w{color:var(--text);background-image:none}
-[data-style=karaoke] .w{transition:none!important;background-image:linear-gradient(90deg,var(--acc) calc(var(--p,-10%) - 2%),color-mix(in srgb,var(--text) 30%,transparent) calc(var(--p,-10%) + 2%))}
-[data-style=karaoke] .ln.on .w.on{transform:translateY(-1px);filter:drop-shadow(0 0 10px var(--acc))}
-[data-style=karaoke] .ln.on .w.done{filter:none}
-[data-style=karaoke] .ln:not(.lit) .w{color:var(--text);background-image:none}
+[data-style=karaoke] .w{transition:filter .15s linear,transform .2s linear}
 .ln.on .w.done{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 55%,transparent))}
 .ln.on .w.on{filter:drop-shadow(0 0 12px var(--acc));transform:translateY(-2px) scale(1.05)}
 /* edit mode */
@@ -1560,6 +1557,7 @@ const IC={
   line:svg('<path d="M4 8h16M4 12h16M4 16h10"/>'),
   type:svg('<path d="M5 7h14M12 7v11M9 18h6"/>'),
   word:svg('<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>'),
+  wordsync:svg('<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M4 21h16" stroke-width="2.4"/>'),
   play:svg('<path d="M8 5l11 7-11 7z" fill="currentColor"/>'),
   pause:svg('<path d="M8 5v14M16 5v14" stroke-width="3"/>'),
   edit:svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>'),
@@ -3531,7 +3529,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus()});
 function fillMenu(m,items,pick){
   items.forEach(([k,label])=>{
     const b=document.createElement("button");b.dataset.k=k;b.setAttribute("role","menuitemradio");
-    b.innerHTML=IC[k]+"<span></span>";b.lastChild.textContent=label;
+    b.innerHTML=(IC[k]||IC.wordsync||"")+"<span></span>";b.lastChild.textContent=label;
     b.onclick=()=>{pick(k);closeMenus();b.blur()};m.appendChild(b);
   });
 }
@@ -3544,7 +3542,7 @@ fillMenu($("mTheme"),THEMES,t=>setTheme(t));
 wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
 $("bThemeH").firstChild.innerHTML=IC.theme;$("bThemeL").innerHTML=IC.theme;
 fillMenu($("mCam"),Object.entries(CAMS).map(([k,c])=>[k,c.n]),m=>{c3clear();setCam(m)});
-fillMenu($("mStyle"),[["line","Line by line"],["type","Fast typing"],["word","Word glow"],["karaoke","Karaoke"]],s=>setStyle(s));
+fillMenu($("mStyle"),[["line","Line by line"],["type","Fast typing"],["word","Word glow"],["karaoke","Word synced"]],s=>setStyle(s));
 /* ---------- continue on another device (admin): the song, position and queue follow you ---------- */
 let devId=store.get("ls-dev");if(!devId){devId=Math.random().toString(36).slice(2,12);store.set("ls-dev",devId)}
 const devName=(()=>{const u=navigator.userAgent;return /iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?"Android phone":/Mac/.test(u)?"Mac":/Windows/.test(u)?"Windows PC":/Linux/.test(u)?"Linux PC":"another device"})();
@@ -5132,7 +5130,7 @@ function spPollSet(){
   slider(s,"lh",110,220,5,150,v=>(v/100).toFixed(2),"line spacing","The space between lines of one lyric.","font");
   slider(s,"ls",-20,30,1,0,v=>(v/100).toFixed(2)+" em","letter spacing","The space between letters. Negative squeezes them together.","font");
   toggle(s,"glow",true,"glow behind the text","The soft shadow and glow that lifts the lyrics off the background.","font");
-  menu(s,"mStyle","lyric style","Line by line lights the whole line. Fast typing writes it letter by letter. Word glow lights each word as it is sung. Karaoke sweeps the colour smoothly across every word, like a bouncing ball.","style");
+  menu(s,"mStyle","lyric style","Line by line lights the whole line. Fast typing writes it letter by letter. Word glow lights each word as it is sung. Word synced looks the same, but the colour follows the singer more closely, moving smoothly through each word.","style");
 
   s=sec("effects");
   menu(s,"mCam","camera angle","The tilt of the lyric screen. 2D is flat and the lightest on the computer. Picking one resets the 3D sliders below.","cam");
