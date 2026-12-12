@@ -1094,12 +1094,7 @@ body.ytbg:not(.ytpaused):not(.nobgvid) #cvbg{opacity:0!important}
 [data-theme=lite] body.ytbg:not(.ytpaused) #cvbg{display:none!important}
 body.hidly #stage{opacity:0;pointer-events:none;transition:opacity .4s}
 body.hidly #chNow{display:none}
-/* lyrics off = a clean screen: only the background and the mic button are left */
-body.hidly #opts,body.hidly #back,body.hidly #np,body.hidly #film,body.hidly #viz,body.hidly #hand,body.hidly #chStat,body.hidly #tap,body.hidly #curfx{display:none!important}
-body.hidly #bar{background:none!important;justify-content:flex-end;pointer-events:none;box-shadow:none!important;border:0!important}
-body.hidly #bar>*:not(.rt){display:none!important}
-body.hidly #bar .rt>*:not(#bLy){display:none!important}
-body.hidly #bLy{pointer-events:auto}
+
 #bLy svg .sl{display:none}#bLy[aria-pressed=false] svg .sl{display:block}#bLy[aria-pressed=false]{opacity:.65}
 body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #lyFile,body.user label:has(#fDemo),body.user .foot.priv{display:none!important}
 .uAlt{margin:2px 0 0;font-size:13px;color:var(--dim)}.uAlt a{color:var(--acc);text-decoration:underline;text-underline-offset:3px}.uAlt a:hover{color:var(--text)}
