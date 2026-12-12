@@ -544,6 +544,7 @@ app.post("/api/share/:id", validId, wrap(async (req, res) => {
 const cleanItem = (x) => ({
   id: ID_RE.test(x && x.id) ? x.id : "",
   vid: YT_ID.test(x && x.vid) ? x.vid : "",
+  sp: /^[A-Za-z0-9]{22}$/.test((x && x.sp) || "") ? x.sp : "",
   title: String((x && x.title) || "").slice(0, 200), artist: String((x && x.artist) || "").slice(0, 200),
   cover: /^https:\/\/[^\s]{1,300}$/.test((x && x.cover) || "") ? x.cover : "",
 });
@@ -569,7 +570,7 @@ app.put("/api/playlists", wrap(async (req, res) => {
     id: typeof (p && p.id) === "string" && /^[\w-]{1,24}$/.test(p.id) ? p.id : crypto.randomBytes(6).toString("hex"),
     name: String((p && p.name) || "Playlist " + (i + 1)).trim().slice(0, 80) || "Playlist",
     created: +(p && p.created) || Date.now(),
-    items: (Array.isArray(p && p.items) ? p.items : []).slice(0, 300).map(cleanItem).filter((x) => x.id || x.vid),
+    items: (Array.isArray(p && p.items) ? p.items : []).slice(0, 300).map(cleanItem).filter((x) => x.id || x.vid || x.sp),
   }));
   await S(req).putPlaylists(list);
   res.json({ ok: true });
