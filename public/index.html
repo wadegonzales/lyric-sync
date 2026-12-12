@@ -754,7 +754,7 @@ button.pri{color:var(--acc)}
 .ib.lbtn span{letter-spacing:.02em}
 .lbtn svg{width:20px!important;height:20px!important}
 /* album art behind the lyrics */
-#cvbg{position:fixed;inset:-8%;z-index:0;background:center/cover no-repeat;transform:scale(var(--cvz,1));
+#cvbg{position:fixed;left:50%;top:50%;width:calc(max(100vw,100vh)*1.16);height:calc(max(100vw,100vh)*1.16);z-index:0;background:center/cover no-repeat;transform:translate(-50%,-50%) scale(var(--cvz,1));   /* a square, like the cover itself */
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--cvfd,18%),#000 calc(100% - var(--cvfd,18%)),transparent),linear-gradient(180deg,transparent,#000 var(--cvfd,18%),#000 calc(100% - var(--cvfd,18%)),transparent);
   mask-image:linear-gradient(90deg,transparent,#000 var(--cvfd,18%),#000 calc(100% - var(--cvfd,18%)),transparent),linear-gradient(180deg,transparent,#000 var(--cvfd,18%),#000 calc(100% - var(--cvfd,18%)),transparent);
   -webkit-mask-composite:source-in;mask-composite:intersect;           /* the four sides fade out softly, so the picture has no hard edge and no corners */
@@ -2263,6 +2263,7 @@ function makePlayer(url,id,cross){
 function newPlayer(src,id){
   try{player.pause()}catch{}
   if(player.destroy)player.destroy();
+  document.body.classList.toggle("nobgvid",!(curSong&&curSong.yt&&!curSong.sp&&!curSong.fromSp));      // no video for this song (Spotify, uploaded audio): the album cover is the background instead
   if(curSong&&curSong.sp){
     const a=player=new SPA(curSong.sp,curSong.spOpt);vizOn=false;
     if(curSong.spOpt&&curSong.spOpt.start)SP.lastOwn=Date.now();
@@ -2306,14 +2307,16 @@ $("bPin").onclick=pinToggle;$("bBk").onclick=()=>skip(-10);$("bFw").onclick=()=>
 function jumpLine(dir){if(!lines.length)return;const n=Math.max(0,Math.min(lines.length-1,(active<0?-1:active)+dir));follow();player.currentTime=Math.max(0,VS[n]-LEAD)}
 const bgFresh=store.get("ls-cv")===null&&store.get("ls-ytb")===null&&store.get("ls-bgm")===null;
 let cvOn=store.get("ls-cv")!=="0";
-const isAlbum=()=>document.documentElement.dataset.theme==="album",cvActive=()=>cvOn||(isAlbum()&&store.get("ls-bgm")!=="none");
+const isAlbum=()=>document.documentElement.dataset.theme==="album",cvActive=()=>cvOn||(isAlbum()&&store.get("ls-bgm")!=="none")||(store.get("ls-bgm")==="video"&&document.body.classList.contains("nobgvid"));
 function clearCv(){const r=document.documentElement;setTimeout(()=>{if(typeof custApply==="function")custApply()},0);r.classList.remove("cvtheme");["--acc","--a2","--v1","--v2","--b1","--b2","--b3"].forEach(k=>r.style.removeProperty(k))}
 function applyCv(c){const r=document.documentElement;
   if(!c||!cvActive()||stageEl.hidden)return clearCv();
   r.style.setProperty("--acc",c[0]);r.style.setProperty("--a2",c[1]);r.style.setProperty("--v1",c[0]);r.style.setProperty("--v2",c[1]);r.classList.add("cvtheme");if(isAlbum()){r.style.setProperty("--b1",c[0]);r.style.setProperty("--b2",c[1]);r.style.setProperty("--b3",`color-mix(in srgb,${c[0]} 50%,${c[1]})`)}}
+let spFlow=false;
 function setCvBg(url){$("cvbg").style.backgroundImage=url?`url(${JSON.stringify(url)})`:"";document.body.classList.toggle("hascv",!!url&&cvActive())}
 function openSong(song,src,id){
   if(typeof lyTemp!=="undefined"&&lyTemp)setLy(store.get("ls-ly")!=="0");
+  if(spFlow){song.fromSp=true;if(typeof spFlow==="string")song.cover=spFlow}      // a Spotify song playing from YouTube: the background is its album cover, not the video
   lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);
   chLoad(song);songCols=null;applyViz();clearCv();
   if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c)}});
@@ -3922,7 +3925,8 @@ async function spPlayYT(t,done){
     const r=await api("/api/spotify/match?"+new URLSearchParams({title:t.title,artist:t.artist,secs:Math.round((t.ms||0)/1000),pref:store.get("ls-vpref")||"video"})),d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||"Not found on YouTube.");
     $("artist").value=t.artist.split(", ")[0];$("title").value=t.title;
-    try{await handleYT("https://www.youtube.com/watch?v="+d.id,{secs:Math.round((t.ms||0)/1000)})}finally{$("artist").value="";$("title").value=""}
+    spFlow=t.cover||true;
+    try{await handleYT("https://www.youtube.com/watch?v="+d.id,{secs:Math.round((t.ms||0)/1000)})}finally{spFlow=false;$("artist").value="";$("title").value=""}
   }catch(e){toast("Couldn't play “"+t.title+"”: "+e.message,5000,true)}
 }
 const spEntry=t=>({pend:true,id:null,vid:"",lazy:t.artist+" "+t.title,sp:{title:t.title,artist:t.artist,ms:t.ms},spId:t.id,spT:t,yt:"",title:t.title,artist:t.artist,cover:t.cover||""});
@@ -4130,7 +4134,8 @@ async function playQ(i){
   }
   if(e.pend||(!e.id&&e.vid)){
     $("artist").value=e.sp?e.sp.artist.split(", ")[0]:"";$("title").value=e.sp?e.sp.title:"";
-    try{return await handleYT("https://www.youtube.com/watch?v="+e.vid,e.sp?{secs:Math.round((e.sp.ms||0)/1000)}:undefined)}finally{if(e.sp){$("artist").value="";$("title").value=""}}
+    if(e.sp)spFlow=e.cover||true;
+    try{return await handleYT("https://www.youtube.com/watch?v="+e.vid,e.sp?{secs:Math.round((e.sp.ms||0)/1000)}:undefined)}finally{spFlow=false;if(e.sp){$("artist").value="";$("title").value=""}}
   }   // a YouTube song that has not been looked up yet
   return openFromLib(e,queue);
 }
