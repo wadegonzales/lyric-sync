@@ -455,6 +455,12 @@ dialog[open]::backdrop{animation:pop .2s steps(4)}
 .sec h3{margin:0;font:700 20px/1.2 'JetBrains Mono',monospace}
 .sec button{background:transparent;border:0;color:var(--dim);padding:4px;font-size:13px}.sec button:hover{color:var(--acc)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px}
+.selbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.selbar span{margin-right:auto;color:var(--dim);font-size:13px}
+.selbar #selDel:not(:disabled){color:var(--err);border-color:var(--err)}
+#allDlg.selmode .acts,#allDlg.selmode .item>.ico{display:none!important}
+#allDlg.selmode .card,#allDlg.selmode .item{cursor:pointer}
+#allDlg.selmode .picked{outline:2px solid var(--acc);outline-offset:-2px;background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .card{position:relative;border-radius:10px;background:color-mix(in srgb,var(--text) 4%,transparent);transition:background .2s;animation:rowIn .34s steps(10) backwards}
 .card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}.card:nth-child(4){animation-delay:.15s}.card:nth-child(n+5){animation-delay:.2s}
 .card:hover,.card:focus-within{background:color-mix(in srgb,var(--text) 9%,transparent)}
@@ -1248,7 +1254,8 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
     <div id="recentHd" class="sec" hidden><h3>Recent</h3><span class="seg"><button class="ib sm" id="vGrid" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib sm" id="showAll" type="button" aria-label="Show all songs"></button></div>
     <div id="lib" class="cards"></div>
 <section id="allDlg" class="libsec" aria-labelledby="allT" hidden>
-  <div class="sec"><h3 id="allT">Your library</h3><span class="cnt3" id="allCount"></span><span class="seg"><button class="ib sm" id="vGrid2" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList2" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib priv" id="exp" type="button" aria-label="Download a backup of the lyrics" title="Download a backup of the lyrics"></button><button class="lbtn priv" id="libClear" type="button" hidden>Clear</button><button id="allX" type="button" hidden aria-hidden="true"></button></div>
+  <div class="sec"><h3 id="allT">Your library</h3><span class="cnt3" id="allCount"></span><span class="seg"><button class="ib sm" id="vGrid2" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList2" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib priv" id="exp" type="button" aria-label="Download a backup of the lyrics" title="Download a backup of the lyrics"></button><button class="lbtn priv" id="libSel" type="button" hidden>Select</button><button id="allX" type="button" hidden aria-hidden="true"></button></div>
+  <div id="selBar" class="selbar" hidden><span id="selN">0 selected</span><button type="button" class="lbtn" id="selAll">Select all</button><button type="button" class="lbtn" id="selDel" disabled>Delete</button><button type="button" class="lbtn" id="selX">Cancel</button></div>
   <div class="lchips" id="libKinds" role="group" aria-label="Show songs from"></div>
   <div class="df">
     <input id="q" type="search" placeholder="Filter your library" aria-label="Filter your library" autocomplete="off">
@@ -1923,7 +1930,7 @@ async function loadLib(){
 }
 function renderLib(){
   const has=libAll.length>0,sorted=[...libAll].sort(byNew);
-  $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=true;$("allN").textContent=libAll.length;$("allDlg").hidden=!has&&!spLive();$("libClear").hidden=!has||!!DEMO;
+  $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=true;$("allN").textContent=libAll.length;$("allDlg").hidden=!has&&!spLive();$("libSel").hidden=!has||!!DEMO;if(!has&&selMode)selSet(false);
   const st=sorted.filter(x=>x.demo);$("starHd").hidden=DEMO||!st.length;fillView($("stars"),DEMO?[]:st.slice(0,RECENT),()=>st);
   if(typeof renderPlHome==="function")renderPlHome();
   if($("allDlg").open)renderAll();
@@ -1976,6 +1983,7 @@ function renderAll(){
   const l=libAll.filter(s=>(libKind==="all"||kindOf(s)===libKind)&&(!q||(s.title+" "+(s.artist||"")).toLowerCase().includes(q))&&(!src||s.source===src)&&(!demo||s.demo)).sort(cmp);
   $("allCount").textContent=l.length===libAll.length?`${l.length} song${l.length===1?"":"s"}`:`${l.length} of ${libAll.length} songs`;
   fillView($("all"),l.slice(0,libLim),()=>l);
+  selList=l;selIds.forEach(id=>{if(!libAll.some(x=>x.id===id))selIds.delete(id)});if(selMode)selSync();
   $("libMore").hidden=l.length<=libLim;$("libMore").textContent="Show "+Math.min(60,l.length-libLim)+" more ("+(l.length-libLim)+" left)";
   if(!l.length){const d=document.createElement("div");d.className="empty";d.textContent=libAll.length?"No songs match these filters.":"No songs yet.";$("all").appendChild(d)}
 }
@@ -2123,13 +2131,29 @@ $("allX").onclick=()=>$("allDlg").close();
 [$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg"),$("tabDlg")].forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));   // click the dim backdrop to close
 $("q").oninput=()=>{libLim=60;renderAll()};$("fSort").onchange=$("fSrc").onchange=$("fDemo").onchange=()=>{libLim=60;renderAll()};
 $("auto").checked=store.get("ls-auto")!=="0";$("auto").onchange=()=>store.set("ls-auto",$("auto").checked?"1":"0");
-$("libClear").onclick=async()=>{
-  const n=libAll.length;if(!n)return;
-  if(!confirm(`Delete all ${n} song${n>1?"s":""} from the library? This removes their audio and lyrics and can't be undone.`))return;
-  if(!confirm("Really clear the whole library?"))return;
-  const r=await api("/api/library",{method:"DELETE"});
-  if(!r.ok)return toast("Couldn't clear the library.",5000,true);
-  queue=[];qPos=-1;await loadLib();toast("Library cleared.");
+let selMode=false,selIds=new Set(),selList=[];
+function selSync(){
+  $("selN").textContent=selIds.size+" selected";$("selDel").disabled=!selIds.size;
+  $("selDel").textContent=selIds.size?`Delete (${selIds.size})`:"Delete";
+  $("selAll").textContent=selList.length&&selList.every(x=>selIds.has(x.id))?"Select none":"Select all";
+  $("all").querySelectorAll(".card,.item").forEach(e=>{const id=e._qe&&e._qe().id;e.classList.toggle("picked",selMode&&selIds.has(id))});
+}
+function selSet(on){selMode=on;if(!on)selIds.clear();$("allDlg").classList.toggle("selmode",on);$("selBar").hidden=!on;$("libSel").textContent=on?"Done":"Select";selSync()}
+$("libSel").onclick=()=>selSet(!selMode);
+$("selX").onclick=()=>selSet(false);
+$("selAll").onclick=()=>{const all=selList.length&&selList.every(x=>selIds.has(x.id));selList.forEach(x=>all?selIds.delete(x.id):selIds.add(x.id));selSync()};
+$("all").addEventListener("click",e=>{
+  if(!selMode)return;const el=e.target.closest(".card,.item");if(!el||!el._qe)return;
+  e.preventDefault();e.stopPropagation();const id=el._qe().id;selIds.has(id)?selIds.delete(id):selIds.add(id);selSync();
+},true);
+$("selDel").onclick=async()=>{
+  const n=selIds.size;if(!n)return;
+  const all=n===libAll.length;
+  if(!confirm(all?`Delete all ${n} songs from the library? This removes their audio and lyrics and can't be undone.`:`Delete ${n} selected song${n>1?"s":""}? This removes their audio and lyrics and can't be undone.`))return;
+  const r=await api("/api/library",{method:"DELETE",headers:{"content-type":"application/json"},body:JSON.stringify({ids:[...selIds]})});
+  if(!r.ok)return toast("Couldn't delete the songs.",5000,true);
+  if(all){queue=[];qPos=-1}
+  selSet(false);await loadLib();toast(n+" song"+(n>1?"s":"")+" deleted.");
 };
 $("exp").onclick=async()=>{const r=await api("/api/export");if(!r.ok)return toast("Export failed.",5000,true);save(await r.blob(),"lyricode-backup.json")};
 $("unlock").onclick=unlock;$("pw").onkeydown=e=>{if(e.key==="Enter")unlock()};

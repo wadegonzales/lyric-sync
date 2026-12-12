@@ -820,8 +820,13 @@ app.put("/api/library/:id", validId, wrap(async (req, res) => {
 
 app.delete("/api/library", wrap(async (req, res) => {      // clear the whole library
   const st = S(req), list = await st.list();
-  for (const x of list) { const full = await st.get(x.id); if (full) await st.remove(full); }
-  res.json({ ok: true, removed: list.length });
+  const ids = req.body && Array.isArray(req.body.ids) ? new Set(req.body.ids.map(String)) : null;   // no ids = everything
+  let n = 0;
+  for (const x of list) {
+    if (ids && !ids.has(String(x.id))) continue;
+    const full = await st.get(x.id); if (full) { await st.remove(full); n++; }
+  }
+  res.json({ ok: true, removed: n });
 }));
 
 app.delete("/api/library/:id", validId, wrap(async (req, res) => {
