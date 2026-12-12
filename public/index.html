@@ -2104,7 +2104,7 @@ $("nvHome").onclick=()=>$("home").scrollTo({top:0,behavior:"smooth"});
 $("allX").onclick=()=>$("allDlg").close();
 [$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg"),$("tabDlg")].forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));   // click the dim backdrop to close
 $("q").oninput=()=>{libLim=60;renderAll()};$("fSort").onchange=$("fSrc").onchange=$("fDemo").onchange=()=>{libLim=60;renderAll()};
-$("auto").checked=store.get("ls-auto")==="1";$("auto").onchange=()=>store.set("ls-auto",$("auto").checked?"1":"0");
+$("auto").checked=store.get("ls-auto")!=="0";$("auto").onchange=()=>store.set("ls-auto",$("auto").checked?"1":"0");
 $("exp").onclick=async()=>{const r=await api("/api/export");if(!r.ok)return toast("Export failed.",5000,true);save(await r.blob(),"lyricode-backup.json")};
 $("unlock").onclick=unlock;$("pw").onkeydown=e=>{if(e.key==="Enter")unlock()};
 
