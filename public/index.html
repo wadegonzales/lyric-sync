@@ -2318,6 +2318,7 @@ function openSong(song,src,id){
   if(typeof lyTemp!=="undefined"&&lyTemp)setLy(store.get("ls-ly")!=="0");
   if(spFlow){song.fromSp=true;if(typeof spFlow==="string")song.cover=spFlow}      // a Spotify song playing from YouTube: the background is its album cover, not the video
   lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);
+  if(song.yt&&!song.sp&&!song.fromSp&&bgMode()!=="video"&&!DEMO_PATH)setBgMode("video");      // a YouTube song: the video becomes the background by itself
   chLoad(song);songCols=null;applyViz();clearCv();
   if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c)}});
   newPlayer(src||"",id);build();chUI();setCvBg(song.cover);
