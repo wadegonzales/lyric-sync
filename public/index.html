@@ -5110,7 +5110,7 @@ function spPollSet(){
   grp("cover",slider(s,"br",10,150,5,50,v=>v+"%","brightness","How bright the background picture is. Lower is better for reading the lyrics.","cust"));
   grp("cover",slider(s,"sat",0,250,10,140,v=>v+"%","colour strength","How vivid the colours of the background picture are.","cust"));
   grp("cover",slider(s,"op",0,100,5,85,v=>v+"%","visibility","How much of the background picture shows through. 0 hides it.","cust"));
-  grp("cover",slider(s,"cvz",50,250,5,100,v=>v+"%","zoom","Zoom the background picture in, or out to see it float with soft edges.","cust"));
+  grp("cover",slider(s,"cvz",5,250,5,100,v=>v+"%","zoom","Zoom the background picture in, or out to see it float with soft edges.","cust"));
   grp("cover",slider(s,"cvfd",0,45,1,18,v=>v+"%","edge softness","How far the four sides of the picture fade out. 0 keeps the hard edge.","cust"));
   grp("video",setting(s,{title:"video shows as",desc:"For YouTube songs. A small window shows the video in the corner. Background plays only the picture behind the lyrics, with no buttons or logo, and no sound controls of its own.",icon:"cam",
     node:seg([["win","small window"],["bg","background"]],bgSub,setBgSub)}));
