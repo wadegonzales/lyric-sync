@@ -754,7 +754,11 @@ button.pri{color:var(--acc)}
 .ib.lbtn span{letter-spacing:.02em}
 .lbtn svg{width:20px!important;height:20px!important}
 /* album art behind the lyrics */
-#cvbg{position:fixed;inset:-8%;z-index:0;background:center/cover no-repeat;filter:blur(var(--cvblur,42px)) saturate(var(--cvsat,1.4)) brightness(var(--cvbr,.5));opacity:0;pointer-events:none;transition:opacity 1.4s var(--ios),background-image .6s}
+#cvbg{position:fixed;inset:-8%;z-index:0;background:center/cover no-repeat;transform:scale(var(--cvz,1));
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--cvfd,18%),#000 calc(100% - var(--cvfd,18%)),transparent),linear-gradient(180deg,transparent,#000 var(--cvfd,18%),#000 calc(100% - var(--cvfd,18%)),transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 var(--cvfd,18%),#000 calc(100% - var(--cvfd,18%)),transparent),linear-gradient(180deg,transparent,#000 var(--cvfd,18%),#000 calc(100% - var(--cvfd,18%)),transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect;           /* the four sides fade out softly, so the picture has no hard edge and no corners */
+filter:blur(var(--cvblur,42px)) saturate(var(--cvsat,1.4)) brightness(var(--cvbr,.5));opacity:0;pointer-events:none;transition:opacity 1.4s var(--ios),background-image .6s}
 body.hascv #cvbg{opacity:var(--cvop,.85)}
 [data-theme=light] #cvbg{filter:blur(var(--cvblur,42px)) saturate(var(--cvsat,1.2)) brightness(var(--cvbr,1.15));opacity:0}[data-theme=light].hascv #cvbg,[data-theme=light] body.hascv #cvbg{opacity:var(--cvop,.5)}
 /* YouTube's own player must stay visible */
@@ -3649,7 +3653,7 @@ let cust={};try{cust=JSON.parse(store.get("ls-cust")||"{}")||{}}catch{cust={}}
 function custApply(){
   const r=document.documentElement.style,c=cust,has=k=>c[k]!=null&&c[k]!=="";
   const set=(k,v)=>{if(v==null)r.removeProperty(k);else r.setProperty(k,v)};
-  set("--cvblur",has("blur")?c.blur+"px":null);set("--cvbr",has("br")?c.br/100:null);set("--cvsat",has("sat")?c.sat/100:null);set("--cvop",has("op")?c.op/100:null);
+  set("--cvblur",has("blur")?c.blur+"px":null);set("--cvbr",has("br")?c.br/100:null);set("--cvsat",has("sat")?c.sat/100:null);set("--cvop",has("op")?c.op/100:null);set("--cvz",has("cvz")?c.cvz/100:null);set("--cvfd",has("cvfd")?c.cvfd+"%":null);
   set("--llh",has("lh")?c.lh/100:null);set("--lls",has("ls")?c.ls/100+"em":null);
   set("--text",has("txt")?c.txt:null);set("--acc",has("acc")?c.acc:null);
   set("--tsh",c.glow===0?"none":null);
@@ -5101,6 +5105,8 @@ function spPollSet(){
   grp("cover",slider(s,"br",10,150,5,50,v=>v+"%","brightness","How bright the background picture is. Lower is better for reading the lyrics.","cust"));
   grp("cover",slider(s,"sat",0,250,10,140,v=>v+"%","colour strength","How vivid the colours of the background picture are.","cust"));
   grp("cover",slider(s,"op",0,100,5,85,v=>v+"%","visibility","How much of the background picture shows through. 0 hides it.","cust"));
+  grp("cover",slider(s,"cvz",50,250,5,100,v=>v+"%","zoom","Zoom the background picture in, or out to see it float with soft edges.","cust"));
+  grp("cover",slider(s,"cvfd",0,45,1,18,v=>v+"%","edge softness","How far the four sides of the picture fade out. 0 keeps the hard edge.","cust"));
   grp("video",setting(s,{title:"video shows as",desc:"For YouTube songs. A small window shows the video in the corner. Background plays only the picture behind the lyrics, with no buttons or logo, and no sound controls of its own.",icon:"cam",
     node:seg([["win","small window"],["bg","background"]],bgSub,setBgSub)}));
   grp("video",setting(s,{title:"spotify songs play as",desc:"Which YouTube version plays when you open a Spotify song on the site. The music video is best with the video background. It may start a few seconds off the lyrics if the video has an intro.",icon:"cam",
