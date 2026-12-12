@@ -1265,6 +1265,8 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
     <div id="ytOut" class="songs"></div>
   </div>
 </section>
+    <div id="rcHd" class="sec" hidden><h3>Recently played</h3><button type="button" class="lbtn" id="rcClear" style="margin-left:auto">Clear</button></div>
+    <div id="rcHome" class="cards" hidden></div>
     <div id="plHd" class="sec" hidden><h3>Playlists</h3></div>
     <div id="plHome" class="cards" hidden></div>
     <div id="starHd" class="sec" hidden><h3>On your demo page</h3></div>
@@ -1510,7 +1512,8 @@ let DEMO=DEMO_PATH,GUEST=false,sharedRef=null,sharedTok="";          // /demo = 
 let accessKey="",utok=store.get("ls-utok")||"",USER=null;
 const H=()=>({"x-access-key":accessKey,...(utok?{"x-user-token":utok}:{})});
 /* accounts: what follows a signed-in account from device to device (settings, view choices, Spotify login) */
-const PREF_KEYS=["ls-cust","ls-theme","ls-font","ls-cam","ls-style","ls-viz","ls-vis","ls-view","ls-cv","ls-bars","ls-zoom","ls-par","ls-ghost","ls-ytv","ls-ytb","ls-sf","ls-lk","ls-vol","ls-mute","ls-shuf","ls-rep","ls-auto","ls-chdown","ls-chcapo","ls-chords","ls-stars","ls-sspeed","ls-sblur","ls-liteprev","ls-albprev","ls-vpref"];
+let recent=[];try{recent=JSON.parse(store.get("ls-recent")||"[]").filter(x=>x&&(x.id||x.vid||x.sp)).slice(0,20)}catch{}
+const PREF_KEYS=["ls-cust","ls-theme","ls-font","ls-cam","ls-style","ls-viz","ls-vis","ls-view","ls-cv","ls-bars","ls-zoom","ls-par","ls-ghost","ls-ytv","ls-ytb","ls-sf","ls-lk","ls-vol","ls-mute","ls-shuf","ls-rep","ls-auto","ls-chdown","ls-chcapo","ls-chords","ls-stars","ls-sspeed","ls-sblur","ls-liteprev","ls-albprev","ls-vpref","ls-recent"];
 const SP_KEYS=[["ls-sp","t"],["ls-spmode","m"],["ls-spfollow","f"]];
 const rawGet=k=>{try{return localStorage.getItem(k)}catch{return null}},rawSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},rawDel=k=>{try{localStorage.removeItem(k)}catch{}};
 let prefT=0,spT=0;
@@ -2315,7 +2318,7 @@ function setCvBg(url){$("cvbg").style.backgroundImage=url?`url(${JSON.stringify(
 function openSong(song,src,id){
   if(typeof lyTemp!=="undefined"&&lyTemp)setLy(store.get("ls-ly")!=="0");
   if(spFlow){song.fromSp=true;if(typeof spFlow==="string")song.cover=spFlow}      // a Spotify song playing from YouTube: the background is its album cover, not the video
-  lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);
+  lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);recAdd(song,id);
   if(song.yt&&!song.sp&&!song.fromSp&&bgMode()!=="video"&&!DEMO_PATH)setBgMode("video");      // a YouTube song: the video becomes the background by itself
   chLoad(song);songCols=null;applyViz();clearCv();
   if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c)}});
@@ -4428,7 +4431,38 @@ function plMake(){
 }
 $("plMake").onclick=plMake;$("plName").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();plMake()}});
 $("qSavePl").onclick=()=>{qTab("p");$("plName").focus()};
+/* recently played: the last songs you played, newest first, from any source */
+const recKey=x=>x.id||x.vid||x.sp;
+function recAdd(song,id){
+  if(DEMO_PATH||!song)return;
+  const it={id:id||"",vid:song.yt||"",sp:(song.spT&&song.spT.id)||(typeof song.sp==="string"?song.sp:"")||"",title:(song.title||"").slice(0,120),artist:(song.artist||"").slice(0,120),cover:/^https:\/\//.test(song.cover||"")&&song.cover.length<300?song.cover:""};
+  if(!(it.id||it.vid||it.sp))return;
+  if(it.id)it.vid=it.sp="";
+  recent=[it,...recent.filter(x=>recKey(x)!==recKey(it))].slice(0,20);
+  store.set("ls-recent",JSON.stringify(recent));try{prefsPush()}catch{}
+  renderRecent();
+}
+function renderRecent(){
+  const box=$("rcHome");if(!box)return;box.innerHTML="";
+  $("rcHd").hidden=box.hidden=!recent.length||DEMO_PATH;
+  if(DEMO_PATH)return;
+  const es=recent.map(plEntry);
+  recent.forEach((it,i)=>{
+    const e=es[i];if(!e)return;
+    const c=document.createElement("div");c.className="card";c._qe=()=>plEntry(it);
+    const o=document.createElement("button");o.type="button";o.className="open";
+    const art=document.createElement("span");art.className="art";art.append(coverEl(e));
+    const pl=document.createElement("span");pl.className="pl";pl.innerHTML=IC.play;art.append(pl);
+    const b=document.createElement("b");b.textContent=it.title||"Untitled";
+    const sm=document.createElement("small");sm.textContent=it.artist||"";
+    o.append(art,b,sm);
+    o.onclick=()=>{queue=es.slice(i).filter(Boolean);qPos=-1;curEntry=null;renderQ();playQ(0)};
+    c.append(o);box.append(c);
+  });
+}
+$("rcClear").onclick=()=>{recent=[];store.set("ls-recent","[]");try{prefsPush()}catch{}renderRecent()};
 function renderPlHome(){
+  renderRecent();
   const box=$("plHome");box.innerHTML="";
   $("plHd").hidden=$("plHome").hidden=!playlists.length||DEMO_PATH;
   if(DEMO_PATH)return;
