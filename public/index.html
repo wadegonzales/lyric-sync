@@ -1248,7 +1248,7 @@ body.user #nvUp,body.user #drop,body.user #opt,body.user #gShowRow,body.user #ly
     <div id="recentHd" class="sec" hidden><h3>Recent</h3><span class="seg"><button class="ib sm" id="vGrid" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib sm" id="showAll" type="button" aria-label="Show all songs"></button></div>
     <div id="lib" class="cards"></div>
 <section id="allDlg" class="libsec" aria-labelledby="allT" hidden>
-  <div class="sec"><h3 id="allT">Your library</h3><span class="cnt3" id="allCount"></span><span class="seg"><button class="ib sm" id="vGrid2" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList2" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib priv" id="exp" type="button" aria-label="Download a backup of the lyrics" title="Download a backup of the lyrics"></button><button id="allX" type="button" hidden aria-hidden="true"></button></div>
+  <div class="sec"><h3 id="allT">Your library</h3><span class="cnt3" id="allCount"></span><span class="seg"><button class="ib sm" id="vGrid2" type="button" aria-label="Grid view" aria-pressed="true"></button><button class="ib sm" id="vList2" type="button" aria-label="List view" aria-pressed="false"></button></span><button class="ib priv" id="exp" type="button" aria-label="Download a backup of the lyrics" title="Download a backup of the lyrics"></button><button class="lbtn priv" id="libClear" type="button" hidden>Clear</button><button id="allX" type="button" hidden aria-hidden="true"></button></div>
   <div class="lchips" id="libKinds" role="group" aria-label="Show songs from"></div>
   <div class="df">
     <input id="q" type="search" placeholder="Filter your library" aria-label="Filter your library" autocomplete="off">
@@ -1923,7 +1923,7 @@ async function loadLib(){
 }
 function renderLib(){
   const has=libAll.length>0,sorted=[...libAll].sort(byNew);
-  $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=true;$("allN").textContent=libAll.length;$("allDlg").hidden=!has&&!spLive();
+  $("nvSearch").hidden=DEMO&&DEMO_PATH;$("allBtn").hidden=!has;$("recentHd").hidden=true;$("allN").textContent=libAll.length;$("allDlg").hidden=!has&&!spLive();$("libClear").hidden=!has||!!DEMO;
   const st=sorted.filter(x=>x.demo);$("starHd").hidden=DEMO||!st.length;fillView($("stars"),DEMO?[]:st.slice(0,RECENT),()=>st);
   if(typeof renderPlHome==="function")renderPlHome();
   if($("allDlg").open)renderAll();
@@ -2123,6 +2123,14 @@ $("allX").onclick=()=>$("allDlg").close();
 [$("allDlg"),$("infoDlg"),$("lyDlg"),$("shDlg"),$("kbDlg"),$("chDlg"),$("chImp"),$("cnDlg"),$("tabDlg")].forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));   // click the dim backdrop to close
 $("q").oninput=()=>{libLim=60;renderAll()};$("fSort").onchange=$("fSrc").onchange=$("fDemo").onchange=()=>{libLim=60;renderAll()};
 $("auto").checked=store.get("ls-auto")!=="0";$("auto").onchange=()=>store.set("ls-auto",$("auto").checked?"1":"0");
+$("libClear").onclick=async()=>{
+  const n=libAll.length;if(!n)return;
+  if(!confirm(`Delete all ${n} song${n>1?"s":""} from the library? This removes their audio and lyrics and can't be undone.`))return;
+  if(!confirm("Really clear the whole library?"))return;
+  const r=await api("/api/library",{method:"DELETE"});
+  if(!r.ok)return toast("Couldn't clear the library.",5000,true);
+  queue=[];qPos=-1;await loadLib();toast("Library cleared.");
+};
 $("exp").onclick=async()=>{const r=await api("/api/export");if(!r.ok)return toast("Export failed.",5000,true);save(await r.blob(),"lyricode-backup.json")};
 $("unlock").onclick=unlock;$("pw").onkeydown=e=>{if(e.key==="Enter")unlock()};
 

@@ -818,6 +818,12 @@ app.put("/api/library/:id", validId, wrap(async (req, res) => {
   res.json({ ok: true, partial: !!st.legacy && ("artist" in patch || "demo" in patch) });   // partial = the new columns are missing
 }));
 
+app.delete("/api/library", wrap(async (req, res) => {      // clear the whole library
+  const st = S(req), list = await st.list();
+  for (const x of list) { const full = await st.get(x.id); if (full) await st.remove(full); }
+  res.json({ ok: true, removed: list.length });
+}));
+
 app.delete("/api/library/:id", validId, wrap(async (req, res) => {
   const st = S(req), s = await st.get(req.params.id);
   if (s) await st.remove(s);
