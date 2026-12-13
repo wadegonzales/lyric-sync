@@ -4097,7 +4097,7 @@ async function spPlayYT(t,done){
     try{await handleYT("https://www.youtube.com/watch?v="+d.id,{secs:Math.round((t.ms||0)/1000)})}finally{spFlow=false;$("artist").value="";$("title").value=""}
   }catch(e){toast("Couldn't play “"+t.title+"”: "+e.message,5000,true)}
 }
-const spEntry=t=>({pend:true,id:null,vid:"",lazy:t.artist+" "+t.title,sp:{title:t.title,artist:t.artist,ms:t.ms},spId:t.id,spT:t,yt:"",title:t.title,artist:t.artist,cover:t.cover||""});
+function spEntry(t){return {pend:true,id:null,vid:"",lazy:t.artist+" "+t.title,sp:{title:t.title,artist:t.artist,ms:t.ms},spId:t.id,spT:t,yt:"",title:t.title,artist:t.artist,cover:t.cover||""}}      // a function (not a const) so it works even while the page is still starting up
 function spRows(list,out,done){
   const h=document.createElement("div");h.className="note spnote";h.textContent=spOn()?"From Spotify · plays in Spotify":"From Spotify · plays from YouTube";out.append(h);
   list.forEach(t=>{

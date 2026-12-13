@@ -68,6 +68,11 @@ try {
     await pg.mouse.click(5, Math.round(viewport.height / 2)); await pg.waitForTimeout(600);
     check(await pg.evaluate(() => !$("qDlg").classList.contains("on")), "clicking outside the queue closes it");
 
+    // a refresh with Spotify songs in "Recently played" must still start the page
+    await pg.evaluate(() => localStorage.setItem("ls-recent", JSON.stringify([{ id: "", vid: "", sp: "1234567890123456789012", title: "Sp", artist: "A", cover: "" }])));
+    await pg.reload(); await pg.waitForTimeout(2500);
+    check(await pg.evaluate(() => !!$("sbIc").innerHTML && !$("rcHd").hidden), "page starts after a refresh with Spotify songs in Recently played");
+
     check(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
     await ctx.close();
   }
