@@ -6,7 +6,8 @@
     "node": ">=18"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node tests/smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

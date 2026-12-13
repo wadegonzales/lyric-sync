@@ -14,6 +14,30 @@ const openai = new OpenAI(); // reads OPENAI_API_KEY
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
+// --- Security headers: stop other sites framing this one, stop type guessing, keep the referrer short
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), geolocation=(), payment=()");
+  res.setHeader("Content-Security-Policy", "frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
+  if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000");
+  next();
+});
+
+// --- Browser errors: the page reports its own crashes here so they show up in the Render logs
+const errHits = new Map();
+app.post("/api/client-error", express.json({ limit: "4kb", type: () => true }), (req, res) => {
+  const now = Date.now(), recent = (errHits.get(req.ip) || []).filter((t) => now - t < 600000);
+  if (recent.length < 20) {
+    recent.push(now); errHits.set(req.ip, recent);
+    const b = req.body || {}, c = (v, n) => String(v || "").replace(/[\r\n]+/g, " ").slice(0, n);
+    console.warn("[client-error]", c(b.m, 300), "|", c(b.src, 200) + ":" + (+b.ln || 0), "|", c(b.page, 80), "|", c(b.ua, 160));
+  }
+  if (errHits.size > 2000) errHits.clear();
+  res.status(204).end();
+});
+
 // --- Protection: file size + type, and a per-IP rate limit ---------------
 const MAX_MB = +process.env.MAX_UPLOAD_MB || 150;             // big files are shrunk on the server (see shrinkAudio)
 const WHISPER_MB = 24;
@@ -1180,7 +1204,7 @@ app.get("/api/yt-search", wrap(async (req, res) => {
   if (recent.length >= 20) return res.status(429).json({ error: "Too many searches. Wait a minute." });
   recent.push(now); ytHits.set(req.ip, recent);
   const hit = ytCache.get(q.toLowerCase());
-  if (hit && now - hit.t < 10 * 60000) return res.json(hit.v);
+  if (hit && now - hit.t < 6 * 3600000) return res.json(hit.v);       // searches are kept for 6 hours: each new one costs YouTube quota
   if (!budget(req, res)) return;                                // guests share a daily budget, accounts get their own, so nobody uses up your YouTube quota
   const ask = async (music, qq) => {
     const u = new URL("https://www.googleapis.com/youtube/v3/search");
@@ -1211,7 +1235,7 @@ app.get("/api/yt-search", wrap(async (req, res) => {
       } catch {}
     }
     ytCache.set(q.toLowerCase(), { t: now, v: out });
-    if (ytCache.size > 200) ytCache.delete(ytCache.keys().next().value);
+    if (ytCache.size > 800) ytCache.delete(ytCache.keys().next().value);
     res.json(out);
   } catch (e) { res.status(e.status || 502).json({ error: e.message || "YouTube search failed." }); }
 }));
