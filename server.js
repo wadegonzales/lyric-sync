@@ -358,7 +358,7 @@ app.get("/api/demo/:id", validId, wrap(async (req, res) => {
 app.use(express.static("public"));
 
 // --- Guests can search/play YouTube and open a shared song. Everything else needs your password (admin).
-const OPEN_API = [/^\/hits$/, /^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/spotify\/(search|match|link|config|song)$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
+const OPEN_API = [/^\/hits$/, /^\/yt-channel$/, /^\/yt-channel\/UC[\w-]{22}\/songs$/, /^\/related$/, /^\/thumb\/[\w-]{11}$/, /^\/yt-search$/, /^\/spotify\/(search|find|artist|match|link|config|song)$/, /^\/yt-find$/, /^\/yt-playlist\/[\w-]{10,50}$/, /^\/youtube$/, /^\/shared\/[a-f0-9]{16}$/, /^\/guest\/(library|playlists)$/, /^\/guest\/song\/[a-f0-9]{16}$/];
 // --- Accounts: username + password. Each account has its own library, playlists, settings and Spotify login, kept in small JSON files next to the songs.
 const USER_SECRET = process.env.USER_SECRET || KEY || (useSb ? "" : "lyricode-dev");
 const SIGNUPS_ON = process.env.SIGNUPS !== "off", MAX_USERS = +process.env.MAX_USERS || 200, MAX_USER_SONGS = +process.env.MAX_USER_SONGS || 150;
@@ -655,6 +655,35 @@ app.get("/api/yt-channel", wrap(async (req, res) => {
     const c = (d.items || []).find((i) => i.id && i.id.channelId && chanMatches(q, i.snippet.channelTitle || i.snippet.title));
     res.json(keep(k, { channel: c ? { id: c.id.channelId, title: unent(c.snippet.channelTitle || c.snippet.title),
       thumb: (c.snippet.thumbnails.medium || c.snippet.thumbnails.default || {}).url || "" } : null }));
+  } catch (e) { res.status(e.status || 502).json({ error: e.message }); }
+}));
+// YouTube artists (channels) and playlists for the search page
+app.get("/api/yt-find", wrap(async (req, res) => {
+  if (!process.env.YOUTUBE_API_KEY) return res.status(501).json({ error: "YouTube search is not set up yet.", setup: true });
+  const type = req.query.type === "playlist" ? "playlist" : "channel", q = String(req.query.q || "").trim().slice(0, 100);
+  if (q.length < 2) return res.json([]);
+  const k = "f" + type[0] + ":" + q.toLowerCase(), hit = cached(k, 6 * 3600000);
+  if (hit) return res.json(hit);
+  if (!ytGate(req, res, 1)) return;
+  try {
+    const d = await ytApi("search", { part: "snippet", type, maxResults: "8", q });
+    const th = (i) => (i.snippet.thumbnails.medium || i.snippet.thumbnails.default || {}).url || "";
+    res.json(keep(k, (d.items || []).map((i) => type === "channel"
+      ? (i.id && i.id.channelId ? { id: i.id.channelId, title: unent(i.snippet.channelTitle || i.snippet.title), thumb: th(i) } : null)
+      : (i.id && i.id.playlistId ? { id: i.id.playlistId, title: unent(i.snippet.title), channel: unent(i.snippet.channelTitle), thumb: th(i) } : null)).filter(Boolean)));
+  } catch (e) { res.status(e.status || 502).json({ error: e.message }); }
+}));
+app.get("/api/yt-playlist/:id", wrap(async (req, res) => {
+  if (!process.env.YOUTUBE_API_KEY) return res.status(501).json({ error: "YouTube search is not set up yet.", setup: true });
+  const k = "pl:" + req.params.id, hit = cached(k, 6 * 3600000);
+  if (hit) return res.json(hit);
+  if (!ytGate(req, res, 1)) return;
+  try {
+    const d = await ytApi("playlistItems", { part: "snippet", playlistId: req.params.id, maxResults: "50" });
+    res.json(keep(k, (d.items || []).filter((i) => i.snippet && i.snippet.resourceId && i.snippet.resourceId.videoId && !/^(private|deleted) video$/i.test(i.snippet.title || "")).map((i) => ({
+      id: i.snippet.resourceId.videoId, title: unent(i.snippet.title), channel: unent(i.snippet.videoOwnerChannelTitle || i.snippet.channelTitle || "").replace(/ - Topic$/, ""),
+      thumb: (i.snippet.thumbnails && (i.snippet.thumbnails.medium || i.snippet.thumbnails.default) || {}).url || `https://i.ytimg.com/vi/${i.snippet.resourceId.videoId}/mqdefault.jpg`,
+    }))));
   } catch (e) { res.status(e.status || 502).json({ error: e.message }); }
 }));
 app.get("/api/yt-channel/:id/songs", wrap(async (req, res) => {
@@ -1029,6 +1058,57 @@ app.get("/api/spotify/search", wrap(async (req, res) => {
   try {
     const d = await spApi("/search?" + new URLSearchParams({ q, type: "track", limit: "8" }));
     const out = ((d.tracks && d.tracks.items) || []).map((t) => spTrack(t)).filter(Boolean);
+    spCache.set(k, { t: Date.now(), v: out }); if (spCache.size > 300) spCache.delete(spCache.keys().next().value);
+    res.json(out);
+  } catch (e) { spFail(res, e); }
+}));
+// search with everything: songs, artists, albums, playlists
+app.get("/api/spotify/find", wrap(async (req, res) => {
+  const q = String(req.query.q || "").trim().slice(0, 120), empty = { tracks: [], artists: [], albums: [], playlists: [] };
+  if (q.length < 2) return res.json(empty);
+  if (!process.env.SPOTIFY_ID || !process.env.SPOTIFY_SECRET) return res.status(501).json({ error: "Spotify is not set up yet.", setup: true });
+  if (!spGate(req, res)) return;
+  const k = "f:" + q.toLowerCase(), hit = spCache.get(k);
+  if (hit && Date.now() - hit.t < 10 * 60000) return res.json(hit.v);
+  const img = (a, i = 1) => ((a || [])[i] || (a || [])[0] || {}).url || "";
+  try {
+    let d;
+    try { d = await spApi("/search?" + new URLSearchParams({ q, type: "track,artist,album,playlist", limit: "8" })); }
+    catch (e0) {
+      if (e0.status === 429 || e0.status === 501) throw e0;
+      // the all-in-one search was refused: ask for each kind on its own and use whatever comes back
+      const kinds = ["track", "artist", "album", "playlist"];
+      const got = await Promise.allSettled(kinds.map((t) => spApi("/search?" + new URLSearchParams({ q, type: t, limit: "8" }))));
+      if (got.every((x) => x.status === "rejected")) throw e0;
+      d = {}; got.forEach((x) => { if (x.status === "fulfilled") Object.assign(d, x.value); });
+    }
+    const out = {
+      tracks: ((d.tracks && d.tracks.items) || []).map((t) => spTrack(t)).filter(Boolean),
+      artists: ((d.artists && d.artists.items) || []).filter(Boolean).map((a) => ({ id: a.id, name: a.name, cover: img(a.images), followers: (a.followers && a.followers.total) || 0 })),
+      albums: ((d.albums && d.albums.items) || []).filter(Boolean).map((a) => ({ id: a.id, name: a.name, artist: (a.artists || []).map((x) => x.name).join(", "), cover: img(a.images), year: String(a.release_date || "").slice(0, 4), type: a.album_type || "album" })),
+      playlists: ((d.playlists && d.playlists.items) || []).filter(Boolean).map((p) => ({ id: p.id, name: p.name, owner: (p.owner && p.owner.display_name) || "", cover: img(p.images) })),
+    };
+    spCache.set(k, { t: Date.now(), v: out }); if (spCache.size > 300) spCache.delete(spCache.keys().next().value);
+    res.json(out);
+  } catch (e) { spFail(res, e); }
+}));
+// an artist's songs (found by search) and releases
+app.get("/api/spotify/artist", wrap(async (req, res) => {
+  const id = String(req.query.id || ""), name = String(req.query.name || "").trim().slice(0, 100);
+  if (!/^[A-Za-z0-9]{22}$/.test(id) || !name) return res.status(400).json({ error: "Bad artist." });
+  if (!process.env.SPOTIFY_ID || !process.env.SPOTIFY_SECRET) return res.status(501).json({ error: "Spotify is not set up yet.", setup: true });
+  if (!spGate(req, res)) return;
+  const k = "a:" + id, hit = spCache.get(k);
+  if (hit && Date.now() - hit.t < 30 * 60000) return res.json(hit.v);
+  const img = (a) => ((a || [])[1] || (a || [])[0] || {}).url || "";
+  try {
+    const [tr, al] = await Promise.all([
+      spApi("/search?" + new URLSearchParams({ q: 'artist:"' + name.replace(/"/g, "") + '"', type: "track", limit: "10" })).catch(() => ({})),
+      spApi("/artists/" + id + "/albums?" + new URLSearchParams({ include_groups: "album,single", limit: "10" })).catch(() => ({})),
+    ]);
+    const tracks = ((tr.tracks && tr.tracks.items) || []).filter((t) => (t.artists || []).some((a) => a.id === id)).map((t) => spTrack(t)).filter(Boolean);
+    const albums = ((al && al.items) || []).map((a) => ({ id: a.id, name: a.name, artist: (a.artists || []).map((x) => x.name).join(", "), cover: img(a.images), year: String(a.release_date || "").slice(0, 4), type: a.album_type || "album" }));
+    const out = { name, tracks, albums };
     spCache.set(k, { t: Date.now(), v: out }); if (spCache.size > 300) spCache.delete(spCache.keys().next().value);
     res.json(out);
   } catch (e) { spFail(res, e); }

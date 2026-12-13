@@ -3983,9 +3983,11 @@ async function spFetch(q){
   if(spOff)return[];
   try{const r=await api("/api/spotify/search?q="+encodeURIComponent(q));if(r.status===501){spOff=true;return[]}if(!r.ok)return[];return await r.json()}catch{return[]}
 }
+let spErr="";
 async function spFind(q){
   if(spOff)return null;
-  try{const r=await api("/api/spotify/find?q="+encodeURIComponent(q));if(r.status===501){spOff=true;return null}if(!r.ok)return null;return await r.json()}catch{return null}
+  spErr="";
+  try{const r=await api("/api/spotify/find?q="+encodeURIComponent(q));if(r.status===501){spOff=true;return null}if(!r.ok){const d=await r.json().catch(()=>({}));spErr=d.error||("Spotify error "+r.status);return null}return await r.json()}catch{spErr="Couldn't reach Spotify.";return null}
 }
 async function ytFind(q,type){
   try{const r=await api("/api/yt-find?"+new URLSearchParams({q,type}));if(!r.ok)return[];return await r.json()}catch{return[]}
@@ -4198,7 +4200,8 @@ function paintRes(){
   else if(R.ytIdle&&R.want("yt")){const b=document.createElement("button");b.type="button";b.className="moreyt";b.innerHTML=IC.search+'<span></span><kbd>Enter</kbd>';
     b.querySelector("span").textContent="Search YouTube for “"+R.q+"”";b.onclick=()=>runYt(R);body.append(b)}
   if(R.ytErr)note(R.ytErr);
-  if(!R.spL&&!R.ytL&&!R.ytIdle&&!cnt.all&&!R.ytErr)note(R.sf==="lib"?"Nothing in your library matches that.":R.spOff&&R.sf==="sp"?"Spotify search isn't set up on this site yet.":"Nothing found for that.");
+  if(R.spErr)note("Spotify: "+R.spErr);
+  if(!R.spL&&!R.ytL&&!R.ytIdle&&!cnt.all&&!R.ytErr&&!R.spErr)note(R.sf==="lib"?"Nothing in your library matches that.":R.spOff&&R.sf==="sp"?"Spotify search isn't set up on this site yet.":"Nothing found for that.");
   else if(!R.spL&&!cnt[all?"all":sTab]&&!R.ytL&&!R.ytIdle&&cnt.all)note("Nothing under "+STABS.find(x=>x[0]===sTab)[1].toLowerCase()+" for that.");
   out.scrollTop=top;
 }
@@ -4228,7 +4231,7 @@ async function uniSearch(q,full){
   }
   paintRes();
   if(!keep&&want("sp")&&!spOff){
-    spFind(q).then(f=>{R.spL=false;R.sp=f;R.spOff=spOff;if(SR===R)paintRes()});
+    spFind(q).then(f=>{R.spL=false;R.sp=f;R.spOff=spOff;R.spErr=f?"":spErr;if(SR===R)paintRes()});
   }
   if(full)runYt(R);
 }
@@ -4304,7 +4307,7 @@ const entryOf=(song,id)=>({id:id||null,title:song.title||"",artist:song.artist||
 const sameEntry=(e,song,id)=>!!e&&((id&&e.id===id)||(!!song.sp&&e.spId===song.sp)||(!!song.yt&&e.pend&&e.vid===song.yt)||(!id&&!!song.yt&&e.vid===song.yt));
 function syncQueue(song,id){                         // keep the queue pointing at whatever just started, however it was started
   let i=qPos>=0&&sameEntry(queue[qPos],song,id)?qPos:queue.findIndex(e=>sameEntry(e,song,id));
-  if(i<0){queue=[entryOf(song,id)];i=0}
+  if(i<0){i=Math.min(queue.length,Math.max(qPos,-1)+1);queue.splice(i,0,entryOf(song,id))}      // a song that is not in the queue goes in after the current one; what you already queued stays
   else if(queue[i].pend||(!queue[i].id&&id))queue[i]=entryOf(song,id);
   qPos=i;curEntry=queue[i];
   qCount();if($("qDlg").open){renderQ();renderSug()}
