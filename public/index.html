@@ -5538,7 +5538,13 @@ function spPollSet(){
 .bh.sm .ear{width:3px;height:8px;bottom:8px}.bh.sm .ear.l{left:0}.bh.sm .ear.r{right:0}
 .bh.think .lg{animation:bhThink .9s ease-in-out infinite}
 @keyframes bhThink{0%,100%{opacity:1}50%{opacity:.35}}
-@media(prefers-reduced-motion:reduce){.bh .lg,.bh .ant::before{animation:none}}
+/* floating: the head bobs and tilts gently, the antenna sways a beat behind */
+#botBtn .bh{animation:bhFloat 4.2s ease-in-out infinite;transform-origin:50% 80%}
+#botBtn .bh .ant{transform-origin:50% 100%;animation:bhSway 4.2s ease-in-out infinite}
+@keyframes bhFloat{0%,100%{transform:translateY(0) rotate(-2deg)}25%{transform:translateY(-5px) rotate(1deg)}50%{transform:translateY(-8px) rotate(2deg)}75%{transform:translateY(-3px) rotate(-1deg)}}
+@keyframes bhSway{0%,100%{transform:rotate(4deg)}30%{transform:rotate(-3deg)}60%{transform:rotate(5deg)}}
+#botBtn:hover .bh{animation-duration:1.6s}
+@media(prefers-reduced-motion:reduce){.bh .lg,.bh .ant::before,#botBtn .bh,#botBtn .bh .ant{animation:none}}
 #botBtn[aria-expanded=true]{transform:scale(.85);opacity:0;pointer-events:none}
 body.sfocus #botBtn{opacity:0;pointer-events:none}
 #botDlg{position:fixed;z-index:36;right:14px;bottom:var(--botp,14px);width:min(370px,calc(100vw - 28px));height:min(520px,calc(100dvh - var(--botp,14px) - 70px));display:flex;flex-direction:column;border-radius:22px;overflow:hidden;
