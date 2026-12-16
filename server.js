@@ -515,11 +515,11 @@ app.get("/api/admin/users", wrap(async (req, res) => {
       const uid = n.slice(6, 22), p = await store.blobGet(n);
       if (!p) return;
       const sg = await store.blobGet("_usongs_" + uid + ".json");
-      out.push({ name: p.name, created: p.created || 0, last: p.last || 0, logins: p.logins || 0, songs: sg && Array.isArray(sg.songs) ? sg.songs.length : 0, playlists: (p.playlists || []).length, spotify: !!p.sp });
+      out.push({ name: p.name, ai: botUsed(uid), created: p.created || 0, last: p.last || 0, logins: p.logins || 0, songs: sg && Array.isArray(sg.songs) ? sg.songs.length : 0, playlists: (p.playlists || []).length, spotify: !!p.sp });
     }));
   }
   out.sort((a, b) => (b.last || b.created) - (a.last || a.created));
-  res.json({ users: out, max: MAX_USERS, signups: SIGNUPS_ON });
+  res.json({ users: out, max: MAX_USERS, signups: SIGNUPS_ON, aiToday: botTotalDay === new Date().toISOString().slice(0, 10) ? botTotal : 0, aiLimit: BOT_DAILY });
 }));
 app.delete("/api/admin/users/:name", wrap(async (req, res) => {
   if (!keyOk(req)) return res.status(403).json({ error: "That is for the admin only." });
@@ -1484,7 +1484,9 @@ app.post("/api/recognize", recUpload.single("audio"), wrap(async (req, res) => {
 const BOT_MODEL = process.env.ASSISTANT_MODEL || "gpt-5.6-luna";
 const BOT_DAILY = +process.env.ASSISTANT_PER_DAY || 40;
 const botDay = new Map();
-const BOT_DO = new Set(["play", "queue", "list", "next", "prev", "pause", "resume", "volume", "shuffle", "theme", "style", "visual", "background", "lyrics"]);
+let botTotal = 0, botTotalDay = "", botEffortOk = true;
+const botUsed = (uid) => botDay.get(uid + new Date().toISOString().slice(0, 10)) || 0;
+const BOT_DO = new Set(["play", "queue", "list", "pick", "playlist", "library", "next", "prev", "pause", "resume", "volume", "shuffle", "theme", "style", "visual", "background", "lyrics"]);
 const BOT_VALUES = {
   theme: ["cinematic", "album", "lite", "dark", "void", "light"],
   style: ["line", "type", "word", "karaoke"],
@@ -1499,6 +1501,9 @@ Help the user play music and use the app. Answer with ONE JSON object only:
 Actions (0 to 6 of them, run in order):
 - {"do":"play","q":"<artist - song>"}   play one specific song now
 - {"do":"queue","q":"<artist - song>"}  add one specific song to the queue
+- {"do":"pick","title":"<short heading>","songs":["Artist - Title", ...]}  offer 4 to 10 songs as a checklist the user ticks before anything plays. USE THIS for mood, genre, activity or "songs like X" requests instead of play+queue.
+- {"do":"playlist","q":"<one of the user's playlist names>"}  play one of the user's own playlists (only names listed below)
+- {"do":"library","value":"play|shuffle"}  play the user's saved library
 - {"do":"list","q":"<artist name>"}  show a checklist of that artist's popular songs so the user can tick the ones they want (use this when they ask to see, list or choose songs by an artist; reply with a short line and no other actions)
 - {"do":"next"} {"do":"prev"} {"do":"pause"} {"do":"resume"}
 - {"do":"volume","value":0-100}
@@ -1508,7 +1513,7 @@ Actions (0 to 6 of them, run in order):
 - {"do":"visual","value":"off|aurora|orb|mist|horizon|veil|thin|hall|classic|polar|fall|wavy"}  (sound visual; classic = full-screen spectrum, hall = frequency hallway)
 - {"do":"background","value":"cover|video|none"}
 - {"do":"lyrics","value":"show|hide"}
-For a mood, genre or "songs like X" request: pick real, well-known songs that fit; play the first and queue up to 4 more.
+For a mood, genre, activity or "songs like X" request: choose real, well-known songs that fit and use "pick". Only use "play" when the user names a specific song or clearly says to just play something.
 Always name songs as "Artist - Title". Never invent songs. If the user just chats, reply briefly and use no actions.
 
 ABOUT LYRICODE (use this to answer questions about the site; keep answers short):
@@ -1543,24 +1548,47 @@ app.post("/api/assistant", wrap(async (req, res) => {
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-8)
     .map((h) => ({ role: h && h.r === "bot" ? "assistant" : "user", content: String((h && h.t) || "").slice(0, 400) })).filter((h) => h.content);
   const now = b.now && b.now.title ? `Now playing: ${String(b.now.artist || "").slice(0, 80)} - ${String(b.now.title).slice(0, 120)}${b.now.paused ? " (paused)" : ""}.` : "Nothing is playing.";
-  let out;
-  try {
-    const r = await openai.chat.completions.create({
-      model: BOT_MODEL, max_completion_tokens: 1200, response_format: { type: "json_object" },
-      messages: [{ role: "system", content: BOT_PROMPT + "\n" + now }, ...hist, { role: "user", content: msg }],
+  const lib = b.lib || {}, pls = (Array.isArray(lib.playlists) ? lib.playlists : []).slice(0, 30).map((x) => String(x || "").slice(0, 40)).filter(Boolean);
+  const ctx = now + ` The user's library has ${Math.max(0, Math.min(99999, +lib.songs || 0))} saved songs.` + (pls.length ? ` Their playlists: ${pls.map((x) => JSON.stringify(x)).join(", ")}.` : " They have no playlists.");
+  // the same mood request ("chill songs for studying") gets the same answer for a few hours, at no cost
+  const ck = /\b(this|that|it|again|more|another|them|those|these|my|playing)\b/i.test(msg) || hist.length > 2 ? "" : "ab:" + msg.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const ch = ck && xGet(ck, 3 * 3600000);
+  let out, t0 = Date.now();
+  if (ch) out = ch;
+  else {
+    const ask = (effort) => openai.chat.completions.create({
+      model: BOT_MODEL, max_completion_tokens: 1200, response_format: { type: "json_object" }, ...(effort ? { reasoning_effort: effort } : {}),
+      messages: [{ role: "system", content: BOT_PROMPT }, ...hist, { role: "user", content: ctx + "\n\nUser: " + msg }],
     });
-    out = JSON.parse(r.choices[0].message.content || "{}");
-  } catch (e) {
-    console.warn("assistant:", e.status || "", e.message);
-    return res.status(502).json({ error: "The assistant couldn't answer right now." });
+    let r, effort = process.env.ASSISTANT_EFFORT === "none" || !botEffortOk ? "" : (process.env.ASSISTANT_EFFORT || "low");
+    for (let tries = 0; ; tries++) {
+      try { r = await ask(effort); break; }
+      catch (e) {
+        if (effort && e.status === 400 && /reasoning/i.test(e.message || "")) { effort = ""; botEffortOk = false; continue; }   // this model doesn't take the setting
+        if (tries < 1 && (!e.status || e.status >= 500 || e.status === 429)) { await new Promise((w) => setTimeout(w, 900)); continue; }
+        console.warn("assistant:", e.status || "", e.message);
+        return res.status(502).json({ error: "The assistant couldn't answer right now.", retry: true });
+      }
+    }
+    try { out = JSON.parse(r.choices[0].message.content || "{}"); } catch { out = {}; }
+    const u = r.usage || {};
+    console.log(`[assistant] ${Date.now() - t0}ms tokens=${u.total_tokens || "?"} user=${req.usr ? req.usr.name : "admin"}`);
+    { const d = new Date().toISOString().slice(0, 10); if (botTotalDay !== d) { botTotalDay = d; botTotal = 0; } botTotal++; }
   }
   const actions = (Array.isArray(out.actions) ? out.actions : []).slice(0, 6).map((a) => {
     if (!a || !BOT_DO.has(a.do)) return null;
     if (a.do === "play" || a.do === "queue" || a.do === "list") { const q = String(a.q || "").slice(0, 120).trim(); return q ? { do: a.do, q } : null; }
+    if (a.do === "pick") {
+      const songs = (Array.isArray(a.songs) ? a.songs : []).map((x) => String(x || "").slice(0, 120).trim()).filter(Boolean).slice(0, 10);
+      return songs.length ? { do: "pick", title: String(a.title || "").slice(0, 60), songs } : null;
+    }
+    if (a.do === "playlist") { const q = String(a.q || "").slice(0, 60).trim(); return q ? { do: "playlist", q } : null; }
+    if (a.do === "library") return { do: "library", value: a.value === "shuffle" ? "shuffle" : "play" };
     if (a.do === "volume") { const v = Math.round(+a.value); return v >= 0 && v <= 100 ? { do: "volume", value: v } : null; }
     if (BOT_VALUES[a.do]) { const v = String(a.value || "").toLowerCase(); return BOT_VALUES[a.do].includes(v) ? { do: a.do, value: v } : null; }
     return { do: a.do };
   }).filter(Boolean);
+  if (ck && !ch && actions.some((a) => a.do === "pick" || a.do === "list")) xPut(ck, out);
   res.json({ reply: String(out.reply || "").slice(0, 400) || "Done.", actions });
 }));
 

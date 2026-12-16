@@ -856,6 +856,7 @@ body.sfocus #nav,body.sfocus #mini,body.sfocus #bar{filter:blur(10px);opacity:.1
 #ytHome .item .src.al{color:#d9a35e}
 #ytHome .shd{padding:10px 6px 2px;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 #mini{transition:width .45s var(--ios,ease),padding .45s var(--ios,ease),border-radius .45s var(--ios,ease)}
+#mini{transform-origin:bottom right}
 #mini.vbig{width:min(440px,calc(100vw - 24px));flex-wrap:wrap;justify-content:center;padding:18px 18px 22px;row-gap:10px;border-radius:26px}
 #mini.vbig .mi-main{flex:1 0 100%;order:1;flex-direction:column;align-items:center;gap:12px;text-align:center}
 #mini.vbig .mi-cv{width:min(230px,56vw);height:min(230px,56vw);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
@@ -1248,7 +1249,7 @@ body.trOn [data-style=type] .ln .trl{display:block}
 <canvas id="viz" hidden></canvas>
 <div id="hand" hidden><div class="ht"><b id="handT"></b><small id="handS"></small></div><button class="go" id="handGo" type="button">Continue here</button><button class="x" id="handX" type="button" aria-label="Dismiss">×</button></div>
 <div id="opts">
-  <button class="ib" id="bCust" aria-label="Customize" title="Customize: theme, background, text, font and more"></button>
+  <button class="ib" id="bQueue" aria-label="Queue" title="Queue"></button>
   <div class="dd"><button class="ib" id="bTheme" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mTheme" role="menu" hidden></div></div>
   <div class="dd"><button class="ib" id="bCam" aria-label="Camera angle" title="Camera angle" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mCam" role="menu" hidden></div></div>
   <div class="dd"><button class="ib" id="bStyle" aria-label="Lyric style" title="Lyric style" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mStyle" role="menu" hidden></div></div>
@@ -1569,7 +1570,7 @@ body.trOn [data-style=type] .ln .trl{display:block}
   </div>
   <div class="rt">
     <button class="ib" id="bLy" aria-label="Hide the lyrics" aria-pressed="true" title="Lyrics"></button>
-    <button class="ib" id="bQueue" aria-label="All songs" title="All songs"></button>
+    <button class="ib" id="bCust" aria-label="Customize" title="Customize: theme, background, text, font and more"></button>
     <button class="ib" id="vol" aria-label="Mute" title="Mute (M)"></button><input id="vsl" type="range" min="0" max="100" value="100" aria-label="Volume">
     <button class="ib" id="fs" aria-label="Fullscreen" title="Fullscreen (F)"></button>
   </div>
@@ -1784,14 +1785,14 @@ function acctBtn(){$("nvUsers").hidden=!!(GUEST||USER||DEMO);const t=GUEST?"Sign
     try{
       const r=await api("/api/admin/users"),d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load.");
       B.textContent="";
-      const h=document.createElement("p");h.className="hint";h.textContent=d.users.length+" of "+d.max+" accounts · sign ups are "+(d.signups?"open":"closed")+". Last seen updates when someone signs in or opens the site (at most once an hour).";B.append(h);
+      const h=document.createElement("p");h.className="hint";h.textContent=d.users.length+" of "+d.max+" accounts · sign ups are "+(d.signups?"open":"closed")+". Last seen updates when someone signs in or opens the site (at most once an hour). AI assistant messages today, everyone including you: "+(d.aiToday||0)+" (resets when the server restarts).";B.append(h);
       if(!d.users.length){const n=document.createElement("p");n.className="hint";n.textContent="Nobody has signed up yet.";B.append(n);return}
       const t=document.createElement("table");t.className="usrt";
-      t.innerHTML="<thead><tr><th>Username</th><th>Signed up</th><th>Last seen</th><th>Logins</th><th>Songs</th><th>Lists</th><th></th></tr></thead>";
+      t.innerHTML="<thead><tr><th>Username</th><th>Signed up</th><th>Last seen</th><th>Logins</th><th>Songs</th><th>Lists</th><th title=\"Assistant messages that used the AI today\">AI today</th><th></th></tr></thead>";
       const tb=document.createElement("tbody");
       d.users.forEach(u=>{
         const tr=document.createElement("tr"),c=(x,cl)=>{const td=document.createElement("td");td.textContent=x;if(cl)td.className=cl;tr.append(td);return td};
-        c(u.name+(u.spotify?" ♫":""),"nm");c(when(u.created));c(when(u.last));c(u.logins||"–");c(u.songs);c(u.playlists);
+        c(u.name+(u.spotify?" ♫":""),"nm");c(when(u.created));c(when(u.last));c(u.logins||"–");c(u.songs);c(u.playlists);c(u.ai?u.ai+" / "+(d.aiLimit||40):"–");
         const td=document.createElement("td"),b=document.createElement("button");b.type="button";b.className="lbtn";b.textContent="Delete";
         b.onclick=async()=>{if(!confirm("Delete the account “"+u.name+"” and all of its saved songs and playlists? This can't be undone."))return;
           const r2=await api("/api/admin/users/"+encodeURIComponent(u.name),{method:"DELETE"});if(r2.ok){toast("Deleted "+u.name+".",3000);load()}else toast("Could not delete.",4000,true)};
@@ -2282,7 +2283,7 @@ function nextIndex(manual){
   return repMode==="all"?0:-1;
 }
 /* picking a song from a search always opens the player, even when the mini player is showing */
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#ytHome button,#allDlg .item button,#spDlg .item button"))stayMini=false},true);
+/* picking a song on the main page keeps you there; the mini player shows it is playing (tap the mini player to open the lyrics) */
 function goQ(n){
   if(miniMode)stayMini=true;
   if(n===qPos&&curEntry){player.currentTime=0;player.play();return}       // a one-song queue repeating itself
@@ -2334,7 +2335,19 @@ function applyVol(){                                 // volume goes through the 
 }
 function paintMiVol(){const off=muted||vol===0;$("miVol").innerHTML=off?IC.mute:IC.vol;$("miVsl").value=muted?0:Math.round(vol*100)}
 {                                                    // mini player: the speaker opens a slider; a second tap mutes
-  let t=0;const w=$("miVolW"),open=o=>{w.classList.toggle("open",o);$("mini").classList.toggle("vbig",o);$("miVol").setAttribute("aria-expanded",String(o));clearTimeout(t);if(o)t=setTimeout(()=>open(false),6000)};
+  const w=$("miVolW"),M=$("mini");
+  const open=o=>{
+    if(M.classList.contains("vbig")===o){w.classList.toggle("open",o);return}
+    const a=M.getBoundingClientRect();
+    w.classList.toggle("open",o);M.classList.toggle("vbig",o);$("miVol").setAttribute("aria-expanded",String(o));
+    const b=M.getBoundingClientRect();
+    if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&M.animate&&b.width&&b.height){      // grow from (or shrink back to) the small bar
+      M.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,borderRadius:"18px"},{transform:"none"}],{duration:460,easing:"cubic-bezier(.2,.9,.25,1)"});
+      if(o)M.querySelectorAll(".mi-cv,.mi-t,.ib,.mi-vol").forEach((el,i)=>el.animate([{opacity:0,transform:"translateY(8px) scale(.96)"},{opacity:1,transform:"none"}],{duration:380,delay:120+i*25,easing:"ease-out",fill:"backwards"}));
+    }
+  };
+  document.addEventListener("pointerdown",e=>{if(M.classList.contains("vbig")&&!M.contains(e.target))open(false)},true);
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&M.classList.contains("vbig"))open(false)});
   $("miVol").onclick=()=>{if(!w.classList.contains("open"))open(true);else{toggleMute();open(true)}};
   $("miVsl").oninput=e=>{setVol(e.target.value/100);open(true)};
   paintMiVol();
@@ -2487,9 +2500,12 @@ function openSong(song,src,id){
   if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c)}});
   if(song.title&&song.artist&&(!song.cover||/ytimg\.com|\/api\/thumb\//.test(song.cover)))hiArt(song);
   newPlayer(src||"",id);build();chUI();setCvBg(song.cover);
-  const keep=miniMode&&stayMini;stayMini=false;
+  const onHome=!$("intro").hidden&&$("stage").hidden;
+  const keep=(onHome&&!openPlayerNext)||(miniMode&&stayMini);stayMini=false;openPlayerNext=false;
   if(miniMode&&!keep)leaveMini();
-  if(keep){setEdit(false);setMedia();showNp();miniInfo();setCvBg("");resetUndo();$("bEdit").hidden=!canEdit();offSoon(song,id);if(!noAuto)player.play();miniSync();return}
+  if(keep&&!miniMode){miniMode=true;$("mini").hidden=false;document.body.classList.add("hasmini");clearInterval(miniT);miniT=setInterval(miniSync,400)}
+  if(keep){try{msg("");$("prog").style.display="none";fileIn.value=""}catch{}
+    if(onHome)setTimeout(()=>{try{if(document.activeElement===$("ytUrl"))$("ytUrl").blur();sfFocus(false);hideRes()}catch{}},60);   /* the search steps aside so the mini player is in view */setEdit(false);setMedia();showNp();miniInfo();setCvBg("");resetUndo();$("bEdit").hidden=!canEdit();offSoon(song,id);if(!noAuto)player.play();miniSync();return}
   $("intro").hidden=true;$("stage").hidden=false;$("back").hidden=false;
   $("viz").hidden=!vizWanted;sizeViz();setEdit(false);setMedia();showNp();resetUndo();$("bEdit").hidden=!canEdit();
   offSoon(song,id);
@@ -3585,7 +3601,7 @@ $("seek").oninput=e=>{seeking=true;player.currentTime=e.target.value/1000*player
 $("seek").onchange=()=>seeking=false;
 const toggleFs=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $("fs").onclick=toggleFs;
-let miniMode=false,stayMini=false,miniT=0;
+let miniMode=false,stayMini=false,miniT=0,openPlayerNext=false;      // openPlayerNext: a shared link opens straight into the player
 function miniSync(){
   if(!miniMode)return;
   const ic=player.paused?"play":"pause";if($("miPlay").dataset.i!==ic){$("miPlay").dataset.i=ic;$("miPlay").innerHTML=IC[ic]}
@@ -4917,7 +4933,7 @@ $("shUrl").onfocus=()=>$("shUrl").select();
 async function openFromUrl(){
   const u=new URLSearchParams(location.search),yt=u.get("yt"),id=u.get("s"),t=u.get("t");
   if(!yt&&!id)return;
-  history.replaceState(null,"",location.pathname);
+  history.replaceState(null,"",location.pathname);openPlayerNext=true;
   if(yt&&/^[\w-]{11}$/.test(yt)){$("artist").value="";$("title").value="";return handleYT("https://www.youtube.com/watch?v="+yt)}
   if(id&&t){
     try{
@@ -5559,10 +5575,10 @@ function spPollSet(){
 </script>
 <button id="botBtn" type="button" aria-label="Open the assistant" aria-expanded="false" hidden><span class="bh" aria-hidden="true"><i class="ant"></i><i class="ear l"></i><i class="ear r"></i><span class="hd"><span class="scr"><i class="lg"></i></span></span></span></button>
 <section id="botDlg" role="dialog" aria-label="Assistant" hidden>
-  <header><span class="bh sm" aria-hidden="true"><i class="ant"></i><i class="ear l"></i><i class="ear r"></i><span class="hd"><span class="scr"><i class="lg"></i></span></span></span><b>&gt; ask lyricode</b><button type="button" id="botX" class="ib" aria-label="Close the assistant">✕</button></header>
+  <header><span class="bh sm" aria-hidden="true"><i class="ant"></i><i class="ear l"></i><i class="ear r"></i><span class="hd"><span class="scr"><i class="lg"></i></span></span></span><b>&gt; ask lyricode</b><button type="button" id="botVoice" class="ib" aria-label="Read replies aloud" aria-pressed="false" title="Read replies aloud" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wv" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button><button type="button" id="botX" class="ib" aria-label="Close the assistant">✕</button></header>
   <div id="botLog" aria-live="polite"></div>
   <div id="botTips"></div>
-  <form id="botForm" autocomplete="off"><input id="botIn" placeholder="Try “play Blinding Lights”" maxlength="500" aria-label="Message the assistant"><button type="button" id="botMic" class="ib" aria-label="Speak" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="botGo" class="ib" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+  <form id="botForm" autocomplete="off"><input id="botIn" placeholder="Ask for a song, an artist or a mood…" maxlength="500" aria-label="Message the assistant"><button type="button" id="botMic" class="ib" aria-label="Speak" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="botGo" class="ib" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
 </section>
 <style>
 #botBtn{position:fixed;z-index:35;right:16px;bottom:var(--botb,18px);width:64px;height:66px;padding:0;border:0;background:none;cursor:pointer;
@@ -5604,6 +5620,7 @@ function spPollSet(){
 @media(prefers-reduced-motion:reduce){.bh .lg,.bh .ant::before,#botBtn .bh,#botBtn .bh .ant{animation:none}}
 #botBtn[aria-expanded=true]{transform:scale(.85);opacity:0;pointer-events:none}
 body.sfocus #botBtn{opacity:0;pointer-events:none}
+body:has(#mini.vbig) #botBtn{opacity:0;pointer-events:none}
 #botDlg{position:fixed;z-index:36;right:14px;bottom:var(--botp,14px);width:min(370px,calc(100vw - 28px));height:min(520px,calc(100dvh - var(--botp,14px) - 70px));display:flex;flex-direction:column;border-radius:22px;overflow:hidden;
   background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(28px) saturate(1.3);backdrop-filter:blur(28px) saturate(1.3);
   box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px var(--line);transform-origin:bottom right;animation:botIn .42s var(--ios,cubic-bezier(.2,.8,.2,1)) both}
@@ -5611,7 +5628,11 @@ body.sfocus #botBtn{opacity:0;pointer-events:none}
 .lowfx #botDlg{background:var(--bg)}
 #botDlg header{display:flex;align-items:center;padding:12px 10px 10px 16px;border-bottom:1px solid var(--line)}
 #botDlg header b{font:700 13px 'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.02em}
-#botDlg header .ib{margin-left:auto;width:32px;height:32px;font-size:14px}
+#botDlg header .ib{width:32px;height:32px;font-size:14px}#botDlg header #botVoice{margin-left:auto}#botDlg header #botVoice[hidden]+#botX,#botDlg header #botX{margin-left:auto}#botDlg header #botVoice:not([hidden])+#botX{margin-left:0}
+#botVoice[aria-pressed=false] .wv{opacity:.25}#botVoice[aria-pressed=true]{color:var(--acc)}
+.bm .undo{display:block;width:max-content;margin-top:6px;border:1px solid var(--line);background:none;color:var(--acc);border-radius:999px;padding:3px 10px;font:600 11px 'JetBrains Mono',monospace;cursor:pointer}
+.bm .undo:disabled{opacity:.4;cursor:default}
+.bm .tryrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.bm .tryrow button{border:1px solid var(--line);background:none;color:var(--text);border-radius:999px;padding:4px 9px;font:600 11px 'JetBrains Mono',monospace;cursor:pointer}
 #botLog{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
 .bm{max-width:86%;padding:9px 12px;border-radius:15px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;animation:bmIn .3s ease both}
 @keyframes bmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -5629,6 +5650,8 @@ body.sfocus #botBtn{opacity:0;pointer-events:none}
 #botIn{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:14px;padding:9px 0;outline:none}
 #botForm .ib{width:36px;height:36px}
 #botMic.on{color:#ff5a6e;animation:bd 1.2s infinite}
+.bm.done{white-space:normal}.dn-h{font-weight:600;color:var(--acc);font-size:12.5px;margin-bottom:4px}
+.dn-l{margin:0;padding-left:16px;font-size:12.5px;line-height:1.5;color:var(--text)}.dn-l li::marker{color:var(--dim)}
 .bm.pick{max-width:100%;width:100%;padding:10px 10px 8px;white-space:normal}
 .pk-h{font-size:13px;margin:0 2px 8px}.pk-h b{color:var(--acc)}.pk-h small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
 .pk-all{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin:0 4px 6px;cursor:pointer}
@@ -5660,19 +5683,27 @@ function place(){
 }
 setInterval(place,600);addEventListener("resize",place);
 const show=()=>{B.hidden=!!DEMO_PATH||!$("lock").hidden;if(B.hidden&&!D.hidden)open(false)};show();setInterval(show,800);
+let restoring=false,voiceOn=store.get("ls-botvoice")==="1";
+const LOGKEY=()=>"ls-botlog-"+(USER?USER.name:GUEST?"guest":"admin");
+function saveLog(t,who){if(restoring||!t||t==="…"||!/^(u|b)$/.test(who))return;try{const a=JSON.parse(sessionStorage.getItem(LOGKEY())||"[]");a.push([who,String(t).slice(0,600)]);sessionStorage.setItem(LOGKEY(),JSON.stringify(a.slice(-40)))}catch{}}
+function say(t){if(!voiceOn||restoring||!t||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=navigator.language||"en-US";u.rate=1.04;speechSynthesis.speak(u)}catch{}}
 function add(t,who,note){
   const d=document.createElement("div");d.className="bm "+who;d.textContent=t;
   if(note){const s=document.createElement("small");s.textContent=note;d.append(s)}
-  LOG.append(d);LOG.scrollTop=LOG.scrollHeight;return d;
+  LOG.append(d);LOG.scrollTop=LOG.scrollHeight;saveLog(t,who);if(who==="b"&&t&&t!=="…")say(t);return d;
 }
+if(window.speechSynthesis){const vb=$("botVoice");vb.hidden=false;vb.setAttribute("aria-pressed",String(voiceOn));
+  vb.onclick=()=>{voiceOn=!voiceOn;store.set("ls-botvoice",voiceOn?"1":"0");vb.setAttribute("aria-pressed",String(voiceOn));if(!voiceOn)speechSynthesis.cancel();else say("I'll read my replies out loud.")}}
 function open(on){
   D.hidden=!on;B.setAttribute("aria-expanded",String(on));
-  if(on){if(!LOG.childElementCount)add(GUEST?"Hi! Tell me what to play, like “play Blinding Lights”, “next” or “volume 40”.":"Hi! Ask me to play a song, an artist or a mood, or to change how the app looks.","b");setTimeout(()=>IN.focus({preventScroll:true}),60)}
+  if(on){if(!LOG.childElementCount){try{const a=JSON.parse(sessionStorage.getItem(LOGKEY())||"[]");if(a.length){restoring=true;a.forEach(([w,t])=>add(t,w));restoring=false;hist=a.slice(-8).map(([w,t])=>({r:w==="u"?"me":"bot",t}))}}catch{restoring=false}}
+    if(!LOG.childElementCount)add(GUEST?"Hi! Tell me what to play, like “play Blinding Lights”, “next” or “volume 40”.":"Hi! Ask me to play a song, an artist or a mood, or to change how the app looks.","b");setTimeout(()=>IN.focus({preventScroll:true}),60)}
 }
 B.onclick=()=>{place();open(true)};$("botX").onclick=()=>open(false);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!D.hidden){open(false);B.focus()}});
-const TIPS=["Songs by Taylor Swift","Play Blinding Lights","Next song","Volume 50","Something chill for studying","Switch to Pitch Black","Hide the lyrics","What's playing?"];
-TIPS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>send(t);$("botTips").append(b)});
+const TIPS=[["Play a song","play "],["Songs by an artist","songs by "],["Describe a mood","something for "],["Control playback","next, pause, volume 50…"],["Change the look","switch to "]];
+TIPS.forEach(([label,fill])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.title="Example: "+fill;
+  b.onclick=()=>{if(/…$/.test(fill)){IN.value="";IN.placeholder="Try: "+fill.replace("…","");}else{IN.value=fill;}IN.focus();try{IN.setSelectionRange(IN.value.length,IN.value.length)}catch{}};$("botTips").append(b)});
 
 // ---- doing things in the app
 async function findSong(q){
@@ -5681,13 +5712,20 @@ async function findSong(q){
   const l=await r.json().catch(()=>[]);return Array.isArray(l)&&l[0]?{yt:l[0]}:null;
 }
 const nm=f=>f.sp?f.sp.artist+" – "+f.sp.title:f.yt.title;
+const splitSong=q=>{const m=String(q).match(/^(.+?)\s+[-–—]\s+(.+)$/);return m?{artist:m[1].trim(),title:m[2].trim(),cover:""}:{artist:"",title:String(q).trim(),cover:""}};
 async function doIt(a){
   switch(a.do){
-    case "play":{const f=await findSong(a.q);if(!f)return "I couldn't find “"+a.q+"”.";stayMini=false;
+    case "play":{const f=await findSong(a.q);if(!f)return "I couldn't find “"+a.q+"”.";
       if(f.sp)await spPlay(f.sp,()=>{try{closeHome()}catch{}});else{try{closeHome()}catch{}handleYT("https://www.youtube.com/watch?v="+f.yt.id)}
       return "Playing "+nm(f)+".";}
-    case "queue":{const f=await findSong(a.q);if(!f)return "I couldn't find “"+a.q+"”.";
-      qAddEntry(f.sp?spEntry(f.sp):{pend:true,id:null,vid:f.yt.id,yt:"",title:f.yt.title,artist:f.yt.channel,cover:f.yt.thumb},false);return "Queued "+nm(f)+".";}
+    case "queue":{const t=splitSong(a.q);qAddEntry(cnRelEntry(t),false);return "Queued "+(t.artist?t.artist+" – ":"")+t.title+".";}   // looked up only when it is about to play
+    case "pick":await showPick(a.title||"Songs for you",a.songs.map(splitSong));return "";
+    case "playlist":{const q=a.q.toLowerCase().trim(),p=playlists.find(x=>x.name.toLowerCase()===q)||playlists.find(x=>x.name.toLowerCase().includes(q)||q.includes(x.name.toLowerCase()));
+      if(!p)return playlists.length?"You don't have a playlist called “"+a.q+"”. Yours: "+playlists.map(x=>x.name).join(", ")+".":"You don't have any playlists yet.";
+      stayMini=false;try{closeHome()}catch{}plPlay(p);return "Playing your playlist “"+p.name+"”.";}
+    case "library":{const es=libAll.map(x=>plEntry({id:x.id,title:x.title,artist:x.artist})).filter(Boolean);if(!es.length)return "Your library is empty.";
+      if(a.value==="shuffle")for(let i=es.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[es[i],es[j]]=[es[j],es[i]]}
+      queue=es;qPos=-1;curEntry=null;try{renderQ()}catch{}stayMini=false;try{closeHome()}catch{}playQ(0);return (a.value==="shuffle"?"Shuffling":"Playing")+" your library ("+es.length+" songs).";}
     case "list":await showList(a.q);return "";
     case "next":playNext();return "Skipped.";
     case "prev":playPrev();return "Going back.";
@@ -5705,7 +5743,26 @@ async function doIt(a){
 }
 // ---- simple commands, understood right here (free, instant)
 function local(t){
-  const s=t.toLowerCase().replace(/[.!?]+$/,"").replace(/^(please |can you |could you |hey,? |yo,? )+/,"").trim();
+  const r=local0(t);if(!Array.isArray(r))return r;
+  const low=t.toLowerCase();
+  return r.map(a=>{if(typeof a.q!=="string")return a;const i=low.indexOf(a.q);return i>=0?{...a,q:t.substr(i,a.q.length)}:a});   // keep the user's own capitals
+}
+function local0(t){
+  let s=t.toLowerCase().replace(/[.!?]+$/,"").replace(/^(please |pls |plz |can you |could you |hey,? |yo,? |bot,? |palihug |pwede |paki-?)+/,"").replace(/\s+(please|pls|plz|palihug|na lang|ra|lang|daw|sa|po)$/,"").trim();
+  const FIX={nxt:"next",nex:"next",skp:"skip",puase:"pause",pasue:"pause",paus:"pause",resme:"resume",prev:"previous",prevous:"previous",shuffel:"shuffle",shufle:"shuffle",lyris:"lyrics",lyrcs:"lyrics",volum:"volume",vol:"volume"};
+  s=s.split(" ").map(w=>FIX[w]||w).join(" ");
+  // Cebuano / Tagalog → English
+  if(/^(sunod|sunod na|susunod|next na|lakdaw|laktaw)$/.test(s))s="next";
+  else if(/^(balik|ibalik|una|nakaraan|kanina)$/.test(s))s="previous";
+  else if(/^(hunong|hunonga|pahunong|tigil|itigil|ihinto|hinto|stop sa|pause sa)$/.test(s))s="pause";
+  else if(/^(padayon|padayona|ituloy|tuloy|sige|play na|i-play na)$/.test(s))s="resume";
+  else if(/^(kusog|kusgi|kusgan|lakasan|palakasin|lakas)$/.test(s))s="louder";
+  else if(/^(hinay|hinayi|hinaan|pahinain|hina)$/.test(s))s="quieter";
+  else if(/^(hilom|hiloma|patahimikin|tahimik)$/.test(s))s="mute";
+  s=s.replace(/^(?:patugtugin|tugtugin|i-?play|ipatukar|patukara|tukara|ipa-?play)\s+(?:ang\s+|si\s+|ni\s+)?/,"play ");
+  let pm;
+  if(pm=s.match(/^(?:play|shuffle|start)\s+(?:my\s+)?(?:playlist\s+(.+)|(.+?)\s+playlist)$/))return [{do:"playlist",q:(pm[1]||pm[2]).replace(/^(?:my|the)\s+/,"")}];
+  if(pm=s.match(/^(play|shuffle)\s+(?:my|all my|the)\s+(?:library|songs|saved songs|music)$/))return [{do:"library",value:pm[1]==="shuffle"?"shuffle":"play"}];
   const vague=/\b(something|some songs?|music for|songs? (for|that|like)|similar|like this|mood|vibe|playlist for|recommend|suggest)\b/;
   let m;
   if(/^(next|skip|next song|skip (this|it|song))( please)?$/.test(s))return [{do:"next"}];
@@ -5730,20 +5787,16 @@ function local(t){
   return null;
 }
 // ---- a checklist of an artist's songs: tick the ones you want, then play them or add them to the queue
-async function showList(artist){
-  const box=add("","b pick");box.innerHTML='<div class="pk-h">Finding songs by <b></b>…</div>';box.querySelector("b").textContent=artist;
-  let list=[];
-  try{const r=await api("/api/hits?type=artist&artist="+encodeURIComponent(artist));if(r.ok)list=await r.json()}catch{}
-  if(!Array.isArray(list)||!list.length){box.className="bm b";box.textContent="I couldn't find songs by “"+artist+"”.";return}
-  const who=list[0].artist||artist;
-  box.innerHTML='<div class="pk-h">Top songs by <b></b><small>Tick the ones you want.</small></div><label class="pk-all"><input type="checkbox"> Select all</label><ul class="pk-l"></ul><div class="pk-a"><span class="pk-n">0 selected</span><button type="button" class="pk-q" disabled>Add to queue</button><button type="button" class="pk-p" disabled>Play</button></div>';
-  box.querySelector(".pk-h b").textContent=who;
+function pickBox(box,heading,who,list){
+  box.className="bm b pick";
+  box.innerHTML='<div class="pk-h"><b></b><small>Tick the ones you want.</small></div><label class="pk-all"><input type="checkbox"> Select all</label><ul class="pk-l"></ul><div class="pk-a"><span class="pk-n">0 selected</span><button type="button" class="pk-q" disabled>Add to queue</button><button type="button" class="pk-p" disabled>Play</button></div>';
+  box.querySelector(".pk-h b").textContent=heading;
   const ul=box.querySelector(".pk-l"),all=box.querySelector(".pk-all input"),n=box.querySelector(".pk-n"),bq=box.querySelector(".pk-q"),bp=box.querySelector(".pk-p");
   list.slice(0,20).forEach((t,i)=>{
     const li=document.createElement("li");
     li.innerHTML='<label><input type="checkbox"><img alt="" loading="lazy"><span><b></b><small></small></span></label>';
-    const im=li.querySelector("img");if(t.cover)im.src=t.cover;else im.remove();
-    li.querySelector("b").textContent=t.title;li.querySelector("small").textContent=(i+1)+". "+(t.artist||who);
+    const im=li.querySelector("img");if(t.cover)im.src=t.cover;else{im.style.visibility="hidden";t._im=im}
+    li.querySelector("b").textContent=t.title;li.querySelector("small").textContent=(who?(i+1)+". ":"")+(t.artist||who||"");
     li.querySelector("input")._t=t;ul.append(li);
   });
   const boxes=()=>[...ul.querySelectorAll("input")],picked=()=>boxes().filter(x=>x.checked).map(x=>x._t);
@@ -5751,30 +5804,68 @@ async function showList(artist){
     bp.textContent=c>1?"Play "+c:"Play";all.checked=c===tot;all.indeterminate=c>0&&c<tot;
     ul.querySelectorAll("li").forEach(li=>li.classList.toggle("on",li.querySelector("input").checked))};
   ul.onchange=sync;all.onchange=()=>{boxes().forEach(x=>x.checked=all.checked);sync()};
-  bq.onclick=()=>{const es=picked().map(cnRelEntry);queue.push(...es);try{renderQ()}catch{}add("Added "+es.length+" song"+(es.length>1?"s":"")+" by "+who+" to the queue.","b");boxes().forEach(x=>x.checked=false);sync()};
-  bp.onclick=()=>{const es=picked().map(cnRelEntry);if(!es.length)return;const at=Math.max(qPos,-1)+1;queue.splice(at,0,...es);try{renderQ()}catch{}
-    stayMini=false;try{closeHome()}catch{}goQ(at);add("Playing "+es.length+" song"+(es.length>1?"s":"")+" by "+who+".","b");boxes().forEach(x=>x.checked=false);sync()};
+  const label=c=>c+" song"+(c>1?"s":"");
+  const doneNote=(how,ts)=>{          // the list is done: replace it with a short note of what happened
+    box.className="bm b done";box.innerHTML="";
+    const h=document.createElement("div");h.className="dn-h";h.textContent="✓ "+how;box.append(h);
+    const ul2=document.createElement("ul");ul2.className="dn-l";
+    ts.forEach(t=>{const li=document.createElement("li");li.textContent=(t.artist?t.artist+" – ":"")+t.title;ul2.append(li)});box.append(ul2);
+    saveLog(h.textContent+" "+ts.map(t=>(t.artist?t.artist+" – ":"")+t.title).join(", "),"b");say(how.replace(/:$/,"."));LOG.scrollTop=LOG.scrollHeight;
+  };
+  bq.onclick=()=>{const ts=picked();if(!ts.length)return;queue.push(...ts.map(cnRelEntry));try{renderQ()}catch{}doneNote("Added "+label(ts.length)+" to the queue:",ts)};
+  bp.onclick=()=>{const ts=picked();if(!ts.length)return;const at=Math.max(qPos,-1)+1;queue.splice(at,0,...ts.map(cnRelEntry));try{renderQ()}catch{}
+    try{closeHome()}catch{}goQ(at);doneNote(ts.length>1?"Playing "+label(ts.length)+", starting now:":"Playing now:",ts)};
   sync();LOG.scrollTop=LOG.scrollHeight;
+  saveLog(heading+": "+list.slice(0,20).map(t=>(t.artist?t.artist+" – ":"")+t.title).join(", "),"b");
 }
-async function run(acts){const out=[];for(const a of acts){try{const r=await doIt(a);if(r)out.push(r)}catch(e){out.push("That didn't work.")}}return out.join(" ")}
+async function showList(artist){
+  const box=add("","b pick");box.innerHTML='<div class="pk-h">Finding songs by <b></b>…</div>';box.querySelector("b").textContent=artist;
+  let list=[];
+  try{const r=await api("/api/hits?type=artist&artist="+encodeURIComponent(artist));if(r.ok)list=await r.json()}catch{}
+  if(!Array.isArray(list)||!list.length){box.className="bm b";box.textContent="I couldn't find songs by “"+artist+"”.";return}
+  const who=list[0].artist||artist;pickBox(box,"Top songs by "+who,who,list);
+}
+async function showPick(heading,list){
+  const box=add("","b pick");pickBox(box,heading,"",list);
+  list.forEach(async t=>{if(!t._im||!t.artist)return;          // fill in covers in the background (cached on the server)
+    try{const r=await api("/api/art?artist="+encodeURIComponent(t.artist)+"&title="+encodeURIComponent(t.title));const j=r.ok?await r.json():{};if(j.cover){t.cover=j.cover;t._im.src=j.cover;t._im.style.visibility=""}}catch{}});
+}
+const SETS=new Set(["theme","style","visual","background","volume","shuffle","lyrics"]);
+const snap=()=>({theme:document.documentElement.dataset.theme,style,vis:vizWanted?vmode:"off",bg:bgMode(),vol,shuf:shufOn,hid:document.body.classList.contains("hidly")});
+function restore(p){
+  try{if(document.documentElement.dataset.theme!==p.theme)setTheme(p.theme)}catch{}
+  try{if(style!==p.style)setStyle(p.style)}catch{}
+  try{const cur=vizWanted?vmode:"off";if(cur!==p.vis)setVisual(p.vis)}catch{}
+  try{if(bgMode()!==p.bg)setBgMode(p.bg)}catch{}
+  try{if(vol!==p.vol)setVol(p.vol)}catch{}
+  try{if(shufOn!==p.shuf)$("bShuf").click()}catch{}
+  try{if(document.body.classList.contains("hidly")!==p.hid)$("bLy").click()}catch{}
+}
+let lastSnap=null;
+async function run(acts){const out=[];lastSnap=acts.some(a=>SETS.has(a.do))?snap():null;for(const a of acts){try{const r=await doIt(a);if(r)out.push(r)}catch(e){out.push("That didn't work.")}}return out.join(" ")}
+function undoBtn(msg){if(!lastSnap)return;const p=lastSnap;lastSnap=null;const b=document.createElement("button");b.type="button";b.className="undo";b.textContent="Undo";
+  b.onclick=()=>{restore(p);b.disabled=true;b.textContent="Undone";};msg.append(b);LOG.scrollTop=LOG.scrollHeight}
 async function send(text){
   text=String(text||"").trim();if(!text||busy)return;IN.value="";add(text,"u");
   const l=local(text);
   if(l==="np"){add(curSong&&curSong.title?"Now playing: "+(curSong.artist?curSong.artist+" – ":"")+curSong.title+".":"Nothing is playing yet.","b");return}
   if(l==="rec"){if(!(window.FX&&FX.recognize)){add("Song recognition isn't set up on this site yet.","b");return}if(GUEST){add("Sign in to use song recognition.","b");return}recognize(t=>add(t,"b"));return}
-  if(l==="help"){add("I can play songs, queue them, skip, pause, change the volume, shuffle, hide the lyrics, and switch themes. "+(GUEST?"":"You can also ask for a mood, like “songs for a rainy night”."),"b");return}
+  if(l==="help"){add("I can play songs, queue them, skip, pause, change the volume, shuffle, hide the lyrics, switch themes, play your playlists or library, and list an artist's songs for you to pick. Cebuano and Tagalog work too: “sunod”, “hunong”, “kusog”, “patugtugin ang …”. "+(GUEST?"":"You can also ask for a mood, like “songs for a rainy night”."),"b");return}
   busy=true;
   if(l&&l.length===1&&l[0].do==="list"){await showList(l[0].q);hist.push({r:"me",t:text},{r:"bot",t:"(showed songs by "+l[0].q+")"});busy=false;return}
-  if(l){const w=add("…","b");w.textContent=await run(l)||"Done.";hist.push({r:"me",t:text},{r:"bot",t:w.textContent});busy=false;return}
+  if(l){const w=add("…","b");w.textContent=await run(l)||"Done.";saveLog(w.textContent,"b");say(w.textContent);undoBtn(w);hist.push({r:"me",t:text},{r:"bot",t:w.textContent});busy=false;return}
   if(GUEST){add("I only understand simple commands here, like “play Blinding Lights”, “next” or “volume 40”.","b");busy=false;return}
   const hb=D.querySelector(".bh.sm");hb&&hb.classList.add("think");const d=add("","b dots");d.innerHTML="<i></i><i></i><i></i>";
   try{
     const r=await api("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({msg:text,hist:hist.slice(-8),now:curSong&&curSong.title?{title:curSong.title,artist:curSong.artist||"",paused:!!player.paused}:null})});
+      body:JSON.stringify({msg:text,hist:hist.slice(-8),now:curSong&&curSong.title?{title:curSong.title,artist:curSong.artist||"",paused:!!player.paused}:null,
+        lib:{songs:libAll.length,playlists:playlists.map(p=>p.name).slice(0,30)}})});
     const j=await r.json().catch(()=>({}));d.remove();hb&&hb.classList.remove("think");
-    if(!r.ok){add(j.error||"Something went wrong.","b");busy=false;return}
+    if(!r.ok){const m=add((j.error||"Something went wrong.")+(j.retry?" Simple commands still work:":""),"b");
+      if(j.retry){const row=document.createElement("div");row.className="tryrow";["Next song","Volume 50",curSong&&curSong.artist?"Songs by "+curSong.artist.replace(/\s*-\s*topic$/i,""):"Songs by Taylor Swift"].forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>send(t);row.append(b)});m.append(row)}
+      busy=false;return}
     const w=add(j.reply,"b");hist.push({r:"me",t:text},{r:"bot",t:j.reply});hist=hist.slice(-12);
-    if(j.actions&&j.actions.length){const done=await run(j.actions);if(done){const s=document.createElement("small");s.textContent=done;w.append(s);LOG.scrollTop=LOG.scrollHeight}}
+    if(j.actions&&j.actions.length){const done=await run(j.actions);if(done){const s=document.createElement("small");s.textContent=done;w.append(s);LOG.scrollTop=LOG.scrollHeight}undoBtn(w)}
   }catch{d.remove();hb&&hb.classList.remove("think");add("Couldn't reach the server.","b")}
   busy=false;
 }
