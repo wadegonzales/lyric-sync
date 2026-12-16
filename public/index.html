@@ -5514,7 +5514,8 @@ function spPollSet(){
   transition:transform .35s var(--ios,ease),bottom .35s var(--ios,ease),opacity .3s}
 #botBtn,#botBtn:hover,#botBtn:active,#botBtn:focus{box-shadow:none!important;background:none!important;border:0!important}
 #botBtn:hover{transform:translateY(-3px) rotate(4deg)}#botBtn:active{transform:scale(.92)}
-#botBtn:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:18px}
+#botBtn,#botBtn:focus,#botBtn:focus-visible{outline:none!important;-webkit-tap-highlight-color:transparent}
+#botBtn:focus-visible .lg{animation:none;filter:drop-shadow(0 0 8px var(--acc)) brightness(1.3)}   /* keyboard focus: the screen lights up instead of a ring */
 /* the bot head: antenna, ears, glossy dark head, screen showing the Lyricode logo */
 .bh{position:relative;display:block;width:64px;height:66px;--u:1px}
 .bh .hd{position:absolute;left:6px;right:6px;bottom:2px;height:50px;border-radius:17px;
