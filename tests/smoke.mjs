@@ -68,6 +68,11 @@ try {
     await pg.mouse.click(5, Math.round(viewport.height / 2)); await pg.waitForTimeout(600);
     check(await pg.evaluate(() => !$("qDlg").classList.contains("on")), "clicking outside the queue closes it");
 
+    // the assistant understands simple commands without the server
+    await pg.click("#botBtn"); await pg.fill("#botIn", "volume 30"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(600);
+    check(await pg.evaluate(() => Math.round(vol * 100) === 30), "assistant: “volume 30” sets the volume");
+    await pg.click("#botX");
+
     // a refresh with Spotify songs in "Recently played" must still start the page
     await pg.evaluate(() => localStorage.setItem("ls-recent", JSON.stringify([{ id: "", vid: "", sp: "1234567890123456789012", title: "Sp", artist: "A", cover: "" }])));
     await pg.reload(); await pg.waitForTimeout(2500);

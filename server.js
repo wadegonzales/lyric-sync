@@ -459,6 +459,7 @@ function budget(req, res, cost = 1) {                         // admin: free. ac
 }
 const USER_API = [/^\/ping$/, /^\/library(\/[a-f0-9]{16})?$/, /^\/playlists$/, /^\/share\/[a-f0-9]{16}$/, /^\/handoff$/, /^\/export$/, /^\/spotify\/save$/];
 OPEN_API.push(/^\/me(\/\w+)?$/);
+OPEN_API.push(/^\/assistant$/);
 app.use("/api", wrap(async (req, res, next) => {
   req.usr = req.get("x-user-token") ? await userOf(req) : null;
   if (OPEN_API.some((r) => r.test(req.path))) return next();
@@ -1331,6 +1332,72 @@ app.use((err, req, res, next) => {
 });
 
 if (useSb) console.log("Supabase key check:", JSON.stringify(keyInfo()));
+// --- Assistant: the little chat in the corner. Simple commands ("next", "play X") are handled in the browser for free;
+// only free-form requests ("play something for a rainy night") come here. Admin and signed-in accounts only, with a daily limit.
+const BOT_MODEL = process.env.ASSISTANT_MODEL || "gpt-5.6-luna";
+const BOT_DAILY = +process.env.ASSISTANT_PER_DAY || 40;
+const botDay = new Map();
+const BOT_DO = new Set(["play", "queue", "next", "prev", "pause", "resume", "volume", "shuffle", "theme", "style", "visual", "background", "lyrics"]);
+const BOT_VALUES = {
+  theme: ["cinematic", "album", "lite", "dark", "void", "light"],
+  style: ["line", "type", "word", "karaoke"],
+  visual: ["off", "aurora", "orb", "mist", "horizon", "veil", "thin", "hall", "classic", "polar", "fall", "wavy"],
+  background: ["cover", "video", "none"],
+  lyrics: ["show", "hide"],
+  shuffle: ["on", "off"],
+};
+const BOT_PROMPT = `You are the assistant inside Lyricode, a music player that shows synced lyrics.
+Help the user play music and use the app. Answer with ONE JSON object only:
+{"reply": "<short friendly reply, 1-2 sentences, no markdown>", "actions": [ ... ]}
+Actions (0 to 6 of them, run in order):
+- {"do":"play","q":"<artist - song>"}   play one specific song now
+- {"do":"queue","q":"<artist - song>"}  add one specific song to the queue
+- {"do":"next"} {"do":"prev"} {"do":"pause"} {"do":"resume"}
+- {"do":"volume","value":0-100}
+- {"do":"shuffle","value":"on|off"}
+- {"do":"theme","value":"cinematic|album|lite|dark|void|light"}  (Midnight Cinema, Cover Glow, Featherlight, Night Shift, Pitch Black, Daybreak)
+- {"do":"style","value":"line|type|word|karaoke"}  (lyric style: Line by line, Fast typing, Word glow, Word synced)
+- {"do":"visual","value":"off|aurora|orb|mist|horizon|veil|thin|hall|classic|polar|fall|wavy"}  (sound visual; classic = full-screen spectrum, hall = frequency hallway)
+- {"do":"background","value":"cover|video|none"}
+- {"do":"lyrics","value":"show|hide"}
+For a mood, genre or "songs like X" request: pick real, well-known songs that fit; play the first and queue up to 4 more.
+Always name songs as "Artist - Title". Never invent songs. If the user just chats, reply briefly and use no actions.
+Questions about the app: lyrics come from LRCLIB, YouTube captions, or Whisper for uploaded files; Spotify needs Premium to play inside the app; right-click a song for more options; the orb at the top opens the menus.`;
+app.post("/api/assistant", wrap(async (req, res) => {
+  const admin = keyOk(req);
+  if (!admin && !req.usr) return res.status(403).json({ error: "Sign in to chat with the assistant." });
+  if (!process.env.OPENAI_API_KEY) return res.status(501).json({ error: "The assistant isn't set up on this site." });
+  if (!admin) {
+    const k = req.usr.uid + new Date().toISOString().slice(0, 10), n = botDay.get(k) || 0;
+    if (n >= BOT_DAILY) return res.status(429).json({ error: "That's all the assistant can do for you today. Simple commands like “play Blinding Lights” or “next” still work." });
+    botDay.set(k, n + 1); if (botDay.size > 3000) botDay.delete(botDay.keys().next().value);
+  }
+  const b = req.body || {}, msg = String(b.msg || "").slice(0, 500).trim();
+  if (!msg) return res.status(400).json({ error: "Say something first." });
+  const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-8)
+    .map((h) => ({ role: h && h.r === "bot" ? "assistant" : "user", content: String((h && h.t) || "").slice(0, 400) })).filter((h) => h.content);
+  const now = b.now && b.now.title ? `Now playing: ${String(b.now.artist || "").slice(0, 80)} - ${String(b.now.title).slice(0, 120)}${b.now.paused ? " (paused)" : ""}.` : "Nothing is playing.";
+  let out;
+  try {
+    const r = await openai.chat.completions.create({
+      model: BOT_MODEL, max_completion_tokens: 1200, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: BOT_PROMPT + "\n" + now }, ...hist, { role: "user", content: msg }],
+    });
+    out = JSON.parse(r.choices[0].message.content || "{}");
+  } catch (e) {
+    console.warn("assistant:", e.status || "", e.message);
+    return res.status(502).json({ error: "The assistant couldn't answer right now." });
+  }
+  const actions = (Array.isArray(out.actions) ? out.actions : []).slice(0, 6).map((a) => {
+    if (!a || !BOT_DO.has(a.do)) return null;
+    if (a.do === "play" || a.do === "queue") { const q = String(a.q || "").slice(0, 120).trim(); return q ? { do: a.do, q } : null; }
+    if (a.do === "volume") { const v = Math.round(+a.value); return v >= 0 && v <= 100 ? { do: "volume", value: v } : null; }
+    if (BOT_VALUES[a.do]) { const v = String(a.value || "").toLowerCase(); return BOT_VALUES[a.do].includes(v) ? { do: a.do, value: v } : null; }
+    return { do: a.do };
+  }).filter(Boolean);
+  res.json({ reply: String(out.reply || "").slice(0, 400) || "Done.", actions });
+}));
+
 app.listen(process.env.PORT || 3000, () =>
   console.log(`Lyricode running on http://localhost:${process.env.PORT || 3000} (library: ${useSb ? "Supabase" : "local disk"})`)
 );

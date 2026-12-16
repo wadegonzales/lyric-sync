@@ -2434,7 +2434,7 @@ function setCvBg(url){$("cvbg").style.backgroundImage=url?`url(${JSON.stringify(
 function openSong(song,src,id){
   if(typeof lyTemp!=="undefined"&&lyTemp)setLy(store.get("ls-ly")!=="0");
   if(spFlow){song.fromSp=true;if(typeof spFlow==="string")song.cover=spFlow}      // a Spotify song playing from YouTube: the background is its album cover, not the video
-  lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);recAdd(song,id);
+  lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);try{if(document.body.classList.contains("sfocus")){sfFocus(false);hideRes()}}catch{}recAdd(song,id);
   if(song.yt&&!song.sp&&!song.fromSp&&bgMode()!=="video"&&!DEMO_PATH)setBgMode("video");      // a YouTube song: the video becomes the background by itself
   chLoad(song);songCols=null;applyViz();clearCv();
   if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c)}});
@@ -5500,6 +5500,181 @@ function spPollSet(){
     b.innerHTML=I(P[k]);b.classList.add("ico");
     Object.defineProperty(b,"textContent",{configurable:true,get(){return b.dataset.tip},set(v){tip(String(v))}});   // code that changes the label now changes the hover text
   });
+})();
+</script>
+<button id="botBtn" type="button" aria-label="Open the assistant" aria-expanded="false" hidden><span class="bh" aria-hidden="true"><i class="ant"></i><i class="ear l"></i><i class="ear r"></i><span class="hd"><span class="scr"><i class="lg"></i></span></span></span></button>
+<section id="botDlg" role="dialog" aria-label="Assistant" hidden>
+  <header><span class="bh sm" aria-hidden="true"><i class="ant"></i><i class="ear l"></i><i class="ear r"></i><span class="hd"><span class="scr"><i class="lg"></i></span></span></span><b>&gt; ask lyricode</b><button type="button" id="botX" class="ib" aria-label="Close the assistant">✕</button></header>
+  <div id="botLog" aria-live="polite"></div>
+  <div id="botTips"></div>
+  <form id="botForm" autocomplete="off"><input id="botIn" placeholder="Try “play Blinding Lights”" maxlength="500" aria-label="Message the assistant"><button type="button" id="botMic" class="ib" aria-label="Speak" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="botGo" class="ib" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+</section>
+<style>
+#botBtn{position:fixed;z-index:35;left:16px;bottom:var(--botb,18px);width:64px;height:66px;padding:0;border:0;background:none;cursor:pointer;
+  filter:drop-shadow(0 10px 18px rgba(0,0,0,.5));transition:transform .35s var(--ios,ease),bottom .35s var(--ios,ease),opacity .3s}
+#botBtn:hover{transform:translateY(-3px) rotate(-4deg)}#botBtn:active{transform:scale(.92)}
+#botBtn:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:18px}
+/* the bot head: antenna, ears, glossy dark head, screen showing the Lyricode logo */
+.bh{position:relative;display:block;width:64px;height:66px;--u:1px}
+.bh .hd{position:absolute;left:6px;right:6px;bottom:2px;height:50px;border-radius:17px;
+  background:radial-gradient(120% 90% at 30% 15%,#4a4a52 0,#1d1d22 45%,#09090b 100%);
+  box-shadow:inset 0 2px 1px #ffffff30,inset 0 -3px 6px #000c,0 0 0 1px #ffffff14,0 0 22px color-mix(in srgb,var(--acc) 35%,transparent)}
+.bh .scr{position:absolute;inset:7px 6px;border-radius:11px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--acc) 22%,#050507) 0,#030304 75%);
+  box-shadow:inset 0 0 0 1px #ffffff12,inset 0 0 12px color-mix(in srgb,var(--acc) 30%,transparent);overflow:hidden}
+.bh .scr::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 3px),linear-gradient(160deg,#ffffff1c 0,transparent 40%);pointer-events:none}
+.bh .lg{position:absolute;inset:3px;background:color-mix(in srgb,var(--acc) 30%,#fff);-webkit-mask:url(/logo.png) center/140% no-repeat;mask:url(/logo.png) center/140% no-repeat;
+  filter:drop-shadow(0 0 4px var(--acc));animation:bhBlink 5s infinite}
+.bh .ant{position:absolute;left:50%;top:0;width:2px;height:14px;margin-left:-1px;background:linear-gradient(#777,#333);border-radius:2px}
+.bh .ant::before{content:"";position:absolute;left:50%;top:-4px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc),0 0 3px #fff inset;animation:bhPulse 2.4s ease-in-out infinite}
+.bh .ear{position:absolute;bottom:17px;width:7px;height:16px;border-radius:4px;background:linear-gradient(90deg,#26262c,#3d3d45,#1a1a1f);box-shadow:inset 0 1px 0 #ffffff22}
+.bh .ear.l{left:1px}.bh .ear.r{right:1px}
+@keyframes bhBlink{0%,92%,100%{opacity:1;transform:none}94%{opacity:.35;transform:scaleY(.82)}96%{opacity:1}}
+@keyframes bhPulse{0%,100%{opacity:.75;transform:scale(.9)}50%{opacity:1;transform:scale(1.12)}}
+#botBtn:hover .lg{animation:none;filter:drop-shadow(0 0 7px var(--acc)) brightness(1.2)}
+.bh.sm{width:30px;height:31px;flex:none;margin-right:9px;transform-origin:left center}
+.bh.sm .hd{left:3px;right:3px;bottom:1px;height:23px;border-radius:8px}
+.bh.sm .scr{inset:3px;border-radius:5px}.bh.sm .lg{inset:1px}
+.bh.sm .ant{height:7px}.bh.sm .ant::before{width:5px;height:5px;margin-left:-2.5px;top:-2px}
+.bh.sm .ear{width:3px;height:8px;bottom:8px}.bh.sm .ear.l{left:0}.bh.sm .ear.r{right:0}
+.bh.think .lg{animation:bhThink .9s ease-in-out infinite}
+@keyframes bhThink{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.bh .lg,.bh .ant::before{animation:none}}
+#botBtn[aria-expanded=true]{transform:scale(.85);opacity:0;pointer-events:none}
+body.sfocus #botBtn{opacity:0;pointer-events:none}
+#botDlg{position:fixed;z-index:36;left:14px;bottom:var(--botp,14px);width:min(370px,calc(100vw - 28px));height:min(520px,calc(100dvh - var(--botp,14px) - 70px));display:flex;flex-direction:column;border-radius:22px;overflow:hidden;
+  background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(28px) saturate(1.3);backdrop-filter:blur(28px) saturate(1.3);
+  box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px var(--line);transform-origin:bottom left;animation:botIn .42s var(--ios,cubic-bezier(.2,.8,.2,1)) both}
+@keyframes botIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+.lowfx #botDlg{background:var(--bg)}
+#botDlg header{display:flex;align-items:center;padding:12px 10px 10px 16px;border-bottom:1px solid var(--line)}
+#botDlg header b{font:700 13px 'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.02em}
+#botDlg header .ib{margin-left:auto;width:32px;height:32px;font-size:14px}
+#botLog{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.bm{max-width:86%;padding:9px 12px;border-radius:15px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;animation:bmIn .3s ease both}
+@keyframes bmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bm.u{align-self:flex-end;background:var(--acc);color:#0b0710;border-bottom-right-radius:5px}
+.bm.b{align-self:flex-start;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);border-bottom-left-radius:5px}
+.bm.b small{display:block;margin-top:4px;color:var(--dim);font-size:11.5px}
+.bm.dots{display:flex;gap:4px;padding:12px 14px}.bm.dots i{width:6px;height:6px;border-radius:50%;background:var(--dim);animation:bd 1s infinite}
+.bm.dots i:nth-child(2){animation-delay:.15s}.bm.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bd{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-3px)}}
+#botTips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}#botTips::-webkit-scrollbar{display:none}
+#botTips button{flex:none;border:1px solid var(--line);background:none;color:var(--dim);border-radius:999px;padding:6px 11px;font:600 11.5px 'JetBrains Mono',monospace;cursor:pointer}
+#botTips button:hover{color:var(--text);border-color:var(--acc)}
+#botForm{display:flex;align-items:center;gap:4px;margin:0 10px 10px;padding:4px 4px 4px 14px;border-radius:14px;background:color-mix(in srgb,var(--text) 7%,transparent);border:1px solid var(--line)}
+#botForm:focus-within{border-color:var(--acc)}
+#botIn{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:14px;padding:9px 0;outline:none}
+#botForm .ib{width:36px;height:36px}
+#botMic.on{color:#ff5a6e;animation:bd 1.2s infinite}
+@media(prefers-reduced-motion:reduce){#botDlg,.bm{animation:none}}
+</style>
+<script>
+(()=>{
+const B=$("botBtn"),D=$("botDlg"),LOG=$("botLog"),IN=$("botIn");
+let hist=[],busy=false;
+// keep the button clear of the mini player and the player bar
+function place(){
+  let b=18,p=14;const pw=Math.min(370,innerWidth-28)+14;
+  for(const id of ["mini","bar"]){const e=$(id);if(!e||e.hidden||!e.offsetParent)continue;const r=e.getBoundingClientRect();if(!r.width||r.top>=innerHeight)continue;
+    const lift=innerHeight-r.top+12;if(r.left<84)b=Math.max(b,lift);if(r.left<pw)p=Math.max(p,lift)}
+  const rs=document.documentElement.style;rs.setProperty("--botb",b+"px");rs.setProperty("--botp",p+"px");
+}
+setInterval(place,600);addEventListener("resize",place);
+const show=()=>{B.hidden=!!DEMO_PATH};show();setInterval(show,2000);
+function add(t,who,note){
+  const d=document.createElement("div");d.className="bm "+who;d.textContent=t;
+  if(note){const s=document.createElement("small");s.textContent=note;d.append(s)}
+  LOG.append(d);LOG.scrollTop=LOG.scrollHeight;return d;
+}
+function open(on){
+  D.hidden=!on;B.setAttribute("aria-expanded",String(on));
+  if(on){if(!LOG.childElementCount)add(GUEST?"Hi! Tell me what to play, like “play Blinding Lights”, “next” or “volume 40”.":"Hi! Ask me to play a song, an artist or a mood, or to change how the app looks.","b");setTimeout(()=>IN.focus({preventScroll:true}),60)}
+}
+B.onclick=()=>{place();open(true)};$("botX").onclick=()=>open(false);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!D.hidden){open(false);B.focus()}});
+const TIPS=["Play Blinding Lights","Next song","Volume 50","Something chill for studying","Switch to Pitch Black","Hide the lyrics","What's playing?"];
+TIPS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>send(t);$("botTips").append(b)});
+
+// ---- doing things in the app
+async function findSong(q){
+  if(typeof spOff==="undefined"||!spOff){const f=await spFind(q).catch(()=>null);if(f&&f.tracks&&f.tracks.length)return {sp:f.tracks[0]}}
+  const r=await api("/api/yt-search?q="+encodeURIComponent(q)).catch(()=>null);if(!r||!r.ok)return null;
+  const l=await r.json().catch(()=>[]);return Array.isArray(l)&&l[0]?{yt:l[0]}:null;
+}
+const nm=f=>f.sp?f.sp.artist+" – "+f.sp.title:f.yt.title;
+async function doIt(a){
+  switch(a.do){
+    case "play":{const f=await findSong(a.q);if(!f)return "I couldn't find “"+a.q+"”.";stayMini=false;
+      if(f.sp)await spPlay(f.sp,()=>{try{closeHome()}catch{}});else{try{closeHome()}catch{}handleYT("https://www.youtube.com/watch?v="+f.yt.id)}
+      return "Playing "+nm(f)+".";}
+    case "queue":{const f=await findSong(a.q);if(!f)return "I couldn't find “"+a.q+"”.";
+      qAddEntry(f.sp?spEntry(f.sp):{pend:true,id:null,vid:f.yt.id,yt:"",title:f.yt.title,artist:f.yt.channel,cover:f.yt.thumb},false);return "Queued "+nm(f)+".";}
+    case "next":playNext();return "Skipped.";
+    case "prev":playPrev();return "Going back.";
+    case "pause":if(!player.paused)player.pause();return "Paused.";
+    case "resume":if(player.paused)player.play();return "Playing.";
+    case "volume":setVol(a.value/100);return "Volume "+a.value+"%.";
+    case "shuffle":if(shufOn!==(a.value==="on"))$("bShuf").click();return "Shuffle "+a.value+".";
+    case "theme":setTheme(a.value);return "Theme: "+((THEMES.find(x=>x[0]===a.value)||[,a.value])[1])+".";
+    case "style":setStyle(a.value);return "Lyric style changed.";
+    case "visual":setVisual(a.value);return a.value==="off"?"Sound visual off.":"Sound visual: "+((VIS.find(x=>x[0]===a.value)||[,a.value])[1])+".";
+    case "background":setBgMode(a.value);return "Background: "+a.value+".";
+    case "lyrics":{const hid=document.body.classList.contains("hidly");if(hid!==(a.value==="hide"))$("bLy").click();return a.value==="hide"?"Lyrics hidden.":"Lyrics showing.";}
+  }
+  return "";
+}
+// ---- simple commands, understood right here (free, instant)
+function local(t){
+  const s=t.toLowerCase().replace(/[.!?]+$/,"").replace(/^(please |can you |could you |hey,? |yo,? )+/,"").trim();
+  const vague=/\b(something|some songs?|music for|songs? (for|that|like)|similar|like this|mood|vibe|playlist for|recommend|suggest)\b/;
+  let m;
+  if(/^(next|skip|next song|skip (this|it|song))( please)?$/.test(s))return [{do:"next"}];
+  if(/^(prev|previous|back|go back|previous song|last song)$/.test(s))return [{do:"prev"}];
+  if(/^(pause|stop|pause (it|the music|music))$/.test(s))return [{do:"pause"}];
+  if(/^(resume|continue|play|unpause|keep playing)$/.test(s))return [{do:"resume"}];
+  if(/^mute$/.test(s))return [{do:"volume",value:0}];
+  if(m=s.match(/^(?:set )?(?:the )?volume(?: to)? (\d{1,3})\s*%?$/))return [{do:"volume",value:Math.min(100,+m[1])}];
+  if(/^(louder|volume up|turn it up)$/.test(s))return [{do:"volume",value:Math.min(100,Math.round(vol*100)+15)}];
+  if(/^(quieter|softer|volume down|turn it down)$/.test(s))return [{do:"volume",value:Math.max(0,Math.round(vol*100)-15)}];
+  if(m=s.match(/^shuffle( on| off)?$/))return [{do:"shuffle",value:m[1]&&m[1].trim()==="off"?"off":"on"}];
+  if(/^(hide|turn off) (the )?lyrics$/.test(s))return [{do:"lyrics",value:"hide"}];
+  if(/^(show|turn on) (the )?lyrics$/.test(s))return [{do:"lyrics",value:"show"}];
+  if(m=s.match(/^(?:switch to |use |change (?:the )?theme to |theme )(.+?)( theme)?$/)){const th=THEMES.find(x=>x[1].toLowerCase()===m[1]||x[0]===m[1]);if(th)return [{do:"theme",value:th[0]}]}
+  if(/^(what'?s|what is) (playing|this song|this)|^now playing$/.test(s))return "np";
+  if(/^(help|what can you do)$/.test(s))return "help";
+  if(m=s.match(/^(?:queue|add)\s+(.+?)(?:\s+to (?:the )?queue)?$/))if(!vague.test(m[1]))return [{do:"queue",q:m[1]}];
+  if(m=s.match(/^(?:play|put on|listen to|i want to hear)\s+(.+)$/))if(!vague.test(m[1]))return [{do:"play",q:m[1].replace(/\s+by\s+/," ")}];
+  return null;
+}
+async function run(acts){const out=[];for(const a of acts){try{const r=await doIt(a);if(r)out.push(r)}catch(e){out.push("That didn't work.")}}return out.join(" ")}
+async function send(text){
+  text=String(text||"").trim();if(!text||busy)return;IN.value="";add(text,"u");
+  const l=local(text);
+  if(l==="np"){add(curSong&&curSong.title?"Now playing: "+(curSong.artist?curSong.artist+" – ":"")+curSong.title+".":"Nothing is playing yet.","b");return}
+  if(l==="help"){add("I can play songs, queue them, skip, pause, change the volume, shuffle, hide the lyrics, and switch themes. "+(GUEST?"":"You can also ask for a mood, like “songs for a rainy night”."),"b");return}
+  busy=true;
+  if(l){const w=add("…","b");w.textContent=await run(l)||"Done.";hist.push({r:"me",t:text},{r:"bot",t:w.textContent});busy=false;return}
+  if(GUEST){add("I only understand simple commands here, like “play Blinding Lights”, “next” or “volume 40”.","b");busy=false;return}
+  const hb=D.querySelector(".bh.sm");hb&&hb.classList.add("think");const d=add("","b dots");d.innerHTML="<i></i><i></i><i></i>";
+  try{
+    const r=await api("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({msg:text,hist:hist.slice(-8),now:curSong&&curSong.title?{title:curSong.title,artist:curSong.artist||"",paused:!!player.paused}:null})});
+    const j=await r.json().catch(()=>({}));d.remove();hb&&hb.classList.remove("think");
+    if(!r.ok){add(j.error||"Something went wrong.","b");busy=false;return}
+    const w=add(j.reply,"b");hist.push({r:"me",t:text},{r:"bot",t:j.reply});hist=hist.slice(-12);
+    if(j.actions&&j.actions.length){const done=await run(j.actions);if(done){const s=document.createElement("small");s.textContent=done;w.append(s);LOG.scrollTop=LOG.scrollHeight}}
+  }catch{d.remove();hb&&hb.classList.remove("think");add("Couldn't reach the server.","b")}
+  busy=false;
+}
+$("botForm").onsubmit=e=>{e.preventDefault();send(IN.value)};
+// ---- talk instead of typing (where the browser supports it)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const mic=$("botMic");mic.hidden=false;let rec=null;
+  mic.onclick=()=>{if(rec){rec.stop();return}
+    rec=new SR();rec.lang=navigator.language||"en-US";rec.interimResults=true;rec.maxAlternatives=1;mic.classList.add("on");
+    rec.onresult=e=>{const r=e.results[e.results.length-1];IN.value=r[0].transcript;if(r.isFinal)send(IN.value)};
+    rec.onend=rec.onerror=()=>{mic.classList.remove("on");rec=null};rec.start()};
+}
 })();
 </script>
 </body>
