@@ -27,6 +27,9 @@ let browser;
 try {
   await waitUp();
   check((await fetch(URL)).headers.get("x-content-type-options") === "nosniff", "security headers are sent");
+  const fx = await (await fetch(URL + "api/features")).json();
+  check(typeof fx.similar === "boolean" && fx.links === true, "feature switches are reported");
+  check((await fetch(URL + "api/links?url=https://evil.example")).status === 400, "song.link proxy only accepts Spotify/YouTube links");
 
   browser = await chromium.launch();
   for (const [name, viewport] of [["desktop", { width: 1280, height: 800 }], ["phone", { width: 390, height: 844 }]]) {

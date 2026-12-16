@@ -460,6 +460,7 @@ function budget(req, res, cost = 1) {                         // admin: free. ac
 const USER_API = [/^\/ping$/, /^\/library(\/[a-f0-9]{16})?$/, /^\/playlists$/, /^\/share\/[a-f0-9]{16}$/, /^\/handoff$/, /^\/export$/, /^\/spotify\/save$/];
 OPEN_API.push(/^\/me(\/\w+)?$/);
 OPEN_API.push(/^\/assistant$/);
+OPEN_API.push(/^\/(features|similar|links|art|translate|recognize)$/);
 app.use("/api", wrap(async (req, res, next) => {
   req.usr = req.get("x-user-token") ? await userOf(req) : null;
   if (OPEN_API.some((r) => r.test(req.path))) return next();
@@ -1332,12 +1333,158 @@ app.use((err, req, res, next) => {
 });
 
 if (useSb) console.log("Supabase key check:", JSON.stringify(keyInfo()));
+// --- Extra music services. Each one switches on when its key is set on Render; without a key the feature hides itself.
+//   LASTFM_KEY   similar songs (queue suggestions + autoplay when the queue runs out)
+//   DEEPL_KEY    lyric translation (falls back to OpenAI when there is no DeepL key)
+//   AUDD_TOKEN   "what's this song?" (listen through the mic)
+//   SENTRY_LOADER  Sentry loader script URL for crash reports
+//   Odesli (song.link) and iTunes artwork need no key.
+const LASTFM_KEY = process.env.LASTFM_KEY || "", DEEPL_KEY = process.env.DEEPL_KEY || "", AUDD_TOKEN = process.env.AUDD_TOKEN || "";
+const SENTRY_LOADER = /^https:\/\/js\.sentry-cdn\.com\/[\w]+\.min\.js$/.test(process.env.SENTRY_LOADER || "") ? process.env.SENTRY_LOADER : "";
+const xCache = new Map();
+const xGet = (k, ttl) => { const h = xCache.get(k); return h && Date.now() - h.t < ttl ? h.v : undefined; };
+const xPut = (k, v) => { xCache.set(k, { t: Date.now(), v }); if (xCache.size > 1500) xCache.delete(xCache.keys().next().value); return v; };
+const xHits = new Map();
+function xLimit(req, res, max = 40) {                          // per-IP, per-minute guard for the outside services
+  const now = Date.now(), r = (xHits.get(req.ip) || []).filter((t) => now - t < 60000);
+  if (r.length >= max) { res.status(429).json({ error: "Too many requests. Wait a minute." }); return false; }
+  r.push(now); xHits.set(req.ip, r); if (xHits.size > 3000) xHits.clear(); return true;
+}
+const memberOnly = (req, res) => { if (keyOk(req) || req.usr) return true; res.status(403).json({ error: "Sign in to use this." }); return false; };
+const cleanTitle = (t) => String(t || "").replace(/\s*[\(\[][^\)\]]*[\)\]]/g, "").replace(/\s*-\s*(official|lyrics?|audio|video|mv|hd|4k).*$/i, "").replace(/\s+(ft|feat)\.?\s.*$/i, "").trim().slice(0, 120);
+const cleanArtist = (a) => String(a || "").replace(/\s*-\s*topic$/i, "").replace(/vevo$/i, "").trim().slice(0, 80);
+
+app.get("/api/features", (req, res) => res.json({
+  similar: !!LASTFM_KEY, translate: !!(DEEPL_KEY || process.env.OPENAI_API_KEY), recognize: !!AUDD_TOKEN, links: true, art: true, sentry: SENTRY_LOADER,
+}));
+
+// Similar songs from Last.fm (track.getSimilar, then the artist's similar artists as a fallback)
+app.get("/api/similar", wrap(async (req, res) => {
+  if (!LASTFM_KEY) return res.status(501).json({ error: "Similar songs aren't set up on this site." });
+  const artist = cleanArtist(req.query.artist), title = cleanTitle(req.query.title);
+  if (artist.length < 1 || title.length < 1) return res.json([]);
+  const k = "sim:" + artist.toLowerCase() + "|" + title.toLowerCase(), hit = xGet(k, 24 * 3600000);
+  if (hit) return res.json(hit);
+  if (!xLimit(req, res)) return;
+  const lf = async (q) => (await fetch("https://ws.audioscrobbler.com/2.0/?" + new URLSearchParams({ ...q, api_key: LASTFM_KEY, format: "json" }), {
+    headers: { "User-Agent": "Lyricode/1.0" }, signal: AbortSignal.timeout(7000) })).json();
+  try {
+    let out = ((await lf({ method: "track.getsimilar", artist, track: title, autocorrect: "1", limit: "25" })).similartracks?.track || [])
+      .map((t) => ({ title: String(t.name || "").slice(0, 120), artist: String(t.artist?.name || "").slice(0, 80) }));
+    if (out.length < 5) {                                    // not enough listening data for this track: use similar artists' top songs
+      const arts = ((await lf({ method: "artist.getsimilar", artist, autocorrect: "1", limit: "8" })).similarartists?.artist || []).slice(0, 8);
+      const tops = await Promise.all(arts.map((a) => lf({ method: "artist.gettoptracks", artist: a.name, limit: "2" }).then((d) => d.toptracks?.track || []).catch(() => [])));
+      tops.flat().forEach((t) => out.push({ title: String(t.name || "").slice(0, 120), artist: String(t.artist?.name || "").slice(0, 80) }));
+    }
+    const seen = new Set(), me = (artist + "|" + title).toLowerCase();
+    out = out.filter((t) => { const key = (t.artist + "|" + t.title).toLowerCase(); if (!t.title || !t.artist || key === me || seen.has(key)) return false; seen.add(key); return true; }).slice(0, 20);
+    res.json(xPut(k, out));
+  } catch { res.status(502).json({ error: "Couldn't load similar songs right now." }); }
+}));
+
+// Cross-platform links (Odesli / song.link): one link that opens in Spotify, Apple Music, YouTube Music, Deezer, Tidal…
+app.get("/api/links", wrap(async (req, res) => {
+  const url = String(req.query.url || "");
+  if (!/^https:\/\/(open\.spotify\.com\/track\/[A-Za-z0-9]{22}|www\.youtube\.com\/watch\?v=[\w-]{11}|music\.youtube\.com\/watch\?v=[\w-]{11})$/.test(url)) return res.status(400).json({ error: "Unsupported link." });
+  const k = "ln:" + url, hit = xGet(k, 7 * 24 * 3600000);
+  if (hit !== undefined) return hit ? res.json(hit) : res.status(404).json({ error: "No match on other apps." });
+  if (!xLimit(req, res, 10)) return;
+  try {
+    const q = new URLSearchParams({ url, userCountry: "PH" }); if (process.env.ODESLI_KEY) q.set("key", process.env.ODESLI_KEY);
+    const r = await fetch("https://api.song.link/v1-alpha.1/links?" + q, { signal: AbortSignal.timeout(8000) });
+    if (r.status === 429) return res.status(429).json({ error: "Too many link lookups. Try again in a minute." });
+    if (!r.ok) { xPut(k, null); return res.status(404).json({ error: "No match on other apps." }); }
+    const d = await r.json(), names = { spotify: "Spotify", appleMusic: "Apple Music", youtubeMusic: "YouTube Music", youtube: "YouTube", deezer: "Deezer", tidal: "Tidal", amazonMusic: "Amazon Music", soundcloud: "SoundCloud" };
+    const apps = Object.entries(d.linksByPlatform || {}).filter(([p]) => names[p]).map(([p, v]) => ({ name: names[p], url: String(v.url || "") })).filter((x) => /^https:\/\//.test(x.url));
+    res.json(xPut(k, { page: /^https:\/\/song\.link\//.test(d.pageUrl || "") ? d.pageUrl : "", apps }));
+  } catch { res.status(502).json({ error: "Couldn't reach song.link." }); }
+}));
+
+// Big album artwork from the iTunes Search API (free, no key): sharper covers for YouTube songs
+app.get("/api/art", wrap(async (req, res) => {
+  const artist = cleanArtist(req.query.artist), title = cleanTitle(req.query.title);
+  if (!artist || !title) return res.json({ cover: "" });
+  const k = "art:" + artist.toLowerCase() + "|" + title.toLowerCase(), hit = xGet(k, 7 * 24 * 3600000);
+  if (hit !== undefined) return res.json({ cover: hit });
+  if (!xLimit(req, res)) return;
+  try {
+    const r = await fetch("https://itunes.apple.com/search?" + new URLSearchParams({ term: artist + " " + title, media: "music", entity: "song", limit: "5" }), { signal: AbortSignal.timeout(6000) });
+    const list = (await r.json()).results || [], norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const a = norm(artist), t = norm(title);
+    const m = list.find((x) => { const xa = norm(x.artistName), xt = norm(x.trackName); return (xa.includes(a) || a.includes(xa)) && (xt.includes(t) || t.includes(xt)); });
+    const cover = m && /^https:\/\/[\w.-]+\.mzstatic\.com\//.test(m.artworkUrl100 || "") ? m.artworkUrl100.replace(/\/\d+x\d+bb\./, "/1000x1000bb.") : "";
+    res.json({ cover: xPut(k, cover) });
+  } catch { res.json({ cover: "" }); }
+}));
+
+// Lyric translation: DeepL when DEEPL_KEY is set, otherwise OpenAI. Signed-in only; each song+language is translated once and kept.
+const TR_LANGS = { "EN-US": "English", ES: "Spanish", JA: "Japanese", KO: "Korean", ZH: "Chinese (simplified)", ID: "Indonesian", FR: "French", DE: "German", "PT-BR": "Portuguese", IT: "Italian" };
+const trDay = new Map();
+app.post("/api/translate", wrap(async (req, res) => {
+  if (!memberOnly(req, res)) return;
+  const to = String((req.body || {}).to || ""), lines = (Array.isArray((req.body || {}).lines) ? req.body.lines : []).slice(0, 220).map((l) => String(l || "").slice(0, 300));
+  if (!TR_LANGS[to]) return res.status(400).json({ error: "Pick a language." });
+  if (!lines.some((l) => l.trim())) return res.json({ lines: [] });
+  if (lines.join("\n").length > 12000) return res.status(413).json({ error: "These lyrics are too long to translate." });
+  const k = "tr:" + to + ":" + crypto.createHash("sha1").update(lines.join("\n")).digest("hex"), hit = xGet(k, 30 * 24 * 3600000);
+  if (hit) return res.json({ lines: hit });
+  if (!keyOk(req)) {
+    const d = req.usr.uid + new Date().toISOString().slice(0, 10), n = trDay.get(d) || 0;
+    if (n >= 30) return res.status(429).json({ error: "That's all the translations for today." });
+    trDay.set(d, n + 1); if (trDay.size > 3000) trDay.clear();
+  }
+  try {
+    let out;
+    if (DEEPL_KEY) {
+      const host = DEEPL_KEY.endsWith(":fx") ? "https://api-free.deepl.com" : "https://api.deepl.com";
+      const r = await fetch(host + "/v2/translate", { method: "POST", headers: { Authorization: "DeepL-Auth-Key " + DEEPL_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ text: lines.map((l) => l || " "), target_lang: to }), signal: AbortSignal.timeout(20000) });
+      if (r.status === 456) return res.status(429).json({ error: "The free translation allowance is used up for this month." });
+      if (!r.ok) throw new Error("DeepL " + r.status);
+      out = ((await r.json()).translations || []).map((t) => String(t.text || "").trim());
+    } else {
+      const r = await openai.chat.completions.create({ model: BOT_MODEL, max_completion_tokens: 6000, response_format: { type: "json_object" },
+        messages: [{ role: "system", content: `Translate song lyrics into ${TR_LANGS[to]}. Keep the meaning and feeling; keep it singable but natural. Return JSON {"lines":[...]} with exactly one translated line per input line, in the same order. Empty input lines stay empty.` },
+          { role: "user", content: JSON.stringify(lines) }] });
+      out = (JSON.parse(r.choices[0].message.content || "{}").lines || []).map((x) => String(x || "").slice(0, 400));
+    }
+    if (out.length !== lines.length) throw new Error("line count " + out.length + "/" + lines.length);
+    res.json({ lines: xPut(k, out) });
+  } catch (e) { console.warn("translate:", e.message); res.status(502).json({ error: "Couldn't translate this song right now." }); }
+}));
+
+// "What's this song?": a few seconds from the mic, identified by AudD. Signed-in only (each lookup costs money).
+const recUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
+const recDay = new Map();
+app.post("/api/recognize", recUpload.single("audio"), wrap(async (req, res) => {
+  if (!AUDD_TOKEN) return res.status(501).json({ error: "Song recognition isn't set up on this site." });
+  if (!memberOnly(req, res)) return;
+  if (!req.file || !req.file.buffer.length) return res.status(400).json({ error: "No sound was recorded." });
+  if (!keyOk(req)) {
+    const d = req.usr.uid + new Date().toISOString().slice(0, 10), n = recDay.get(d) || 0;
+    if (n >= 20) return res.status(429).json({ error: "That's all the song lookups for today." });
+    recDay.set(d, n + 1); if (recDay.size > 3000) recDay.clear();
+  }
+  try {
+    const f = new FormData();
+    f.append("api_token", AUDD_TOKEN); f.append("return", "spotify");
+    f.append("file", new Blob([req.file.buffer], { type: req.file.mimetype || "audio/webm" }), "clip");
+    const r = await fetch("https://api.audd.io/", { method: "POST", body: f, signal: AbortSignal.timeout(20000) });
+    const d = await r.json();
+    if (d.status !== "success") { console.warn("recognize:", d.error && d.error.error_message); return res.status(502).json({ error: "Couldn't identify the song right now." }); }
+    if (!d.result) return res.json({ found: false });
+    const x = d.result;
+    res.json({ found: true, title: String(x.title || "").slice(0, 120), artist: String(x.artist || "").slice(0, 80),
+      sp: /^[A-Za-z0-9]{22}$/.test(x.spotify?.id || "") ? x.spotify.id : "" });
+  } catch (e) { console.warn("recognize:", e.message); res.status(502).json({ error: "Couldn't identify the song right now." }); }
+}));
+
 // --- Assistant: the little chat in the corner. Simple commands ("next", "play X") are handled in the browser for free;
 // only free-form requests ("play something for a rainy night") come here. Admin and signed-in accounts only, with a daily limit.
 const BOT_MODEL = process.env.ASSISTANT_MODEL || "gpt-5.6-luna";
 const BOT_DAILY = +process.env.ASSISTANT_PER_DAY || 40;
 const botDay = new Map();
-const BOT_DO = new Set(["play", "queue", "next", "prev", "pause", "resume", "volume", "shuffle", "theme", "style", "visual", "background", "lyrics"]);
+const BOT_DO = new Set(["play", "queue", "list", "next", "prev", "pause", "resume", "volume", "shuffle", "theme", "style", "visual", "background", "lyrics"]);
 const BOT_VALUES = {
   theme: ["cinematic", "album", "lite", "dark", "void", "light"],
   style: ["line", "type", "word", "karaoke"],
@@ -1352,6 +1499,7 @@ Help the user play music and use the app. Answer with ONE JSON object only:
 Actions (0 to 6 of them, run in order):
 - {"do":"play","q":"<artist - song>"}   play one specific song now
 - {"do":"queue","q":"<artist - song>"}  add one specific song to the queue
+- {"do":"list","q":"<artist name>"}  show a checklist of that artist's popular songs so the user can tick the ones they want (use this when they ask to see, list or choose songs by an artist; reply with a short line and no other actions)
 - {"do":"next"} {"do":"prev"} {"do":"pause"} {"do":"resume"}
 - {"do":"volume","value":0-100}
 - {"do":"shuffle","value":"on|off"}
@@ -1408,7 +1556,7 @@ app.post("/api/assistant", wrap(async (req, res) => {
   }
   const actions = (Array.isArray(out.actions) ? out.actions : []).slice(0, 6).map((a) => {
     if (!a || !BOT_DO.has(a.do)) return null;
-    if (a.do === "play" || a.do === "queue") { const q = String(a.q || "").slice(0, 120).trim(); return q ? { do: a.do, q } : null; }
+    if (a.do === "play" || a.do === "queue" || a.do === "list") { const q = String(a.q || "").slice(0, 120).trim(); return q ? { do: a.do, q } : null; }
     if (a.do === "volume") { const v = Math.round(+a.value); return v >= 0 && v <= 100 ? { do: "volume", value: v } : null; }
     if (BOT_VALUES[a.do]) { const v = String(a.value || "").toLowerCase(); return BOT_VALUES[a.do].includes(v) ? { do: a.do, value: v } : null; }
     return { do: a.do };

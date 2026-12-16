@@ -16,6 +16,7 @@ Live site: _add your Render URL here_ · Designed and built by **Harvey Wade Gon
 - **Backgrounds and sound visuals.** Album-cover blends, the music video, or calm visuals that react to the sound.
 - **Queue, playlists and "Recently played"**, with right-click menus, drag to reorder and a mini player.
 - **Accounts.** Each person gets their own library, playlists, settings and Spotify login, synced across devices.
+- **Similar songs and autoplay** (Last.fm), **lyric translation** (DeepL), **"What's this song?"** (AudD), **share links for any music app** (song.link), **sharp album art** (iTunes).
 - **Installable** as an app on phones and desktops (PWA).
 
 ## Design
@@ -42,7 +43,9 @@ npm install
 OPENAI_API_KEY=... YOUTUBE_API_KEY=... SPOTIFY_ID=... SPOTIFY_SECRET=... npm start
 ```
 
-Open http://localhost:3000. Without Supabase settings, songs are stored in a local `library` folder. Optional settings: `ACCESS_KEY` (admin password, also signs account logins), `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SIGNUPS`, `MAX_USERS`, `MAX_USER_SONGS`, `USER_SEARCHES_PER_DAY`.
+Open http://localhost:3000. Without Supabase settings, songs are stored in a local `library` folder. Extra services (each switches on when its key is set): `LASTFM_KEY` (similar songs and autoplay), `DEEPL_KEY` (lyric translation; falls back to OpenAI), `AUDD_TOKEN` ("What's this song?"), `SENTRY_LOADER` (crash reports), `ODESLI_KEY` (optional, higher song.link limits). Album art from iTunes and share links from song.link work without a key.
+
+Optional settings: `ACCESS_KEY` (admin password, also signs account logins), `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SIGNUPS`, `MAX_USERS`, `MAX_USER_SONGS`, `USER_SEARCHES_PER_DAY`.
 
 ## Tests
 
