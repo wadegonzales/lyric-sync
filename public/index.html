@@ -173,6 +173,17 @@ h1::after{content:'';display:inline-block;width:.5ch;height:.85em;margin-left:.1
 #pw,#uName,#uPw{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font:inherit;width:min(320px,80vw)}
 #pw:focus,#uName:focus,#uPw:focus{outline:none;border-color:var(--acc)}
 #lockmsg{color:var(--err);min-height:1.5em}
+#lock{overflow:hidden;isolation:isolate}#lock>:not(.lkbg){position:relative;z-index:1}#lock>#lockTh{position:fixed;z-index:8}
+.lkbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.lkbg .bg{position:absolute}
+.lkLogo{position:absolute;left:50%;top:50%;width:max(112vw,112vh);height:max(112vw,112vh);margin:calc(max(112vw,112vh) / -2) 0 0 calc(max(112vw,112vh) / -2);
+  object-fit:cover;opacity:.3;filter:blur(26px) saturate(1.15);mix-blend-mode:screen;
+  -webkit-mask-image:radial-gradient(closest-side,#000 42%,rgba(0,0,0,.55) 68%,transparent 100%);mask-image:radial-gradient(closest-side,#000 42%,rgba(0,0,0,.55) 68%,transparent 100%);
+  animation:logoFloat 26s ease-in-out infinite alternate,logoGlow 7s ease-in-out infinite}
+[data-theme=light] .lkLogo{mix-blend-mode:multiply;opacity:.16;animation-name:logoFloat;filter:blur(26px) invert(1)}
+[data-theme=lite] .lkbg{display:none}
+@media(max-width:800px){.lkLogo{opacity:.26;width:max(150vw,100vh);height:max(150vw,100vh);margin:calc(max(150vw,100vh) / -2) 0 0 calc(max(150vw,100vh) / -2)}}
+@media(prefers-reduced-motion:reduce){.lkLogo{animation:none}}
 #toast{position:fixed;left:16px;bottom:76px;z-index:7;max-width:min(560px,90vw);padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);font-size:13px}
 #toast.err{color:var(--err)}
 /* controls */
@@ -895,13 +906,13 @@ body.sfocus #nav,body.sfocus #mini,body.sfocus #bar{filter:blur(10px);opacity:.1
 
 /* ===== v22: the logo is the home page background: big, softly blurred, slowly alive ===== */
 #bgLogo{position:absolute;left:50%;top:50%;right:auto;bottom:auto;width:max(112vw,112vh);height:max(112vw,112vh);margin:calc(max(112vw,112vh) / -2) 0 0 calc(max(112vw,112vh) / -2);
-  object-fit:cover;opacity:.3;filter:blur(5px) saturate(1.15);mix-blend-mode:screen;pointer-events:none;z-index:0;
+  object-fit:cover;opacity:.3;filter:blur(26px) saturate(1.15);mix-blend-mode:screen;pointer-events:none;z-index:0;
   -webkit-mask-image:radial-gradient(closest-side,#000 42%,rgba(0,0,0,.55) 68%,transparent 100%);mask-image:radial-gradient(closest-side,#000 42%,rgba(0,0,0,.55) 68%,transparent 100%);
   translate:calc(var(--px,0)*-18px) calc(var(--py,0)*-12px);transition:translate .9s var(--ios);
   animation:logoFloat 26s ease-in-out infinite alternate,logoGlow 7s ease-in-out infinite}
 @keyframes logoFloat{0%{transform:translate(-3%,-2%) scale(1) rotate(-1.5deg)}50%{transform:translate(2%,2.5%) scale(1.07) rotate(.8deg)}100%{transform:translate(3%,-1.5%) scale(1.12) rotate(1.8deg)}}
-@keyframes logoGlow{0%,100%{opacity:.24;filter:blur(6px) saturate(1.05) brightness(.95)}50%{opacity:.38;filter:blur(4px) saturate(1.3) brightness(1.2)}}
-[data-theme=light] #bgLogo{mix-blend-mode:multiply;opacity:.16;animation-name:logoFloat;filter:blur(6px) invert(1)}
+@keyframes logoGlow{0%,100%{opacity:.28;filter:blur(28px) saturate(1.05) brightness(.95)}50%{opacity:.42;filter:blur(22px) saturate(1.3) brightness(1.2)}}
+[data-theme=light] #bgLogo{mix-blend-mode:multiply;opacity:.16;animation-name:logoFloat;filter:blur(26px) invert(1)}
 #home,#nav{position:absolute}#home{z-index:1}
 @media(prefers-reduced-motion:reduce){#bgLogo{animation:none}}
 @media(max-width:800px){#bgLogo{opacity:.26;width:max(150vw,100vh);height:max(150vw,100vh);margin:calc(max(150vw,100vh) / -2) 0 0 calc(max(150vw,100vh) / -2)}}
@@ -1334,6 +1345,7 @@ body:has(#mini:not([hidden])) #home{padding-bottom:max(110px,calc(96px + env(saf
 </section>
 
 <section id="lock" hidden>
+  <div class="lkbg" aria-hidden="true"><div class="bg"><i></i><i></i><i></i></div><img class="lkLogo" src="/icon-512.png" alt="" draggable="false"></div>
   <div class="dd" id="lockTh"><button class="ib" id="bThemeL" type="button" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"></button><div class="menu" id="mThemeL" role="menu" hidden></div></div>
   <h1>Lyricode</h1>
   <p class="sub" id="lockSub">Choose how you want to enter.</p>
@@ -5588,7 +5600,7 @@ function place(){
   const rs=document.documentElement.style;rs.setProperty("--botb",b+"px");rs.setProperty("--botp",p+"px");
 }
 setInterval(place,600);addEventListener("resize",place);
-const show=()=>{B.hidden=!!DEMO_PATH};show();setInterval(show,2000);
+const show=()=>{B.hidden=!!DEMO_PATH||!$("lock").hidden;if(B.hidden&&!D.hidden)open(false)};show();setInterval(show,800);
 function add(t,who,note){
   const d=document.createElement("div");d.className="bm "+who;d.textContent=t;
   if(note){const s=document.createElement("small");s.textContent=note;d.append(s)}
