@@ -1562,9 +1562,12 @@ app.post("/api/assistant", wrap(async (req, res) => {
     .map((h) => ({ role: h && h.r === "bot" ? "assistant" : "user", content: String((h && h.t) || "").slice(0, 400) })).filter((h) => h.content);
   const now = b.now && b.now.title ? `Now playing: ${String(b.now.artist || "").slice(0, 80)} - ${String(b.now.title).slice(0, 120)}${b.now.paused ? " (paused)" : ""}.` : "Nothing is playing.";
   const lib = b.lib || {}, pls = (Array.isArray(lib.playlists) ? lib.playlists : []).slice(0, 30).map((x) => String(x || "").slice(0, 40)).filter(Boolean);
-  const ctx = now + ` The user's library has ${Math.max(0, Math.min(99999, +lib.songs || 0))} saved songs.` + (pls.length ? ` Their playlists: ${pls.map((x) => JSON.stringify(x)).join(", ")}.` : " They have no playlists.");
+  const src = ["all", "sp", "yt", "lib"].includes(b.src) ? b.src : "all";
+  const libList = src === "lib" && Array.isArray(lib.list) ? lib.list.slice(0, 150).map((x) => String(x || "").slice(0, 100)).filter(Boolean) : [];
+  const ctx = now + ` The user's library has ${Math.max(0, Math.min(99999, +lib.songs || 0))} saved songs.` + (pls.length ? ` Their playlists: ${pls.map((x) => JSON.stringify(x)).join(", ")}.` : " They have no playlists.")
+    + (src === "lib" ? ` The user chose to play ONLY from their own library. Only pick songs from this list: ${libList.join("; ") || "(empty)"}.` : src === "sp" ? " The user chose to search Spotify." : src === "yt" ? " The user chose to search YouTube (covers, live versions and remixes are fine)." : "");
   // the same mood request ("chill songs for studying") gets the same answer for a few hours, at no cost
-  const ck = /\b(this|that|it|again|more|another|them|those|these|my|playing)\b/i.test(msg) || hist.length > 2 ? "" : "ab:" + msg.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const ck = /\b(this|that|it|again|more|another|them|those|these|my|playing)\b/i.test(msg) || hist.length > 2 || src === "lib" ? "" : "ab:" + src + ":" + msg.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   const ch = ck && xGet(ck, 3 * 3600000);
   let out, t0 = Date.now();
   if (ch) out = ch;

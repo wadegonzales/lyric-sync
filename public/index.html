@@ -5587,6 +5587,7 @@ function spPollSet(){
 <section id="botDlg" role="dialog" aria-label="Assistant" hidden>
   <header><span class="bh sm" aria-hidden="true"><i class="ant"></i><i class="ear l"></i><i class="ear r"></i><span class="hd"><span class="scr"><i class="lg"></i></span></span></span><b>&gt; ask lyricode</b><button type="button" id="botVoice" class="ib" aria-label="Read replies aloud" aria-pressed="false" title="Read replies aloud" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wv" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button><button type="button" id="botX" class="ib" aria-label="Close the assistant">✕</button></header>
   <div id="botLog" aria-live="polite"></div>
+  <div id="botSrc" role="radiogroup" aria-label="Where the bot looks for songs"></div>
   <div id="botTips"></div>
   <form id="botForm" autocomplete="off"><input id="botIn" placeholder="Ask for a song, an artist or a mood…" maxlength="500" aria-label="Message the assistant"><button type="button" id="botMic" class="ib" aria-label="Speak" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="botGo" class="ib" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
 </section>
@@ -5654,6 +5655,11 @@ body.msopen #mini{z-index:31}body.msopen #qDlg{z-index:32}body.msopen #toast{z-i
 .bm.dots{display:flex;gap:4px;padding:12px 14px}.bm.dots i{width:6px;height:6px;border-radius:50%;background:var(--dim);animation:bd 1s infinite}
 .bm.dots i:nth-child(2){animation-delay:.15s}.bm.dots i:nth-child(3){animation-delay:.3s}
 @keyframes bd{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-3px)}}
+#botSrc{display:flex;align-items:center;gap:4px;margin:0 12px 8px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--text) 6%,transparent)}
+#botSrc span{font:600 10.5px 'JetBrains Mono',monospace;color:var(--dim);padding:0 6px 0 7px;white-space:nowrap}
+#botSrc button{flex:1;border:0!important;box-shadow:none!important;background:none;color:var(--dim);border-radius:9px;padding:6px 4px;font:600 11px 'JetBrains Mono',monospace;cursor:pointer;white-space:nowrap}
+#botSrc button[aria-checked=true]{background:var(--panel)!important;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.35)!important}
+#botSrc button:disabled{opacity:.35;cursor:default}
 #botTips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}#botTips::-webkit-scrollbar{display:none}
 #botTips button{flex:none;border:1px solid var(--line);background:none;color:var(--dim);border-radius:999px;padding:6px 11px;font:600 11.5px 'JetBrains Mono',monospace;cursor:pointer}
 #botTips button:hover{color:var(--text);border-color:var(--acc)}
@@ -5717,20 +5723,49 @@ const TIPS=[["Play a song","play "],["Songs by an artist","songs by "],["Describ
 TIPS.forEach(([label,fill])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.title="Example: "+fill;
   b.onclick=()=>{if(/…$/.test(fill)){IN.value="";IN.placeholder="Try: "+fill.replace("…","");}else{IN.value=fill;}IN.focus();try{IN.setSelectionRange(IN.value.length,IN.value.length)}catch{}};$("botTips").append(b)});
 
-// ---- doing things in the app
+// ---- where songs come from: everywhere, Spotify, YouTube or the user's own library
+const SRCS=[["all","All"],["sp","Spotify"],["yt","YouTube"],["lib","My library"]];
+let bsrc=SRCS.some(x=>x[0]===store.get("ls-botsrc"))?store.get("ls-botsrc"):"all";
+const srcName=k=>(SRCS.find(x=>x[0]===k)||[,k])[1];
+function paintSrc(){
+  const w=$("botSrc");w.innerHTML="";w.append(Object.assign(document.createElement("span"),{textContent:"Search"}));
+  SRCS.forEach(([k,l])=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","radio");b.textContent=l;b.setAttribute("aria-checked",String(k===bsrc));
+    if(k==="sp"&&typeof spOff!=="undefined"&&spOff){b.disabled=true;b.title="Spotify search isn't set up on this site"}
+    if(k==="lib"&&GUEST&&!(libAll&&libAll.length)){b.disabled=true;b.title="Sign in to have a library"}
+    b.onclick=()=>setSrc(k,true);w.append(b)});
+}
+function setSrc(k,tell){bsrc=k;store.set("ls-botsrc",k);paintSrc();if(tell)add(k==="all"?"Okay, I'll look everywhere: your library first, then Spotify and YouTube.":"Okay, I'll only look "+(k==="lib"?"in your library":"on "+srcName(k))+".","b")}
+paintSrc();setInterval(()=>{const b=$("botSrc").querySelector('[aria-checked=true]');if(!D.hidden&&b&&b.disabled)setSrc("all")},3000);
+const libFind=q=>{const z=String(q).toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();if(!z)return null;const ws=z.split(" ");
+  let best=null,bs=0;(libAll||[]).forEach(s=>{const h=((s.artist||"")+" "+(s.title||"")).toLowerCase().replace(/[^a-z0-9 ]+/g," ");const n=ws.filter(w=>h.includes(w)).length/ws.length;if(n>bs){bs=n;best=s}});
+  return bs>=.6?best:null};
+const libEntry=s=>plEntry({id:s.id,title:s.title,artist:s.artist})||{id:s.id,title:s.title,artist:s.artist,cover:s.cover||""};
+// the queue entry for a song in a checklist, following the chosen source
+const entryFor=t=>t.lib?libEntry(t.lib):t.sp?spEntry(t.sp):cnRelEntry(t);
 async function findSong(q){
+  if(bsrc==="lib"){const s=libFind(q);return s?{lib:s}:null}
+  if(bsrc==="all"){const s=libFind(q);if(s)return {lib:s}}
+  if(bsrc==="yt"){const r=await api("/api/yt-search?q="+encodeURIComponent(q)).catch(()=>null);if(!r||!r.ok)return null;const l=await r.json().catch(()=>[]);return Array.isArray(l)&&l[0]?{yt:l[0]}:null}
+  return findSong0(q);
+}
+async function findSong0(q){
   if(typeof spOff==="undefined"||!spOff){const f=await spFind(q).catch(()=>null);if(f&&f.tracks&&f.tracks.length)return {sp:f.tracks[0]}}
   const r=await api("/api/yt-search?q="+encodeURIComponent(q)).catch(()=>null);if(!r||!r.ok)return null;
   const l=await r.json().catch(()=>[]);return Array.isArray(l)&&l[0]?{yt:l[0]}:null;
 }
-const nm=f=>f.sp?f.sp.artist+" – "+f.sp.title:f.yt.title;
+const nm=f=>f.lib?(f.lib.artist?f.lib.artist+" – ":"")+f.lib.title:f.sp?f.sp.artist+" – "+f.sp.title:f.yt.title;
+function playFound(f){if(f.lib){const e=libEntry(f.lib),at=Math.max(qPos,-1)+1;queue.splice(at,0,e);try{renderQ()}catch{}goQ(at);return}
+  if(f.sp)return spPlay(f.sp,()=>{try{closeHome()}catch{}});try{closeHome()}catch{}handleYT("https://www.youtube.com/watch?v="+f.yt.id)}
 const splitSong=q=>{const m=String(q).match(/^(.+?)\s+[-–—]\s+(.+)$/);return m?{artist:m[1].trim(),title:m[2].trim(),cover:""}:{artist:"",title:String(q).trim(),cover:""}};
 async function doIt(a){
   switch(a.do){
-    case "play":{const f=await findSong(a.q);if(!f)return "I couldn't find “"+a.q+"”.";
-      if(f.sp)await spPlay(f.sp,()=>{try{closeHome()}catch{}});else{try{closeHome()}catch{}handleYT("https://www.youtube.com/watch?v="+f.yt.id)}
-      return "Playing "+nm(f)+".";}
-    case "queue":{const t=splitSong(a.q);qAddEntry(cnRelEntry(t),false);return "Queued "+(t.artist?t.artist+" – ":"")+t.title+".";}   // looked up only when it is about to play
+    case "play":{const f=await findSong(a.q);if(!f)return "I couldn't find “"+a.q+"”"+(bsrc==="all"?"":(bsrc==="lib"?" in your library":" on "+srcName(bsrc)))+".";
+      await playFound(f);return "Playing "+nm(f)+(f.lib?" from your library":f.sp&&bsrc!=="all"?" from Spotify":"")+".";}
+    case "queue":{
+      if(bsrc==="lib"||bsrc==="sp"){const f=await findSong(a.q);if(!f)return "I couldn't find “"+a.q+"”"+(bsrc==="lib"?" in your library":" on Spotify")+".";
+        qAddEntry(f.lib?libEntry(f.lib):spEntry(f.sp),false);return "Queued "+nm(f)+".";}
+      if(bsrc==="all"){const s=libFind(a.q);if(s){qAddEntry(libEntry(s),false);return "Queued "+nm({lib:s})+" from your library."}}
+      const t=splitSong(a.q);qAddEntry(cnRelEntry(t),false);return "Queued "+(t.artist?t.artist+" – ":"")+t.title+".";}   // looked up only when it is about to play
     case "pick":await showPick(a.title||"Songs for you",a.songs.map(splitSong));return "";
     case "playlist":{const q=a.q.toLowerCase().trim(),p=playlists.find(x=>x.name.toLowerCase()===q)||playlists.find(x=>x.name.toLowerCase().includes(q)||q.includes(x.name.toLowerCase()));
       if(!p)return playlists.length?"You don't have a playlist called “"+a.q+"”. Yours: "+playlists.map(x=>x.name).join(", ")+".":"You don't have any playlists yet.";
@@ -5792,6 +5827,7 @@ function local0(t){
   if(/^(what'?s this song|what song is this|identify (this|the) song|listen|shazam( this)?|recogni[sz]e (this|it))$/.test(s))return "rec";
   if(/^(what'?s|what is) (playing|this playing|on)|^now playing$|^what (song|track) is playing$/.test(s))return "np";
   if(/^(help|what can you do)$/.test(s))return "help";
+  if(pm=s.match(/^(?:search|use|look (?:on|in)|switch to|only)\s+(?:on\s+|in\s+)?(spotify|youtube|yt|my library|library|local|everywhere|all)(?:\s+only)?$/))return "src:"+({spotify:"sp",youtube:"yt",yt:"yt","my library":"lib",library:"lib",local:"lib",everywhere:"all",all:"all"}[pm[1]]);
   if(m=s.match(/^(?:(?:list|show(?: me)?|give me|what are|pick|choose(?: from)?)\s+)?(?:the\s+|some\s+)?(?:top\s+|best\s+|popular\s+|hit\s+)?(?:songs?|hits|tracks)\s+(?:by|of|from)\s+(.+)$/)||s.match(/^(?:list|show(?: me)?)\s+(.+?)(?:'s)?(?:\s+(?:top\s+)?(?:songs?|hits|tracks))?$/)||s.match(/^(.+?)(?:'s)?\s+(?:top\s+|best\s+|popular\s+)?(?:songs|hits|tracks)$/))
     if(!vague.test(m[1])&&m[1].length>1&&!/^(play|queue|add|put on|listen to|i want)\b/.test(m[1]))return [{do:"list",q:m[1].replace(/^the\s+/,"").trim()}];
   if(m=s.match(/^(?:queue|add)\s+(.+?)(?:\s+to (?:the )?queue)?$/))if(!vague.test(m[1]))return [{do:"queue",q:m[1]}];
@@ -5824,18 +5860,24 @@ function pickBox(box,heading,who,list){
     ts.forEach(t=>{const li=document.createElement("li");li.textContent=(t.artist?t.artist+" – ":"")+t.title;ul2.append(li)});box.append(ul2);
     saveLog(h.textContent+" "+ts.map(t=>(t.artist?t.artist+" – ":"")+t.title).join(", "),"b");say(how.replace(/:$/,"."));LOG.scrollTop=LOG.scrollHeight;
   };
-  bq.onclick=()=>{const ts=picked();if(!ts.length)return;queue.push(...ts.map(cnRelEntry));try{renderQ()}catch{}doneNote("Added "+label(ts.length)+" to the queue:",ts)};
-  bp.onclick=()=>{const ts=picked();if(!ts.length)return;const at=Math.max(qPos,-1)+1;queue.splice(at,0,...ts.map(cnRelEntry));try{renderQ()}catch{}
+  const resolve=async ts=>{for(const t of ts){if(t.lib||t.sp)continue;const q=(t.artist?t.artist+" ":"")+t.title;     // follow the chosen source for songs the AI named
+      if(bsrc!=="yt"){const s=libFind(q);if(s&&(bsrc==="lib"||bsrc==="all")){t.lib=s;continue}}
+      if(bsrc==="sp"){const f=await spFind(q).catch(()=>null);if(f&&f.tracks&&f.tracks[0])t.sp=f.tracks[0]}}return ts};
+  bq.onclick=async()=>{let ts=picked();if(!ts.length)return;bq.disabled=bp.disabled=true;ts=await resolve(ts);queue.push(...ts.map(entryFor));try{renderQ()}catch{}doneNote("Added "+label(ts.length)+" to the queue:",ts)};
+  bp.onclick=async()=>{let ts=picked();if(!ts.length)return;bq.disabled=bp.disabled=true;ts=await resolve(ts);const at=Math.max(qPos,-1)+1;queue.splice(at,0,...ts.map(entryFor));try{renderQ()}catch{}
     try{closeHome()}catch{}goQ(at);doneNote(ts.length>1?"Playing "+label(ts.length)+", starting now:":"Playing now:",ts)};
   sync();LOG.scrollTop=LOG.scrollHeight;
   saveLog(heading+": "+list.slice(0,20).map(t=>(t.artist?t.artist+" – ":"")+t.title).join(", "),"b");
 }
 async function showList(artist){
   const box=add("","b pick");box.innerHTML='<div class="pk-h">Finding songs by <b></b>…</div>';box.querySelector("b").textContent=artist;
-  let list=[];
-  try{const r=await api("/api/hits?type=artist&artist="+encodeURIComponent(artist));if(r.ok)list=await r.json()}catch{}
-  if(!Array.isArray(list)||!list.length){box.className="bm b";box.textContent="I couldn't find songs by “"+artist+"”.";return}
-  const who=list[0].artist||artist;pickBox(box,"Top songs by "+who,who,list);
+  let list=[];const al=artist.toLowerCase();
+  const byArtist=s=>{const a=(s.artist||"").toLowerCase();return a.includes(al)||al.includes(a)&&a.length>2};
+  if(bsrc==="lib"||bsrc==="all")list=(libAll||[]).filter(byArtist).map(s=>({title:s.title,artist:s.artist,cover:s.cover||"",lib:s}));
+  if(bsrc==="sp"&&!list.length){const f=await spFind(artist).catch(()=>null);list=((f&&f.tracks)||[]).filter(t=>byArtist(t)).map(t=>({title:t.title,artist:t.artist,cover:t.cover,sp:t}))}
+  if((bsrc==="all"||bsrc==="yt")&&!list.length){try{const r=await api("/api/hits?type=artist&artist="+encodeURIComponent(artist));if(r.ok)list=await r.json()}catch{}}
+  if(!Array.isArray(list)||!list.length){box.className="bm b";box.textContent="I couldn't find songs by “"+artist+"”"+(bsrc==="all"?"":(bsrc==="lib"?" in your library":" on "+srcName(bsrc)))+".";return}
+  const who=list[0].artist||artist;pickBox(box,(list[0].lib?"In your library: ":list[0].sp?"On Spotify: ":"Top songs by ")+(list[0].lib||list[0].sp?"songs by "+who:who),who,list);
 }
 async function showPick(heading,list){
   const box=add("","b pick");pickBox(box,heading,"",list);
@@ -5862,6 +5904,7 @@ async function send(text){
   const l=local(text);
   if(l==="np"){add(curSong&&curSong.title?"Now playing: "+(curSong.artist?curSong.artist+" – ":"")+curSong.title+".":"Nothing is playing yet.","b");return}
   if(l==="rec"){if(!(window.FX&&FX.recognize)){add("Song recognition isn't set up on this site yet.","b");return}if(GUEST){add("Sign in to use song recognition.","b");return}recognize(t=>add(t,"b"));return}
+  if(typeof l==="string"&&l.startsWith("src:")){const k=l.slice(4);if(k==="sp"&&typeof spOff!=="undefined"&&spOff){add("Spotify search isn't set up on this site.","b");return}setSrc(k,true);return}
   if(l==="help"){add("I can play songs, queue them, skip, pause, change the volume, shuffle, hide the lyrics, switch themes, play your playlists or library, and list an artist's songs for you to pick. Cebuano and Tagalog work too: “sunod”, “hunong”, “kusog”, “patugtugin ang …”. "+(GUEST?"":"You can also ask for a mood, like “songs for a rainy night”."),"b");return}
   busy=true;
   if(l&&l.length===1&&l[0].do==="list"){await showList(l[0].q);hist.push({r:"me",t:text},{r:"bot",t:"(showed songs by "+l[0].q+")"});busy=false;return}
@@ -5871,7 +5914,7 @@ async function send(text){
   try{
     const r=await api("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({msg:text,hist:hist.slice(-8),now:curSong&&curSong.title?{title:curSong.title,artist:curSong.artist||"",paused:!!player.paused}:null,
-        lib:{songs:libAll.length,playlists:playlists.map(p=>p.name).slice(0,30)}})});
+        lib:{songs:libAll.length,playlists:playlists.map(p=>p.name).slice(0,30),...(bsrc==="lib"?{list:libAll.slice(0,150).map(x=>(x.artist?x.artist+" - ":"")+x.title)}:{})},src:bsrc})});
     const j=await r.json().catch(()=>({}));d.remove();hb&&hb.classList.remove("think");
     if(!r.ok){const m=add((j.error||"Something went wrong.")+(j.retry?" Simple commands still work:":""),"b");
       if(j.retry){const row=document.createElement("div");row.className="tryrow";["Next song","Volume 50",curSong&&curSong.artist?"Songs by "+curSong.artist.replace(/\s*-\s*topic$/i,""):"Songs by Taylor Swift"].forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>send(t);row.append(b)});m.append(row)}
