@@ -342,8 +342,20 @@ export function parseLrc(txt, total) {
   for (const raw of String(txt).split(/\r?\n/)) {
     const stamps = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
     if (!stamps.length) continue;
-    const text = raw.replace(/\[[^\]]*\]/g, "").trim();
-    for (const m of stamps) ents.push({ t: +m[1] * 60 + +m[2], text });
+    const body = raw.replace(/\[[^\]]*\]/g, ""), text = body.replace(/<\d+:\d+(?:\.\d+)?>/g, "").replace(/\s+/g, " ").trim();
+    // enhanced LRC: <mm:ss.xx> before each word gives the real word timing (sung word by word)
+    let words = null;
+    if (/<\d+:\d+(?:\.\d+)?>/.test(body)) {
+      const parts = [...body.matchAll(/<(\d+):(\d+(?:\.\d+)?)>([^<]*)/g)].map((m) => ({ t: +m[1] * 60 + +m[2], w: m[3] }));
+      const ws = [];
+      parts.forEach((p, k) => p.w.split(/\s+/).filter(Boolean).forEach((w, j, arr) => {
+        const nx = parts[k + 1], e = nx ? nx.t : p.t + 0.6;
+        const span = (e - p.t) / arr.length;                 // several words under one stamp share its time
+        ws.push({ w, s: p.t + span * j, e: p.t + span * (j + 1) });
+      }));
+      if (ws.length && ws.length === text.split(/\s+/).filter(Boolean).length) words = ws;
+    }
+    for (const m of stamps) ents.push({ t: +m[1] * 60 + +m[2], text, words: stamps.length === 1 ? words : null });
   }
   ents.sort((a, b) => a.t - b.t);
   const lines = [];
@@ -351,7 +363,8 @@ export function parseLrc(txt, total) {
     if (!e.text) return;                               // empty stamps mark where the singing stops
     const nx = ents[i + 1], guess = e.t + e.text.length * 0.085 + 0.8;
     const end = Math.min(nx ? nx.t : total || guess, guess);
-    lines.push({ start: e.t, end: Math.max(end, e.t + 0.5), text: e.text });
+    if (e.words) lines.push({ start: e.t, end: Math.max(e.words[e.words.length - 1].e, e.t + 0.5), text: e.text, words: e.words });
+    else lines.push({ start: e.t, end: Math.max(end, e.t + 0.5), text: e.text });
   });
   return lines.length ? lines : null;
 }
