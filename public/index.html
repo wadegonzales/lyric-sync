@@ -60,22 +60,74 @@ h1{text-shadow:var(--tsh)}
 .tb .th{display:flex;gap:10px;align-items:baseline;margin-bottom:4px}.tb .th b{color:var(--acc);font:700 14px 'JetBrains Mono',monospace}.tb .th i{font:italic 400 10.5px 'JetBrains Mono',monospace;opacity:.55}
 .tb pre{margin:0;font:500 13px/1.25 'JetBrains Mono',monospace;color:var(--text)}.tb.st pre{opacity:.7}
 /* no-lyrics mode: the big cover, title, seek and controls in the middle of the screen */
-#av{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.2vh,22px);padding:64px 20px calc(20px + env(safe-area-inset-bottom));pointer-events:none;overflow:hidden}
-#av[hidden]{display:none}#av>*{pointer-events:auto}
-#av .avc{width:min(56vh,86vw,540px);aspect-ratio:1;flex:none;border-radius:18px;overflow:hidden;background:var(--panel,#161616);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07);cursor:pointer;display:block;padding:0;border:0}
+#av{position:fixed;inset:0;z-index:4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,5vw,80px);padding:clamp(56px,9vh,96px) clamp(20px,6vw,90px) calc(28px + env(safe-area-inset-bottom));overflow:hidden;color:#fff}
+#av[hidden]{display:none}
+/* moving gradient from the cover's colours */
+#avBg{position:absolute;inset:0;z-index:-1;background:#07060b;overflow:hidden}
+#avBg i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.85;will-change:transform}
+#avBg i:nth-child(1){left:-25vmax;top:-30vmax;background:radial-gradient(circle,var(--g1,#5b2bd6) 0,transparent 62%);animation:avg1 26s ease-in-out infinite alternate}
+#avBg i:nth-child(2){right:-30vmax;top:-20vmax;background:radial-gradient(circle,var(--g2,#b0177a) 0,transparent 60%);animation:avg2 31s ease-in-out infinite alternate}
+#avBg i:nth-child(3){left:-20vmax;bottom:-40vmax;background:radial-gradient(circle,var(--g3,#7a0a14) 0,transparent 60%);animation:avg3 23s ease-in-out infinite alternate}
+#avBg i:nth-child(4){right:-25vmax;bottom:-35vmax;background:radial-gradient(circle,var(--g1,#5b2bd6) 0,transparent 58%);opacity:.6;animation:avg4 37s ease-in-out infinite alternate}
+#avBg::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 50%,transparent 0,rgba(4,3,8,.35) 60%,rgba(4,3,8,.7) 100%)}
+@keyframes avg1{to{transform:translate(28vmax,18vmax) scale(1.25)}}
+@keyframes avg2{to{transform:translate(-26vmax,24vmax) scale(.85)}}
+@keyframes avg3{to{transform:translate(30vmax,-22vmax) scale(1.2)}}
+@keyframes avg4{to{transform:translate(-30vmax,-20vmax) scale(1.3)}}
+/* left: the cover card with the controls on it */
+#av .avL{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0;justify-self:end;width:min(100%,560px)}
+#av .avCard{position:relative;width:min(100%,64vh,560px);aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+#av .avc{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0!important;box-shadow:none!important;background:#111!important;border-radius:0;cursor:pointer;display:block}
 #av .avc .cv{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;border-radius:0}#av .avc .cv b{font-size:clamp(60px,18vh,160px)}
-#av .avt{text-align:center;max-width:min(92vw,640px);display:flex;flex-direction:column;gap:3px;background:none;border:0;color:var(--text);cursor:default;padding:0}#av .avt.ed{cursor:pointer}
-#av .avt b{font:600 clamp(19px,3vw,30px)/1.25 'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:var(--tsh)}#av .avt small{color:var(--dim);font-size:clamp(12.5px,1.7vw,16px)}
-#av .avt,#av .avt:hover,#av .avt:active,#av .avt:focus,#av .avt:focus-visible{background:none!important;border:0!important;box-shadow:none!important;outline:0!important;transform:none!important;backdrop-filter:none!important;border-radius:0}#av .avt::before,#av .avt::after{content:none!important}
-#av .avs{display:flex;gap:12px;align-items:center;width:min(92vw,540px);font:12px 'JetBrains Mono',monospace;color:var(--dim)}
-#avSeek{flex:1;height:16px;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;accent-color:var(--acc)}
-#avSeek::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--text) var(--p,0%),color-mix(in srgb,var(--text) 24%,transparent) var(--p,0%))}
-#avSeek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--text);border:0}
-#avSeek::-moz-range-track{height:4px;border-radius:4px;background:color-mix(in srgb,var(--text) 24%,transparent)}#avSeek::-moz-range-progress{height:4px;border-radius:4px;background:var(--text)}#avSeek::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--text)}
-#av .avb{display:flex;gap:14px;align-items:center;justify-content:center}#av .avb .ib{width:46px;height:46px}#av .avb #avPlay{width:66px;height:66px}#av .avb #avPlay svg{width:30px!important;height:30px!important}
-#av .avx{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
-body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr #np,body.nolyr #bar,body.nolyr #chStat{display:none!important}
-@media(max-height:560px){#av .avc{width:min(40vh,60vw)}#av{gap:8px;padding-top:50px}#av .avb #avPlay{width:54px;height:54px}}
+#av .avCard::before,#av .avCard::after{content:"";position:absolute;left:0;right:0;pointer-events:none;z-index:1;transition:opacity .35s}
+#av .avCard::before{top:0;height:34%;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+#av .avCard::after{bottom:0;height:42%;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+#av .avTop,#av .avb,#av .avVolW{position:absolute;z-index:2;transition:opacity .35s,transform .35s}
+#av .avTop{top:14px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:5px 8px;border-radius:999px;background:rgba(20,18,26,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+#av .avb{left:0;right:0;bottom:22px;display:flex;justify-content:center;align-items:center;gap:clamp(8px,2.4vw,26px)}
+#av .avVolW{right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 6px;border-radius:999px;background:rgba(20,18,26,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+#avVsl{-webkit-appearance:slider-vertical;appearance:auto;writing-mode:vertical-lr;direction:rtl;width:6px;height:min(130px,18vh);margin:0;accent-color:#fff;cursor:pointer}
+#av .avCard .ib,#av .avCard .ib:hover,#av .avCard .ib:active{background:none!important;border:0!important;box-shadow:none!important;color:#fff}
+#av .avTop .ib,#av .avVolW .ib{width:34px;height:34px;opacity:.82}#av .avTop .ib:hover,#av .avVolW .ib:hover{opacity:1;transform:scale(1.08)}
+#av .avTop .ib svg,#av .avVolW .ib svg{width:18px!important;height:18px!important}
+#av .avb .ib{width:44px;height:44px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}#av .avb .ib svg{width:24px!important;height:24px!important}
+#av .avb #avPlay{width:60px;height:60px}#av .avb #avPlay svg{width:34px!important;height:34px!important}
+#av .avb #avBk,#av .avb #avFw{display:none}
+#av .avb .ib[aria-pressed=true]{color:var(--acc)!important}
+/* the options and volume tuck away while you just watch, and come back on hover / tap */
+@media(hover:hover){#av .avCard:not(:hover):not(:focus-within) .avTop{opacity:0;transform:translate(-50%,-8px)}#av .avCard:not(:hover):not(:focus-within) .avVolW{opacity:0;transform:translate(8px,-50%)}#av .avCard:not(:hover):not(:focus-within)::before{opacity:0}}
+/* under the card: time, title, artist */
+#av .avs{display:flex;gap:12px;align-items:center;width:min(100%,64vh,560px);font:600 12.5px 'JetBrains Mono',monospace;color:rgba(255,255,255,.78)}
+#avSeek{flex:1;height:18px;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+#avSeek::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(to right,#fff var(--p,0%),rgba(255,255,255,.18) var(--p,0%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+#avSeek::-webkit-slider-thumb{-webkit-appearance:none;width:0;height:10px;border:0}
+#avSeek:hover::-webkit-slider-thumb{width:14px;height:14px;margin-top:-2px;border-radius:50%;background:#fff}
+#avSeek::-moz-range-track{height:10px;border-radius:999px;background:rgba(255,255,255,.18)}#avSeek::-moz-range-progress{height:10px;border-radius:999px;background:#fff}#avSeek::-moz-range-thumb{width:0;height:0;border:0}
+#av .avt{width:min(100%,64vh,560px);text-align:center;display:flex;flex-direction:column;gap:6px;background:none!important;border:0!important;box-shadow:none!important;color:#fff;cursor:default;padding:0;transform:none!important}
+#av .avt.ed{cursor:pointer}
+#av .avt b{display:block;overflow:hidden;white-space:nowrap;font:800 clamp(22px,2.6vw,34px)/1.2 'Inter','Helvetica Neue',Arial,sans-serif;letter-spacing:-.02em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+#av .avt b span{display:inline-block;padding:0 6%}
+#av .avt b.mq span{animation:avMq var(--mqd,12s) linear infinite}
+@keyframes avMq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--mqx,0px))}}
+#av .avt small{color:rgba(255,255,255,.72);font:500 clamp(13px,1.4vw,17px) 'Inter','Helvetica Neue',Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* right: Up Next */
+#av .avR{align-self:stretch;min-width:0;max-width:640px;display:flex;flex-direction:column;overflow:hidden;font-family:'Inter','Helvetica Neue',Arial,sans-serif}
+#av .avR h2{margin:0 0 18px;font:800 clamp(22px,2.2vw,30px)/1 'Inter','Helvetica Neue',Arial,sans-serif;letter-spacing:-.02em}
+#av .avRl{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.6);margin-bottom:10px}
+#avUp{flex:1;overflow-y:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent);padding-bottom:40px}
+#avUp::-webkit-scrollbar{display:none}
+#avUp button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:6px 8px;margin:0 -8px;border-radius:8px;border:0!important;box-shadow:none!important;background:none!important;color:#fff;text-align:left;cursor:pointer;transition:background .2s}
+#avUp button:hover{background:rgba(255,255,255,.08)!important}
+#avUp .cvw{width:44px;height:44px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.08);display:grid;place-items:center}
+#avUp .cvw img,#avUp .cvw .cv{width:100%;height:100%;object-fit:cover;border-radius:0}
+#avUp .tx{min-width:0}#avUp b{display:block;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#avUp small{display:block;font-size:13px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#avUp .du{font-size:13px;color:rgba(255,255,255,.62);font-variant-numeric:tabular-nums}
+#avUp .empty{color:rgba(255,255,255,.6);font-size:14px;line-height:1.5;padding:4px 0}
+body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr #np,body.nolyr #bar,body.nolyr #chStat,body.nolyr #opts,body.nolyr #back{display:none!important}
+@media(max-width:900px){#av{grid-template-columns:1fr;padding-top:64px;align-content:center}#av .avL{justify-self:center}#av .avR{display:none}#av .avCard{width:min(100%,52vh,520px)}}
+@media(max-height:560px){#av .avCard,#av .avs,#av .avt{width:min(100%,48vh)}#av .avL{gap:8px}}
+@media(prefers-reduced-motion:reduce){#avBg i,#av .avt b.mq span{animation:none}}
 #opts>.dd{display:none!important}
 /* customize window: a settings page. Name and description on the left, the choices on the right */
 .cust{width:min(1120px,96vw);max-height:92vh}.cust .dh{padding:14px 18px 6px}.cust .dh .lbtn{margin-right:4px}
@@ -1543,11 +1595,24 @@ body.trOn [data-style=type] .ln .trl{display:block}
   <div id="persp"><div id="par"><div id="screen"><ul id="lines"></ul></div></div></div>
 </section>
 <div id="av" hidden>
-  <button class="avc" id="avCv" type="button" aria-label="Show the lyrics" title="Click to show the lyrics"></button>
-  <button class="avt" id="avTt" type="button"><b id="avT"></b><small id="avA"></small></button>
-  <div class="avs"><span id="avCur">0:00</span><input id="avSeek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="avDur">0:00</span></div>
-  <div class="avb"><button class="ib" id="avShuf" aria-label="Shuffle" aria-pressed="false"></button><button class="ib" id="avPrev" aria-label="Previous song"></button><button class="ib" id="avBk" aria-label="Back 10 seconds"></button><button class="ib" id="avPlay" aria-label="Play or pause"></button><button class="ib" id="avFw" aria-label="Forward 10 seconds"></button><button class="ib" id="avNext" aria-label="Next song"></button><button class="ib" id="avRep" aria-label="Repeat" aria-pressed="false"></button></div>
-  <div class="avx"><button class="ib" id="avQ" aria-label="All songs" title="All songs"></button><button class="ib" id="avVol" aria-label="Mute" title="Mute (M)"></button><button class="ib" id="avFs" aria-label="Fullscreen" title="Fullscreen (F)"></button><button class="ib lbtn" id="avBack" type="button">Show lyrics</button></div>
+  <div id="avBg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="avL">
+    <div class="avCard">
+      <button class="avc" id="avCv" type="button" aria-label="Show the lyrics" title="Click to show the lyrics"></button>
+      <div class="avTop" role="toolbar" aria-label="Player options">
+        <button class="ib" id="avBack" type="button" aria-label="Show lyrics" title="Show lyrics"></button>
+        <button class="ib" id="avQ" type="button" aria-label="Queue" title="Queue"></button>
+        <button class="ib" id="avFs" type="button" aria-label="Fullscreen" title="Fullscreen (F)"></button>
+        <button class="ib" id="avCust" type="button" aria-label="Customize" title="Customize"></button>
+        <button class="ib" id="avClose" type="button" aria-label="Close the player" title="Close the player"></button>
+      </div>
+      <div class="avVolW"><input id="avVsl" type="range" min="0" max="100" value="80" aria-label="Volume"><button class="ib" id="avVol" type="button" aria-label="Mute" title="Mute (M)"></button></div>
+      <div class="avb"><button class="ib" id="avShuf" aria-label="Shuffle" aria-pressed="false"></button><button class="ib" id="avPrev" aria-label="Previous song"></button><button class="ib" id="avBk" aria-label="Back 10 seconds"></button><button class="ib" id="avPlay" aria-label="Play or pause"></button><button class="ib" id="avFw" aria-label="Forward 10 seconds"></button><button class="ib" id="avNext" aria-label="Next song"></button><button class="ib" id="avRep" aria-label="Repeat" aria-pressed="false"></button></div>
+    </div>
+    <div class="avs"><span id="avCur">0:00</span><input id="avSeek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="avDur">0:00</span></div>
+    <button class="avt" id="avTt" type="button"><b id="avT"></b><small id="avA"></small></button>
+  </div>
+  <aside class="avR" aria-label="Up next"><h2>Up Next</h2><div class="avRl" id="avRl">Queue</div><div id="avUp"></div></aside>
 </div>
 <div id="bar">
   <div class="tp">
@@ -2498,7 +2563,7 @@ function openSong(song,src,id){
   lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);try{if(document.body.classList.contains("sfocus")){sfFocus(false);hideRes()}}catch{}recAdd(song,id);
   if(song.yt&&!song.sp&&!song.fromSp&&bgMode()!=="video"&&!DEMO_PATH)setBgMode("video");      // a YouTube song: the video becomes the background by itself
   chLoad(song);songCols=null;applyViz();clearCv();
-  if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c)}});
+  if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c);try{avColors()}catch{}}});
   if(song.title&&song.artist&&(!song.cover||/ytimg\.com|\/api\/thumb\//.test(song.cover)))hiArt(song);
   newPlayer(src||"",id);build();chUI();setCvBg(song.cover);
   const onHome=!$("intro").hidden&&$("stage").hidden;
@@ -3815,12 +3880,39 @@ setTimeout(handPoll,2500);
 let albumMode=false,avSeeking=false,avIco="",avRep="",avVolIco="";
 function avFill(){
   if(!curSong)return;
-  $("avCv").replaceChildren(coverEl(curSong));$("avT").textContent=curSong.title||"";$("avA").textContent=curSong.artist||"";$("avA").hidden=!curSong.artist;
+  $("avCv").replaceChildren(coverEl(curSong));
+  const T=$("avT"),sp=document.createElement("span");sp.textContent=curSong.title||"";T.replaceChildren(sp);T.classList.remove("mq");
+  $("avA").textContent=curSong.artist||"";$("avA").hidden=!curSong.artist;
   $("avTt").classList.toggle("ed",!DEMO&&!!curId);
+  requestAnimationFrame(()=>{const over=sp.offsetWidth-T.clientWidth;if(over>4){T.classList.add("mq");T.style.setProperty("--mqx",-over+"px");T.style.setProperty("--mqd",Math.max(8,over/28+6)+"s")}});   // long titles scroll like a ticker
+  avColors();avUpKey="";
+}
+function avColors(){                                   // the moving background takes the cover's colours
+  const c=songCols&&songCols[0]?songCols:[getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#7a4fd0","#b0177a"];
+  const a=$("av");a.style.setProperty("--g1",c[0]);a.style.setProperty("--g2",c[1]||c[0]);
+  a.style.setProperty("--g3","color-mix(in srgb,"+(c[1]||c[0])+" 55%,#3a0008)");
+}
+let avUpKey="";
+function avUp(){                                       // the list on the right: what plays next
+  const key=qPos+"|"+queue.length+"|"+(queue[qPos+1]&&(queue[qPos+1].id||queue[qPos+1].vid||queue[qPos+1].title));if(key===avUpKey)return;avUpKey=key;
+  const box=$("avUp");box.innerHTML="";
+  const shuf=$("bShuf").getAttribute("aria-pressed")==="true";
+  $("avRl").textContent=shuf?"Queue · shuffle on":$("auto").checked?"Queue · autoplay on":"Queue";
+  const rest=queue.slice(qPos+1,qPos+41);
+  if(!rest.length){const e=document.createElement("div");e.className="empty";e.textContent=$("auto").checked?"Nothing queued. When this song ends, autoplay adds similar songs.":"Nothing queued. Right-click any song and choose Add to queue.";box.append(e);return}
+  rest.forEach((e,k)=>{
+    const b=document.createElement("button");b.type="button";b._qe=()=>e;
+    const w=document.createElement("span");w.className="cvw";
+    if(e.cover){const im=document.createElement("img");im.alt="";im.loading="lazy";im.src=e.cover;w.append(im)}else{try{w.append(coverEl(e))}catch{}}
+    const tx=document.createElement("span");tx.className="tx";const t=document.createElement("b");t.textContent=e.title||"Untitled";const a=document.createElement("small");a.textContent=e.artist||"";tx.append(t,a);
+    const du=document.createElement("span");du.className="du";const ms=(e.spT&&e.spT.ms)||(e.sp&&e.sp.ms)||e.ms||0;du.textContent=ms?fmtT(ms/1000):"";
+    b.append(w,tx,du);b.onclick=()=>goQ(qPos+1+k);box.append(b);
+  });
 }
 function setAlbum(on){
   albumMode=!!on;document.body.classList.toggle("nolyr",albumMode);
-  if(albumMode){avFill();avIco="";avRep="";avVolIco="";$("avPrev").innerHTML=$("prev").innerHTML;$("avBk").innerHTML=IC.bk10;$("avFw").innerHTML=IC.fw10;$("avNext").innerHTML=$("next").innerHTML;$("avShuf").innerHTML=$("bShuf").innerHTML;$("avQ").innerHTML=$("bQueue").innerHTML;$("avFs").innerHTML=$("fs").innerHTML}
+  if(albumMode){avFill();avIco="";avRep="";avVolIco="";$("avPrev").innerHTML=$("prev").innerHTML;$("avBk").innerHTML=IC.bk10;$("avFw").innerHTML=IC.fw10;$("avNext").innerHTML=$("next").innerHTML;$("avShuf").innerHTML=$("bShuf").innerHTML;$("avQ").innerHTML=$("bQueue").innerHTML;$("avFs").innerHTML=$("fs").innerHTML;
+    $("avBack").innerHTML=IC.mic;$("avCust").innerHTML=IC.cust||"";$("avClose").innerHTML=IC.close||IC.x||"✕";avUpKey=""}
   avSync();
   if(!albumMode)setTimeout(()=>{if(typeof chRelayout==="function")chRelayout()},200);
 }
@@ -3834,12 +3926,16 @@ function avSync(){
   const r=$("bRep").innerHTML;if(r!==avRep){avRep=r;$("avRep").innerHTML=r}
   $("avShuf").setAttribute("aria-pressed",$("bShuf").getAttribute("aria-pressed"));$("avRep").setAttribute("aria-pressed",$("bRep").getAttribute("aria-pressed"));
   const v=$("vol").innerHTML;if(v!==avVolIco){avVolIco=v;$("avVol").innerHTML=v}
+  if(document.activeElement!==$("avVsl")){const vv=Math.round((muted?0:vol)*100);if(+$("avVsl").value!==vv)$("avVsl").value=vv}
+  avUp();
 }
 setInterval(avSync,200);
 $("bcInfo").onclick=()=>setAlbum(true);                  // click the song card in the bar: big cover, no lyrics
 $("avCv").onclick=()=>setAlbum(false);$("avBack").onclick=()=>setAlbum(false);
 $("avTt").onclick=()=>{if(!DEMO&&curId)openInfo(curSong)};
 $("avBk").onclick=()=>skip(-10);$("avFw").onclick=()=>skip(10);$("avPlay").onclick=()=>$("play").click();$("avPrev").onclick=()=>$("prev").click();$("avNext").onclick=()=>$("next").click();
+$("avCust").onclick=()=>$("bCust").click();$("avClose").onclick=()=>{setAlbum(false);$("back").click()};
+$("avVsl").oninput=e=>setVol(e.target.value/100);
 $("avShuf").onclick=()=>$("bShuf").click();$("avRep").onclick=()=>$("bRep").click();$("avQ").onclick=()=>$("bQueue").click();$("avVol").onclick=()=>$("vol").click();$("avFs").onclick=()=>$("fs").click();
 $("avSeek").oninput=e=>{avSeeking=true;if(player.duration)player.currentTime=e.target.value/1000*player.duration;$("avSeek").style.setProperty("--p",e.target.value/10+"%")};
 $("avSeek").onchange=()=>{avSeeking=false};
