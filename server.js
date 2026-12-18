@@ -1504,7 +1504,7 @@ const BOT_VALUES = {
   theme: ["cinematic", "album", "lite", "dark", "void", "light"],
   style: ["line", "type", "word", "karaoke"],
   visual: ["off", "aurora", "orb", "mist", "horizon", "veil", "thin", "hall", "classic", "polar", "fall", "wavy"],
-  background: ["cover", "video", "none"],
+  background: ["cover", "flow", "video", "none"],
   lyrics: ["show", "hide"],
   shuffle: ["on", "off"],
 };
@@ -1524,7 +1524,7 @@ Actions (0 to 6 of them, run in order):
 - {"do":"theme","value":"cinematic|album|lite|dark|void|light"}  (Midnight Cinema, Cover Glow, Featherlight, Night Shift, Pitch Black, Daybreak)
 - {"do":"style","value":"line|type|word|karaoke"}  (lyric style: Line by line, Fast typing, Word glow, Word synced)
 - {"do":"visual","value":"off|aurora|orb|mist|horizon|veil|thin|hall|classic|polar|fall|wavy"}  (sound visual; classic = full-screen spectrum, hall = frequency hallway)
-- {"do":"background","value":"cover|video|none"}
+- {"do":"background","value":"cover|flow|video|none"}  (flow = moving colours from the cover)
 - {"do":"lyrics","value":"show|hide"}
 For a mood, genre, activity or "songs like X" request: choose real, well-known songs that fit and use "pick". Only use "play" when the user names a specific song or clearly says to just play something.
 Always name songs as "Artist - Title". Never invent songs. If the user just chats, reply briefly and use no actions.

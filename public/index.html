@@ -63,13 +63,13 @@ h1{text-shadow:var(--tsh)}
 #av{position:fixed;inset:0;z-index:4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,5vw,80px);padding:clamp(56px,9vh,96px) clamp(20px,6vw,90px) calc(28px + env(safe-area-inset-bottom));overflow:hidden;color:#fff}
 #av[hidden]{display:none}
 /* moving gradient from the cover's colours */
-#avBg{position:absolute;inset:0;z-index:-1;background:#07060b;overflow:hidden}
-#avBg i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.85;will-change:transform}
-#avBg i:nth-child(1){left:-25vmax;top:-30vmax;background:radial-gradient(circle,var(--g1,#5b2bd6) 0,transparent 62%);animation:avg1 26s ease-in-out infinite alternate}
-#avBg i:nth-child(2){right:-30vmax;top:-20vmax;background:radial-gradient(circle,var(--g2,#b0177a) 0,transparent 60%);animation:avg2 31s ease-in-out infinite alternate}
-#avBg i:nth-child(3){left:-20vmax;bottom:-40vmax;background:radial-gradient(circle,var(--g3,#7a0a14) 0,transparent 60%);animation:avg3 23s ease-in-out infinite alternate}
-#avBg i:nth-child(4){right:-25vmax;bottom:-35vmax;background:radial-gradient(circle,var(--g1,#5b2bd6) 0,transparent 58%);opacity:.6;animation:avg4 37s ease-in-out infinite alternate}
-#avBg::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 50%,transparent 0,rgba(4,3,8,.35) 60%,rgba(4,3,8,.7) 100%)}
+#avBg,#flowBg{position:absolute;inset:0;z-index:-1;background:#07060b;overflow:hidden}
+#avBg i,#flowBg i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.85;will-change:transform}
+#avBg i:nth-child(1),#flowBg i:nth-child(1){left:-25vmax;top:-30vmax;background:radial-gradient(circle,var(--g1,#5b2bd6) 0,transparent 62%);animation:avg1 26s ease-in-out infinite alternate}
+#avBg i:nth-child(2),#flowBg i:nth-child(2){right:-30vmax;top:-20vmax;background:radial-gradient(circle,var(--g2,#b0177a) 0,transparent 60%);animation:avg2 31s ease-in-out infinite alternate}
+#avBg i:nth-child(3),#flowBg i:nth-child(3){left:-20vmax;bottom:-40vmax;background:radial-gradient(circle,var(--g3,#7a0a14) 0,transparent 60%);animation:avg3 23s ease-in-out infinite alternate}
+#avBg i:nth-child(4),#flowBg i:nth-child(4){right:-25vmax;bottom:-35vmax;background:radial-gradient(circle,var(--g1,#5b2bd6) 0,transparent 58%);opacity:.6;animation:avg4 37s ease-in-out infinite alternate}
+#avBg::after,#flowBg::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 50%,transparent 0,rgba(4,3,8,.35) 60%,rgba(4,3,8,.7) 100%)}
 @keyframes avg1{to{transform:translate(28vmax,18vmax) scale(1.25)}}
 @keyframes avg2{to{transform:translate(-26vmax,24vmax) scale(.85)}}
 @keyframes avg3{to{transform:translate(30vmax,-22vmax) scale(1.2)}}
@@ -1325,11 +1325,16 @@ body.trOn [data-style=type] .ln .trl{display:block}
 /* theme / style changes crossfade (browsers with view transitions) */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:var(--ios)}
 @media(prefers-reduced-motion:reduce){#av.avIn *,#av.avOut,#av .avc .cv,#msBody>*,.ms-tr,.ms-card,.pk-l li{animation:none!important}}
+#flowBg{position:fixed;z-index:0;pointer-events:none;animation:fadeIn .8s var(--ios) both}#flowBg[hidden]{display:none}
+#flowBg::after{background:radial-gradient(120% 90% at 50% 50%,rgba(4,3,8,.25) 0,rgba(4,3,8,.55) 70%,rgba(4,3,8,.75) 100%)}
+[data-theme=light] #flowBg{background:#f4f1f8}[data-theme=light] #flowBg i{opacity:.55}[data-theme=light] #flowBg::after{background:none}
+@media(prefers-reduced-motion:reduce){#flowBg i{animation:none}}
 </style>
 </head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
 <div id="cvbg" aria-hidden="true"></div>
+<div id="flowBg" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
 <div id="ytbox" hidden><div id="ytp"></div></div>
 <canvas id="viz" hidden></canvas>
 <div id="hand" hidden><div class="ht"><b id="handT"></b><small id="handS"></small></div><button class="go" id="handGo" type="button">Continue here</button><button class="x" id="handX" type="button" aria-label="Dismiss">×</button></div>
@@ -2594,7 +2599,7 @@ function openSong(song,src,id){
   if(typeof lyTemp!=="undefined"&&lyTemp)setLy(store.get("ls-ly")!=="0");
   if(spFlow){song.fromSp=true;if(typeof spFlow==="string")song.cover=spFlow}      // a Spotify song playing from YouTube: the background is its album cover, not the video
   lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);try{if(document.body.classList.contains("sfocus")){sfFocus(false);hideRes()}}catch{}recAdd(song,id);
-  if(song.yt&&!song.sp&&!song.fromSp&&bgMode()!=="video"&&!DEMO_PATH)setBgMode("video");      // a YouTube song: the video becomes the background by itself
+  if(song.yt&&!song.sp&&!song.fromSp&&bgMode()!=="video"&&bgMode()!=="flow"&&!DEMO_PATH)setBgMode("video");      // a YouTube song: the video becomes the background by itself
   chLoad(song);songCols=null;applyViz();clearCv();
   if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c);try{avColors()}catch{}}});
   if(song.title&&song.artist&&(!song.cover||/ytimg\.com|\/api\/thumb\//.test(song.cover)))hiArt(song);
@@ -3933,8 +3938,8 @@ function satHex(h,f){                                // make a colour more (or l
 function avColors(){                                   // the moving background takes the cover's colours (Customize > album view colours sets how vivid)
   const raw=songCols&&songCols[0]?songCols:[getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#7a4fd0","#b0177a"];
   const f=(cust&&cust.avsat!=null&&cust.avsat!=="")?cust.avsat/100:1.5,c=raw.map(x=>satHex(x,f));
-  const a=$("av");a.style.setProperty("--g1",c[0]);a.style.setProperty("--g2",c[1]||c[0]);
-  a.style.setProperty("--g3","color-mix(in srgb,"+(c[1]||c[0])+" 55%,#3a0008)");
+  [$("av"),$("flowBg")].forEach(a=>{if(!a)return;a.style.setProperty("--g1",c[0]);a.style.setProperty("--g2",c[1]||c[0]);
+    a.style.setProperty("--g3","color-mix(in srgb,"+(c[1]||c[0])+" 55%,#3a0008)")});
 }
 let avUpKey="",avAnimT=0;
 function avUp(){                                       // the list on the right: what plays next
@@ -4121,15 +4126,18 @@ function setYtMode(m){
 setYtMode(ytMode());$("tYv").onchange=e=>setYtMode(e.target.checked?"win":"off");
 $("tBars").onchange=e=>{bars=e.target.checked?"1":"0";store.set("ls-bars",bars);applyBars()};
 /* one background choice: album cover | video | none. It drives the old switches, so everything else keeps working */
-function bgMode(){let m=store.get("ls-bgm");if(m!=="cover"&&m!=="video"&&m!=="none")m=ytMode()==="bg"?"video":cvOn?"cover":"none";if(bgFresh&&store.get("ls-bgm")===null)m="video";return m}   // new visitors start with the video background
+function bgMode(){let m=store.get("ls-bgm");if(m!=="cover"&&m!=="video"&&m!=="none"&&m!=="flow")m=ytMode()==="bg"?"video":cvOn?"cover":"none";if(bgFresh&&store.get("ls-bgm")===null)m="video";return m}   // new visitors start with the video background
 const bgSub=()=>store.get("ls-ytsub")==="win"?"win":"bg";
 function setBgMode(m){
   store.set("ls-bgm",m);
   cvOn=m==="cover"||(m==="video"&&bgSub()==="bg");store.set("ls-cv",cvOn?"1":"0");$("tCv").checked=cvOn;
   setYtMode(m==="video"?bgSub():"off");
   document.body.classList.toggle("hascv",cvActive()&&!!curSong&&!!curSong.cover&&!stageEl.hidden);applyCv(songCols);
+  flowSync();
   if(typeof custSync==="function")custSync();
 }
+function flowSync(){const on=bgMode()==="flow"&&!stageEl.hidden&&!albumMode;const f=$("flowBg");if(f.hidden===on)f.hidden=!on;if(on)try{avColors()}catch{}}
+setInterval(()=>{try{flowSync()}catch{}},500);
 function setBgSub(v){store.set("ls-ytsub",v);if(bgMode()==="video")setBgMode("video")}
 {const m=bgMode();store.set("ls-bgm",m);cvOn=m==="cover"||(m==="video"&&bgSub()==="bg");$("tCv").checked=cvOn;setYtMode(m==="video"?bgSub():"off")}
 /* the microphone in the player bar: lyrics on / off, to see the background behind them */
@@ -5615,7 +5623,7 @@ function spPollSet(){
 
   s=sec("background");
   setting(s,{title:"background",desc:"What shows behind the lyrics. Album cover is the blurred cover, or the YouTube thumbnail, with its colours. Video plays the YouTube video. No background keeps the plain theme.",icon:"card",
-    node:seg([["cover","album cover"],["video","video"],["none","no background"]],bgMode,setBgMode)});
+    node:seg([["cover","album cover"],["flow","moving colours"],["video","video"],["none","no background"]],bgMode,setBgMode)});
   grp("cover",slider(s,"blur",0,120,2,42,v=>v+" px","blur","How soft the background picture is. 0 is the sharp cover.","cust"));
   grp("cover",slider(s,"br",10,150,5,50,v=>v+"%","brightness","How bright the background picture is. Lower is better for reading the lyrics.","cust"));
   grp("cover",slider(s,"sat",0,250,10,140,v=>v+"%","colour strength","How vivid the colours of the background picture are.","cust"));
@@ -5630,7 +5638,7 @@ function spPollSet(){
   grp("bg",slider(s,"ybb",10,150,5,60,v=>v+"%","video brightness","Lower is easier to read the lyrics over.","cam"));
   grp("bg",slider(s,"ybl",0,40,1,0,v=>v+" px","video blur","0 is sharp. Higher turns the video into a soft glow.","cam"));
   grp("bg",slider(s,"ybz",100,200,5,135,v=>v+"%","video zoom","Zooms in so the edges of the video, where YouTube draws its bars, are cropped away.","cam"));
-  slider(s,"avsat",0,300,10,150,v=>v+"%","album view colours","How vivid the moving colour background is in the album-only view (big cover, no lyrics). 100% is the cover's own colours.","cust");
+  slider(s,"avsat",0,300,10,150,v=>v+"%","moving colours strength","How vivid the moving colour background is (the \u201cmoving colours\u201d background, and the album-only view). 100% is the cover's own colours.","cust");
   checkbox(s,"tBars","black bars","The cinematic black bars at the top and bottom of the screen.","cam");
   toggle(s,"grain",true,"film grain","The light moving grain over the picture in the cinematic look.","cust");
 
