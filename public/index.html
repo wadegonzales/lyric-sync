@@ -3920,8 +3920,19 @@ function avFill(){
   requestAnimationFrame(()=>{const over=sp.offsetWidth-T.clientWidth;if(over>4){T.classList.add("mq");T.style.setProperty("--mqx",-over+"px");T.style.setProperty("--mqd",Math.max(8,over/28+6)+"s")}});   // long titles scroll like a ticker
   avColors();avUpKey="";
 }
-function avColors(){                                   // the moving background takes the cover's colours
-  const c=songCols&&songCols[0]?songCols:[getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#7a4fd0","#b0177a"];
+function satHex(h,f){                                // make a colour more (or less) vivid; done here so phones don't pay for a CSS filter
+  const m=String(h).trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return h;
+  let [r,g,b]=[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)/255);
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let H=0,S=0,L=(mx+mn)/2;const d=mx-mn;
+  if(d){S=d/(1-Math.abs(2*L-1));H=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}
+  S=Math.max(0,Math.min(1,S*f));if(f>1)L=Math.max(.32,Math.min(.6,L));
+  const C=(1-Math.abs(2*L-1))*S,X=C*(1-Math.abs(H/60%2-1)),o=L-C/2;
+  const [R,G,B]=H<60?[C,X,0]:H<120?[X,C,0]:H<180?[0,C,X]:H<240?[0,X,C]:H<300?[X,0,C]:[C,0,X];
+  return "#"+[R,G,B].map(v=>Math.round((v+o)*255).toString(16).padStart(2,"0")).join("");
+}
+function avColors(){                                   // the moving background takes the cover's colours (Customize > album view colours sets how vivid)
+  const raw=songCols&&songCols[0]?songCols:[getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#7a4fd0","#b0177a"];
+  const f=(cust&&cust.avsat!=null&&cust.avsat!=="")?cust.avsat/100:1.5,c=raw.map(x=>satHex(x,f));
   const a=$("av");a.style.setProperty("--g1",c[0]);a.style.setProperty("--g2",c[1]||c[0]);
   a.style.setProperty("--g3","color-mix(in srgb,"+(c[1]||c[0])+" 55%,#3a0008)");
 }
@@ -3985,7 +3996,7 @@ function custApply(){
   set("--llh",has("lh")?c.lh/100:null);set("--lls",has("ls")?c.ls/100+"em":null);
   set("--text",has("txt")?c.txt:null);set("--acc",has("acc")?c.acc:null);
   set("--tsh",c.glow===0?"none":null);
-  set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("ybb")?c.ybb/100:null);set("--ybl",has("ybl")?c.ybl+"px":null);set("--ybz",has("ybz")?c.ybz/100:null);
+try{avColors()}catch{}set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("ybb")?c.ybb/100:null);set("--ybl",has("ybl")?c.ybl+"px":null);set("--ybz",has("ybz")?c.ybz/100:null);
   set("--vzop",has("vz")?c.vz/100:null);document.body.classList.toggle("vzcust",has("vz"));
   if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
   document.body.classList.toggle("nograin",c.grain===0);document.body.classList.toggle("nocur",c.cur===0);
@@ -5619,6 +5630,7 @@ function spPollSet(){
   grp("bg",slider(s,"ybb",10,150,5,60,v=>v+"%","video brightness","Lower is easier to read the lyrics over.","cam"));
   grp("bg",slider(s,"ybl",0,40,1,0,v=>v+" px","video blur","0 is sharp. Higher turns the video into a soft glow.","cam"));
   grp("bg",slider(s,"ybz",100,200,5,135,v=>v+"%","video zoom","Zooms in so the edges of the video, where YouTube draws its bars, are cropped away.","cam"));
+  slider(s,"avsat",0,300,10,150,v=>v+"%","album view colours","How vivid the moving colour background is in the album-only view (big cover, no lyrics). 100% is the cover's own colours.","cust");
   checkbox(s,"tBars","black bars","The cinematic black bars at the top and bottom of the screen.","cam");
   toggle(s,"grain",true,"film grain","The light moving grain over the picture in the cinematic look.","cust");
 
