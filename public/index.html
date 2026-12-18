@@ -97,7 +97,7 @@ h1{text-shadow:var(--tsh)}
 /* the options and volume tuck away while you just watch, and come back on hover / tap */
 @media(hover:hover){#av .avCard:not(:hover):not(:focus-within) .avTop{opacity:0;transform:translate(-50%,-8px)}#av .avCard:not(:hover):not(:focus-within) .avVolW{opacity:0;transform:translate(8px,-50%)}#av .avCard:not(:hover):not(:focus-within)::before{opacity:0}}
 /* under the card: time, title, artist */
-#av .avs{display:flex;gap:12px;align-items:center;width:min(100%,64vh,560px);font:600 12.5px 'JetBrains Mono',monospace;color:rgba(255,255,255,.78)}
+#av .avs{display:flex;gap:12px;align-items:center;width:min(100%,64vh,560px);font:600 12.5px var(--lfont,'JetBrains Mono',monospace);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.78)}
 #avSeek{flex:1;height:18px;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
 #avSeek::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(to right,#fff var(--p,0%),rgba(255,255,255,.18) var(--p,0%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
 #avSeek::-webkit-slider-thumb{-webkit-appearance:none;width:0;height:10px;border:0}
@@ -105,14 +105,14 @@ h1{text-shadow:var(--tsh)}
 #avSeek::-moz-range-track{height:10px;border-radius:999px;background:rgba(255,255,255,.18)}#avSeek::-moz-range-progress{height:10px;border-radius:999px;background:#fff}#avSeek::-moz-range-thumb{width:0;height:0;border:0}
 #av .avt{width:min(100%,64vh,560px);text-align:center;display:flex;flex-direction:column;gap:6px;background:none!important;border:0!important;box-shadow:none!important;color:#fff;cursor:default;padding:0;transform:none!important}
 #av .avt.ed{cursor:pointer}
-#av .avt b{display:block;overflow:hidden;white-space:nowrap;font:800 clamp(22px,2.6vw,34px)/1.2 'Inter','Helvetica Neue',Arial,sans-serif;letter-spacing:-.02em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+#av .avt b{display:block;overflow:hidden;white-space:nowrap;font:800 clamp(22px,2.6vw,34px)/1.2 var(--lfont,'JetBrains Mono',monospace);letter-spacing:-.02em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 #av .avt b span{display:inline-block;padding:0 6%}
 #av .avt b.mq span{animation:avMq var(--mqd,12s) linear infinite}
 @keyframes avMq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--mqx,0px))}}
-#av .avt small{color:rgba(255,255,255,.72);font:500 clamp(13px,1.4vw,17px) 'Inter','Helvetica Neue',Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#av .avt small{color:rgba(255,255,255,.72);font:500 clamp(13px,1.4vw,17px) var(--lfont,'JetBrains Mono',monospace);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* right: Up Next */
-#av .avR{align-self:stretch;min-width:0;max-width:640px;display:flex;flex-direction:column;overflow:hidden;font-family:'Inter','Helvetica Neue',Arial,sans-serif}
-#av .avR h2{margin:0 0 18px;font:800 clamp(22px,2.2vw,30px)/1 'Inter','Helvetica Neue',Arial,sans-serif;letter-spacing:-.02em}
+#av .avR{align-self:stretch;min-width:0;max-width:640px;display:flex;flex-direction:column;overflow:hidden;font-family:var(--lfont,'JetBrains Mono',monospace)}
+#av .avR h2{margin:0 0 18px;font:800 clamp(22px,2.2vw,30px)/1 var(--lfont,'JetBrains Mono',monospace);letter-spacing:-.02em}
 #av .avRl{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.6);margin-bottom:10px}
 #avUp{flex:1;overflow-y:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent);padding-bottom:40px}
 #avUp::-webkit-scrollbar{display:none}
@@ -3959,6 +3959,7 @@ function custSet(k,v){if(v==null||v==="")delete cust[k];else cust[k]=v;store.set
 /* ---------- lyrics font ---------- */
 const FONTS=[
  ["jb","JetBrains Mono","'JetBrains Mono',monospace",500,1,null],
+ ["spot","Spotify style (Figtree)","'Figtree',system-ui,sans-serif",700,1,"Figtree:wght@300..900"],      /* Spotify's own font isn't licensed for other sites; Figtree is the closest free match */
  ["banks","Banks Miles Single Line","'Banks Miles Single Line','JetBrains Mono',monospace",400,1.18,null],
  ["inter","Inter","'Inter',system-ui,sans-serif",600,1,"Inter:wght@100..900"],
  ["roboto","Roboto","'Roboto',system-ui,sans-serif",500,1,"Roboto:wght@100..900"],
