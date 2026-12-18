@@ -1292,6 +1292,39 @@ body:has(#mini:not([hidden])) #home{padding-bottom:max(110px,calc(96px + env(saf
 .ln.on .trl{color:color-mix(in srgb,var(--text) 75%,transparent);opacity:1}
 body.trOn [data-style=type] .ln .trl{display:block}
 #recBtn.on{color:#ff5a6e;animation:recP 1s ease-in-out infinite}@keyframes recP{50%{opacity:.45}}
+
+/* ---------- motion pass: album view, dialogs closing, menus, page and tab changes ---------- */
+#av.avIn #avBg{animation:fadeIn .7s var(--ios) both}
+#av.avIn .avCard{animation:avCardIn .7s var(--spring) both}
+#av.avIn .avs{animation:fadeUp .55s var(--ios) .12s both}
+#av.avIn .avt{animation:fadeUp .55s var(--ios) .2s both}
+#av.avIn .avR h2,#av.avIn .avRl{animation:avSide .6s var(--ios) .1s both}
+#av.avIn #avUp button{animation:avSide .55s var(--ios) both}
+#av.avIn #avUp button:nth-child(1){animation-delay:.16s}#av.avIn #avUp button:nth-child(2){animation-delay:.2s}#av.avIn #avUp button:nth-child(3){animation-delay:.24s}#av.avIn #avUp button:nth-child(4){animation-delay:.28s}
+#av.avIn #avUp button:nth-child(5){animation-delay:.32s}#av.avIn #avUp button:nth-child(6){animation-delay:.36s}#av.avIn #avUp button:nth-child(n+7){animation-delay:.4s}
+#av.avOut{animation:avOut .3s var(--ios) both;pointer-events:none}
+#av.avOut .avCard{transition:transform .3s var(--ios);transform:scale(.94)}
+@keyframes avCardIn{from{opacity:0;transform:translateY(26px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes avSide{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes avOut{to{opacity:0}}
+#av .avc .cv{animation:avCv .6s var(--ios) both}@keyframes avCv{from{opacity:0;transform:scale(1.06);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+#av .avt b span{animation:fadeUp .45s var(--ios) both}
+#avUp button{transition:background .2s,transform .2s}#avUp button:active{transform:scale(.985)}
+#ctxMenu:not([hidden]){animation:menuIn .18s var(--ios)}
+/* content that swaps in place fades in */
+#srBody.swap{animation:fadeIn .28s ease both}
+#msBody>*{animation:fadeUp .5s var(--ios) both}#msBody>:nth-child(2){animation-delay:.05s}#msBody>:nth-child(3){animation-delay:.1s}#msBody>:nth-child(4){animation-delay:.15s}#msBody>:nth-child(n+5){animation-delay:.2s}
+.ms-tr,.ms-card{animation:fadeUp .45s var(--ios) both}
+.bm.done{animation:doneIn .4s var(--spring)}@keyframes doneIn{from{opacity:.3;transform:scale(.96)}to{opacity:1;transform:none}}
+#mini .mi-t b,#mini .mi-t small{transition:opacity .25s}
+#mini.swap .mi-t,#mini.swap .mi-cv{animation:fadeUp .4s var(--ios) both}
+#all.selmode .picked{transition:outline-color .2s,background .2s}
+#botSrc button{transition:background .25s,color .25s,box-shadow .25s}
+.pk-l li{animation:fadeUp .35s var(--ios) both}.pk-l li:nth-child(2){animation-delay:.03s}.pk-l li:nth-child(3){animation-delay:.06s}.pk-l li:nth-child(4){animation-delay:.09s}.pk-l li:nth-child(n+5){animation-delay:.12s}
+.shapps a{animation:fadeUp .35s var(--ios) both}
+/* theme / style changes crossfade (browsers with view transitions) */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:var(--ios)}
+@media(prefers-reduced-motion:reduce){#av.avIn *,#av.avOut,#av .avc .cv,#msBody>*,.ms-tr,.ms-card,.pk-l li{animation:none!important}}
 </style>
 </head>
 <body>
@@ -3892,7 +3925,7 @@ function avColors(){                                   // the moving background 
   const a=$("av");a.style.setProperty("--g1",c[0]);a.style.setProperty("--g2",c[1]||c[0]);
   a.style.setProperty("--g3","color-mix(in srgb,"+(c[1]||c[0])+" 55%,#3a0008)");
 }
-let avUpKey="";
+let avUpKey="",avAnimT=0;
 function avUp(){                                       // the list on the right: what plays next
   const key=qPos+"|"+queue.length+"|"+(queue[qPos+1]&&(queue[qPos+1].id||queue[qPos+1].vid||queue[qPos+1].title));if(key===avUpKey)return;avUpKey=key;
   const box=$("avUp");box.innerHTML="";
@@ -3917,7 +3950,10 @@ function setAlbum(on){
   if(!albumMode)setTimeout(()=>{if(typeof chRelayout==="function")chRelayout()},200);
 }
 function avSync(){
-  const show=albumMode&&!stageEl.hidden;if(show===$("av").hidden)$("av").hidden=!show;
+  const show=albumMode&&!stageEl.hidden,A=$("av");
+  if(show&&A.hidden){A.classList.remove("avOut");A.hidden=false;A.classList.add("avIn");clearTimeout(avAnimT);avAnimT=setTimeout(()=>A.classList.remove("avIn"),900)}
+  else if(!show&&!A.hidden&&!A.classList.contains("avOut")){                // leaving: fade the album view away, then hide it
+    if(reduce||stageEl.hidden){A.hidden=true}else{A.classList.remove("avIn");A.classList.add("avOut");clearTimeout(avAnimT);avAnimT=setTimeout(()=>{A.hidden=true;A.classList.remove("avOut")},320)}}
   if(!show)return;
   const d=player.duration||0,t=player.currentTime||0;
   if(!avSeeking){const v=d?t/d*1000:0;$("avSeek").value=v;$("avSeek").style.setProperty("--p",v/10+"%")}
@@ -6324,6 +6360,22 @@ async function topAll(){
   let ts=[];actions(()=>play(ts,0));const s=el("section","ms-sec");BODY.append(s);
   await safe(s,async()=>{const d=await spJ("/me/top/tracks?limit=50&time_range="+range);ts=(d.items||[]).map(spFromItem);s.append(trackList(ts))});
 }
+})();
+</script>
+<script>
+/* ---------- motion pass ---------- */
+(()=>{
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+// theme, lyric style, font and background changes crossfade the whole page
+if(document.startViewTransition&&!RM){
+  const wrap=name=>{const f=window[name];if(typeof f!=="function")return;
+    window[name]=function(...a){let r;try{document.startViewTransition(()=>{r=f.apply(this,a)})}catch{r=f.apply(this,a)}return r}};
+  ["setTheme","setStyle","setFont"].forEach(wrap);
+}
+// search tabs: fade the results when switching tab
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#srTabs button")){const b=$("srBody");if(b){b.classList.remove("swap");void b.offsetWidth;b.classList.add("swap")}}},true);
+// mini player: the title and cover slide in when the song changes
+let lastMini="";setInterval(()=>{const m=$("mini");if(!m||m.hidden)return;const t=($("miT")||{}).textContent||"";if(t&&t!==lastMini){if(lastMini){m.classList.remove("swap");void m.offsetWidth;m.classList.add("swap")}lastMini=t}},300);
 })();
 </script>
 </body>
