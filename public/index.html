@@ -25,6 +25,7 @@
 [data-theme=void]{--bg:#000;--text:#e6e6e6;--dim:#5c5c5c;--line:#242424;--panel:#000;--barbg:#000;--err:#ff8f7a;
   --tsh:0 0 7px color-mix(in srgb,currentColor 30%,transparent)}
 [data-theme=void] .bg,[data-theme=void] body::after{display:none}
+[data-theme=studio]{--bg:#121212;--text:#f2f2f2;--dim:#a7a7a7;--line:#282828;--panel:#181818;--barbg:#121212;--err:#ff8f7a;--acc:#1ed760;--v1:#1ed760;--v2:#535353;--tsh:none}
 [data-theme=light]{--bg:#edf1ee;--text:#1f1f1f;--dim:#8a8f8c;--acc:#0066b8;--line:#c9d4ce;--fn:#795e26;--str:#a31515;--pu:#3b3b3b;--cmt:#008000;
   --b1:#bfe3cf;--b2:#ecdca8;--b3:#c3cdf0;--vig:#dfe6e2;--panel:#ffffffb0;--barbg:#edf1eef0;--err:#b3412c;color-scheme:light}
 h1{text-shadow:var(--tsh)}
@@ -1378,7 +1379,7 @@ html.studio #home #ytRow .sfb{border:0!important}
 html.studio #home .card .cv,html.studio #home .card .cv *{box-shadow:none!important;filter:none!important}
 html.studio #home #ytRow{margin:0!important;background:none!important;border:0!important;box-shadow:none!important;border-bottom:1px solid var(--fl)!important;padding:6px 0}
 html.studio #home #ytRow:focus-within{border-bottom-color:var(--acc)!important}
-html.studio #home #ytRow .spc,html.studio #home #ytRow .sfb,html.studio #home #ytRow button{border-radius:0!important;box-shadow:none!important}
+html.studio #home #ytRow .spc,html.studio #home #ytRow .sfb{border-radius:8px!important;box-shadow:none!important}html.studio #home #ytRow button{box-shadow:none!important}
 html.studio #home #opt{grid-column:1/-1;border-top:1px solid var(--fl);padding:14px 22px!important;margin:0!important;background:none!important}
 html.studio #home #opt[open] .grid{padding-top:8px}
 html.studio #home #opt input,html.studio #home #opt select{border:0!important;border-bottom:1px solid var(--fl)!important;background:none!important;box-shadow:none!important}
@@ -1423,6 +1424,13 @@ html.studio #ytHome .item,html.studio #srTabs button{border-radius:0!important}
   html.studio #home .foot{grid-column:1/-1}
 }
 @media(min-width:861px) and (max-width:1100px){html.studio #home #hero{grid-column:1/10}html.studio #home::after{grid-column:10/13}}
+html.nohatch #home::after{background:none!important}
+/* Studio Grid: no film grain anywhere, and the controls, menus and windows are clean solid panels instead of grainy glass */
+[data-theme=studio]{--grain:none}
+[data-theme=studio] #film,[data-theme=studio] #grain{display:none!important}
+[data-theme=studio] dialog,[data-theme=studio] .menu,[data-theme=studio] #qDlg,[data-theme=studio] #hand,[data-theme=studio] #toast{background-image:none!important;background-color:var(--panel)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 18px 50px #0009!important;border-color:var(--line)!important}
+[data-theme=studio] #bar{background:var(--panel)!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:var(--line)!important;box-shadow:none!important}
+[data-theme=studio] #bar::before,[data-theme=studio] #bar::after{background-image:none!important}
 </style>
 </head>
 <body>
@@ -1789,7 +1797,7 @@ let accessKey="",utok=store.get("ls-utok")||"",USER=null;
 const H=()=>({"x-access-key":accessKey,...(utok?{"x-user-token":utok}:{})});
 /* accounts: what follows a signed-in account from device to device (settings, view choices, Spotify login) */
 let recent=[];try{recent=JSON.parse(store.get("ls-recent")||"[]").filter(x=>x&&(x.id||x.vid||x.sp)).slice(0,20)}catch{}
-const PREF_KEYS=["ls-cust","ls-theme","ls-font","ls-cam","ls-style","ls-viz","ls-vis","ls-view","ls-cv","ls-bars","ls-zoom","ls-par","ls-ghost","ls-ytv","ls-ytb","ls-sf","ls-lk","ls-vol","ls-mute","ls-shuf","ls-rep","ls-auto","ls-chdown","ls-chcapo","ls-chords","ls-stars","ls-sspeed","ls-sblur","ls-liteprev","ls-albprev","ls-vpref","ls-recent"];
+const PREF_KEYS=["ls-studio","ls-stprev","ls-cust","ls-theme","ls-font","ls-cam","ls-style","ls-viz","ls-vis","ls-view","ls-cv","ls-bars","ls-zoom","ls-par","ls-ghost","ls-ytv","ls-ytb","ls-sf","ls-lk","ls-vol","ls-mute","ls-shuf","ls-rep","ls-auto","ls-chdown","ls-chcapo","ls-chords","ls-stars","ls-sspeed","ls-sblur","ls-liteprev","ls-albprev","ls-vpref","ls-recent"];
 const SP_KEYS=[["ls-sp","t"],["ls-spmode","m"],["ls-spfollow","f"]];
 const rawGet=k=>{try{return localStorage.getItem(k)}catch{return null}},rawSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},rawDel=k=>{try{localStorage.removeItem(k)}catch{}};
 let prefT=0,spT=0;
@@ -3927,7 +3935,7 @@ function fillMenu(m,items,pick){
 const mark=(m,k)=>m.querySelectorAll("button").forEach(b=>b.setAttribute("aria-checked",b.dataset.k===k));
 const CAMS={flat:{n:"2D",y:0,x:0,z:0},left:{n:"Left",y:16,x:28,z:-1.5},front:{n:"Front",y:0,x:30,z:0},right:{n:"Right",y:-16,x:28,z:1.5},angle:{n:"Angle",y:-10,x:40,z:-5}};
 let cam=CAMS[store.get("ls-cam")]?store.get("ls-cam"):"front",zoom=+store.get("ls-zoom")||100,ghost=+store.get("ls-ghost")||22;
-const THEMES=[["cinematic","Midnight Cinema"],["album","Cover Glow"],["lite","Featherlight"],["dark","Night Shift"],["void","Pitch Black"],["light","Daybreak"]];
+const THEMES=[["cinematic","Midnight Cinema"],["album","Cover Glow"],["lite","Featherlight"],["dark","Night Shift"],["void","Pitch Black"],["light","Daybreak"],["studio","Studio Grid"]];
 fillMenu($("mTheme"),THEMES,t=>setTheme(t));
 ["mThemeH","mThemeL"].forEach(id=>fillMenu($(id),THEMES,t=>setTheme(t)));   // same theme picker on the home page and the login page
 wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
@@ -4098,6 +4106,7 @@ function custApply(){
 try{avColors()}catch{}set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("ybb")?c.ybb/100:null);set("--ybl",has("ybl")?c.ybl+"px":null);set("--ybz",has("ybz")?c.ybz/100:null);
   set("--vzop",has("vz")?c.vz/100:null);document.body.classList.toggle("vzcust",has("vz"));
   if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
+  set("--flp",has("lines")?c.lines+"%":null);document.documentElement.classList.toggle("nohatch",c.hatch===0);
   const flat=c.flat===1||c.flat===true;document.documentElement.classList.toggle("flat",flat);
   try{if(flat&&cam!=="flat"){store.set("ls-camprev",cam);setCam("flat")}else if(!flat&&cam==="flat"&&store.get("ls-camprev")){const p=store.get("ls-camprev");store.set("ls-camprev","");setCam(p)}}catch{}
   try{flowSync()}catch{}try{studioSync()}catch{}
@@ -4180,7 +4189,26 @@ function liteFx(on){
 let bars=store.get("ls-bars");
 const barsEff=()=>bars==="1"||(bars===null&&document.documentElement.dataset.theme==="cinematic"&&!matchMedia("(max-width:700px)").matches);
 function applyBars(){document.body.classList.toggle("bars1",bars==="1");document.body.classList.toggle("bars0",bars==="0");$("tBars").checked=barsEff()}
+/* Studio Grid is a one-click pack: 2D flat + studio layout + plain black pages. Its own settings are kept separately,
+   and whatever you had before comes back when you pick another theme. */
+const STUDIO_KEYS=["flat","layout","homebg","lines","hatch"],STUDIO_DEF={flat:1,layout:"studio",homebg:"plain",lines:null,hatch:null,bgm:"plain"};
+const jget=k=>{try{return JSON.parse(store.get(k)||"null")}catch{return null}};
+function studioEnter(){
+  if(jget("ls-stprev"))return;                                   // already in it
+  const prev={bgm:store.get("ls-bgm")||"cover"};STUDIO_KEYS.forEach(k=>prev[k]=cust[k]==null?null:cust[k]);store.set("ls-stprev",JSON.stringify(prev));
+  const cfg=Object.assign({},STUDIO_DEF,jget("ls-studio")||{});
+  STUDIO_KEYS.forEach(k=>{if(cfg[k]==null)delete cust[k];else cust[k]=cfg[k]});store.set("ls-cust",JSON.stringify(cust));
+  try{custApply()}catch{}try{setBgMode(cfg.bgm||"plain")}catch{}
+}
+function studioLeave(){
+  const p=jget("ls-stprev");if(!p)return;
+  const cfg={bgm:store.get("ls-bgm")||"plain"};STUDIO_KEYS.forEach(k=>cfg[k]=cust[k]==null?null:cust[k]);store.set("ls-studio",JSON.stringify(cfg));   // remember your Studio Grid tweaks
+  STUDIO_KEYS.forEach(k=>{if(p[k]==null)delete cust[k];else cust[k]=p[k]});store.set("ls-cust",JSON.stringify(cust));store.set("ls-stprev","");
+  try{custApply()}catch{}try{setBgMode(p.bgm||"cover")}catch{}
+}
 function setTheme(t){
+  try{if(t==="studio")studioEnter();else studioLeave()}catch{}
+  {const cs=document.getElementById("custStudio");if(cs)cs.hidden=t!=="studio"}
   document.documentElement.dataset.theme=t;liteFx(t==="lite");applyBars();store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
   clearCv();const cs=getComputedStyle(document.documentElement);themeCols=[cs.getPropertyValue("--v1").trim(),cs.getPropertyValue("--v2").trim()];applyViz();applyCv(songCols);
 }
@@ -5709,6 +5737,19 @@ function spPollSet(){
   const cssv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim()||"#888";
   const hex=c=>{const x=document.createElement("canvas").getContext("2d");x.fillStyle="#000";x.fillStyle=c;const v=x.fillStyle;return v[0]==="#"?v:"#888888"};
 
+  {const st=sec("studio grid theme");st.id="custStudio";st.hidden=document.documentElement.dataset.theme!=="studio";
+    setting(st,{title:"about this theme",desc:"Studio Grid packs the flat 2D look, the top-bar layout with faint grid lines and plain almost-black pages into one theme. These settings only apply to Studio Grid; pick another theme and your old settings come back.",icon:"theme",
+      node:(()=>{const b=el("button","lbtn","Leave Studio Grid");b.type="button";b.onclick=()=>{setTheme("cinematic");custSync&&custSync()};return b})()});
+    setting(st,{title:"layout",desc:"Studio is the top bar with the big menu and the sheet of cells. Classic brings back the orb menu.",icon:"cust",
+      node:seg([["studio","studio"],["classic","classic"]],()=>cust.layout==="studio"?"studio":"classic",v=>{custSet("layout",v==="studio"?"studio":null);try{studioSync()}catch{}})});
+    toggle(st,"flat",true,"2D flat","No raised buttons, extruded icons, glows or tilted lyrics.","cust");
+    setting(st,{title:"main page",desc:"Plain black like Spotify, or the moving gradient with your logo.",icon:"cust",
+      node:seg([["plain","plain black"],["fx","gradient"]],()=>cust.homebg==="plain"?"plain":"fx",v=>{custSet("homebg",v==="plain"?"plain":null);try{flowSync()}catch{}})});
+    setting(st,{title:"lyrics page",desc:"What shows behind the lyrics in this theme.",icon:"cam",
+      node:seg([["plain","plain black"],["flow","moving colours"],["cover","album cover"],["video","video"]],bgMode,setBgMode)});
+    slider(st,"lines",2,25,1,7,v=>v+"%","grid lines","How visible the faint lines between the cells are.","cust");
+    toggle(st,"hatch",true,"empty cell pattern","The fine diagonal lines in the empty cell next to the title.","cust");
+  }
   let s=sec("theme");
   menu(s,"mTheme","theme","The overall look. Cover Glow takes its colours from the song's cover. Featherlight turns the heavy effects off for slower computers.","theme",true);
   THEMES.forEach(([k])=>{
@@ -6506,7 +6547,7 @@ let lastMini="";setInterval(()=>{const m=$("mini");if(!m||m.hidden)return;const 
 <div id="gridLines" aria-hidden="true"></div>
 <header id="topbar" hidden>
   <div class="tb-in">
-    <button type="button" class="tb-logo" id="tbLogo" aria-label="Lyricode home"><span class="tb-mark"><img src="/logo.png" alt=""></span><b>Lyricode</b></button>
+    <button type="button" class="tb-logo" id="tbLogo" aria-label="Lyricode home"><b>Lyricode</b></button>
     <nav class="tb-links" aria-label="Main">
       <button type="button" id="tbLib">Library</button>
       <button type="button" id="tbBrowse" aria-expanded="false" aria-controls="mega">Browse <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -6541,7 +6582,7 @@ let lastMini="";setInterval(()=>{const m=$("mini");if(!m||m.hidden)return;const 
 </header>
 <style>
 /* ---------- "studio" layout: a top bar with a big dropdown, and faint frame lines (Customize > layout) ---------- */
-html.studio{--fl:color-mix(in srgb,var(--text) 7%,transparent);--cw:min(1100px,calc(100vw - 48px))}
+html.studio{--fl:color-mix(in srgb,var(--text) var(--flp,7%),transparent);--cw:min(1100px,calc(100vw - 48px))}
 html.studio #nav{display:none!important}
 #topbar{position:fixed;top:0;left:0;right:0;z-index:6;padding-top:env(safe-area-inset-top);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--fl);animation:fadeIn .4s var(--ios)}
 #topbar[hidden]{display:none}
@@ -6555,7 +6596,7 @@ html.studio #nav{display:none!important}
 .tb-logo{display:flex;align-items:center;gap:10px;justify-self:start}
 .tb-mark{width:36px;height:36px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--text) 85%,transparent);display:grid;place-items:center;overflow:hidden;flex:none}
 .tb-mark img{width:74%;height:74%;object-fit:contain;display:block;filter:none;transform:translateY(1px)}
-.tb-logo b{font:700 15px var(--lfont,'JetBrains Mono',monospace);letter-spacing:-.02em;color:var(--text)}
+.tb-logo b{font:800 23px/1 var(--lfont,'JetBrains Mono',monospace);letter-spacing:-.035em;color:var(--text)}@media(max-width:640px){.tb-logo b{font-size:20px}}
 .tb-links{display:flex;gap:clamp(14px,2.4vw,28px)}
 .tb-links button{display:inline-flex;align-items:center;gap:5px;font:500 13px/1 var(--lfont,'JetBrains Mono',monospace);color:color-mix(in srgb,var(--text) 72%,transparent);padding:8px 0;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
 .tb-links button:hover,.tb-links button[aria-expanded=true]{color:var(--text);border-bottom-color:var(--text)}
@@ -6592,6 +6633,25 @@ html.flat .mg-c3 .nowimg{transform:none;box-shadow:none}
 /* faint frame lines around the page content */
 #gridLines{display:none}
 html.studio #gridLines{display:block;position:fixed;inset:0;z-index:3;pointer-events:none}
+html.studio #topbar::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:calc(var(--cw) + 2px);transform:translateX(-50%);border-left:1px solid var(--fl);border-right:1px solid var(--fl);pointer-events:none;z-index:1}   /* the frame lines carry on up through the top bar */
+html.studio.glin #topbar::before{animation:glDown .5s cubic-bezier(.65,0,.35,1) backwards}
+html.studio .tb-in{box-sizing:border-box;padding:0 22px}   /* logo and the round button sit inside the frame lines, lined up with the cells */
+@media(max-width:760px){html.studio #topbar::before{display:none}html.studio .tb-in{padding:0 18px}}
+@keyframes glDown{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes glAcross{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes glWipe{from{clip-path:inset(0 100% 0 0);opacity:.35}to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes glFade{from{opacity:0}to{opacity:1}}
+html.studio.glin #gridLines::before{animation:glDown 1.1s cubic-bezier(.65,0,.35,1) backwards}
+html.studio #topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--fl);transform-origin:50% 50%;pointer-events:none}
+html.studio.glin #topbar{border-bottom-color:transparent;animation:none}
+html.studio.glin #topbar::after{animation:glAcross .9s cubic-bezier(.65,0,.35,1) .25s backwards}
+html.studio.glin #topbar .tb-logo,html.studio.glin #topbar .tb-links,html.studio.glin #topbar .tb-right{animation:glFade .6s ease .55s backwards}
+html.studio.glin #home>*{animation:glWipe .8s cubic-bezier(.65,0,.35,1) backwards}
+html.studio.glin #home::after{animation:glWipe .8s cubic-bezier(.65,0,.35,1) .5s backwards}
+html.studio.glin #home>:nth-child(1){animation-delay:.45s}html.studio.glin #home>:nth-child(2){animation-delay:.55s}html.studio.glin #home>:nth-child(3){animation-delay:.65s}
+html.studio.glin #home>:nth-child(4){animation-delay:.75s}html.studio.glin #home>:nth-child(5){animation-delay:.85s}html.studio.glin #home>:nth-child(6){animation-delay:.95s}
+html.studio.glin #home>:nth-child(n+7){animation-delay:1.05s}
+@media(prefers-reduced-motion:reduce){html.studio.glin *,html.studio.glin *::before,html.studio.glin *::after{animation:none!important}}
 html.studio #gridLines::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:calc(var(--cw) + 2px);transform:translateX(-50%);border-left:1px solid var(--fl);border-right:1px solid var(--fl)}
 html.studio body.inplayer #gridLines,html.studio body.msopen #gridLines{display:none}
 html.studio #home{padding-top:calc(69px + env(safe-area-inset-top))!important}
@@ -6607,11 +6667,14 @@ html.studio #home #hero{border-bottom:1px solid var(--fl);padding-bottom:26px}
 (()=>{
 const T=$("topbar"),M=$("mega");
 const studio=()=>!!(cust&&cust.layout==="studio");
+let played=false,prevOn=false,introT=0;
+function intro(){const h=document.documentElement;h.classList.remove("glin");void h.offsetWidth;h.classList.add("glin");clearTimeout(introT);introT=setTimeout(()=>h.classList.remove("glin"),2200)}   // lines draw themselves in on launch
 function sync(){
   const on=studio();document.documentElement.classList.toggle("studio",on);
   const inPlayer=!stageEl.hidden;document.body.classList.toggle("inplayer",inPlayer);
   const show=on&&!inPlayer&&!document.body.classList.contains("msopen")&&!$("lock").hidden===false;
   if(T.hidden===show)T.hidden=!show;if(!show&&!M.hidden)mega(false);
+  if(show&&(!played||(on&&!prevOn)))intro();played=played||show;prevOn=on;
   const sp=!$("nvMySp").hidden;$("tbMySp").hidden=!sp;M.querySelectorAll(".needsp").forEach(b=>b.hidden=!sp);
   M.querySelectorAll(".adminonly").forEach(b=>b.hidden=$("nvUsers").hidden);
   const al=($("acctLb")||{}).textContent||"Sign in";$("tbAcct").textContent=USER?USER.name:al;$("mgAcct").textContent=al;
