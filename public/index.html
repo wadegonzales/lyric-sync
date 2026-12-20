@@ -138,7 +138,7 @@ body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr 
 .cust section{padding:6px 0 4px;border-top:0}.cust h3{margin:26px 0 4px;font:600 13px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
 .cset[hidden]{display:none}.cset{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 48px;padding:16px 0;align-items:start}.cset.wide{grid-template-columns:1fr}
 .cl .ct{display:flex;align-items:center;gap:9px;font:600 15px 'JetBrains Mono',monospace;color:var(--text);margin-bottom:7px}
-.cl .ci{display:inline-grid;place-items:center;color:var(--text);opacity:.8}.cl .ci svg{width:16px;height:16px;transform:none!important;filter:none!important}
+.cl .ci{display:inline-grid;place-items:center;color:var(--text);opacity:.8}.cl .ci svg{width:16px;height:16px;transform:none!important;filter:none!important;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cl p{margin:0;font-size:13.5px;line-height:1.55;color:var(--dim);max-width:62ch}
 .cr{min-width:0}
 .cseg,.cust .menu.keep{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;position:static!important;min-width:0;width:auto;padding:0;border:0;background:none;box-shadow:none;animation:none!important;transform:none}
@@ -183,11 +183,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 1
 [hidden]{display:none!important}
 
 /* blurred backdrop */
-.bg{position:fixed;inset:0;overflow:hidden;filter:blur(90px)}
-.bg i{position:absolute;border-radius:50%;opacity:.5;animation:drift 26s ease-in-out infinite alternate}
-.bg i:nth-child(1){width:55vw;height:55vw;left:-10vw;top:-15vw;background:var(--b1)}
-.bg i:nth-child(2){width:40vw;height:40vw;right:-8vw;bottom:-10vw;background:var(--b2);animation-delay:-9s}
-.bg i:nth-child(3){width:30vw;height:30vw;left:40vw;top:30vh;background:var(--b3);opacity:.3;animation-delay:-17s}
+.bg{position:fixed;inset:0;overflow:hidden}   /* soft blobs drawn as gradients: same look as a big blur, without blurring the whole screen every frame */
+.bg i{position:absolute;border-radius:50%;opacity:.5;animation:drift 26s ease-in-out infinite alternate;will-change:transform}
+.bg i:nth-child(1){width:75vw;height:75vw;left:-20vw;top:-25vw;background:radial-gradient(circle closest-side,var(--b1) 45%,transparent)}
+.bg i:nth-child(2){width:56vw;height:56vw;right:-16vw;bottom:-18vw;background:radial-gradient(circle closest-side,var(--b2) 45%,transparent);animation-delay:-9s}
+.bg i:nth-child(3){width:44vw;height:44vw;left:33vw;top:calc(30vh - 7vw);background:radial-gradient(circle closest-side,var(--b3) 40%,transparent);opacity:.3;animation-delay:-17s}
 @keyframes drift{to{transform:translate(8vw,6vh) scale(1.15)}}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,var(--vig) 120%)}
 
@@ -878,17 +878,17 @@ html.cvtheme .seek::-webkit-slider-thumb,html.cvtheme input[type=range]{accent-c
 :root{--yt:#ff2d3d}
 #ytBox{width:100%;margin:14px 0 4px;position:relative;transform-origin:50% 0;transition:transform .5s var(--ios,cubic-bezier(.2,.8,.2,1))}
 #sfBack{position:fixed;inset:0;z-index:1;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);opacity:0;pointer-events:none;transition:opacity .45s ease,backdrop-filter .45s ease,-webkit-backdrop-filter .45s ease}
-body.sfocus #sfBack{opacity:1;pointer-events:auto;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+body.sfocus #sfBack{opacity:1;pointer-events:auto;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 body.sfocus #ytBox{z-index:2}
-body.sfocus #hero,body.sfocus #drop,body.sfocus #opt{filter:blur(6px);opacity:.35;transition:filter .45s,opacity .45s;pointer-events:none}
+body.sfocus #hero,body.sfocus #drop,body.sfocus #opt{opacity:.35;transition:filter .45s,opacity .45s;pointer-events:none}
 #hero,#drop,#opt{transition:filter .45s,opacity .45s}
-body.sfocus #nav,body.sfocus #mini,body.sfocus #bar{filter:blur(8px);opacity:.35;pointer-events:none}
+body.sfocus #nav,body.sfocus #mini,body.sfocus #bar{opacity:.35;pointer-events:none}
 #nav,#mini,#bar{transition:filter .45s,opacity .45s}
 body.sfocus #ytHome{max-height:max(220px,calc(var(--sh,700px) - 150px))}
 body.sfocus #sfBack{background:rgba(0,0,0,.58);-webkit-backdrop-filter:blur(26px) saturate(1.2);backdrop-filter:blur(26px) saturate(1.2)}
 body.sfocus #ytBox{transform:translateY(var(--sy,0px)) scale(1.045)}
-body.sfocus #hero,body.sfocus #drop,body.sfocus #opt{filter:blur(10px);opacity:.15}
-body.sfocus #nav,body.sfocus #mini,body.sfocus #bar{filter:blur(10px);opacity:.12;pointer-events:none}
+body.sfocus #hero,body.sfocus #drop,body.sfocus #opt{opacity:.15}
+body.sfocus #nav,body.sfocus #mini,body.sfocus #bar{opacity:.12;pointer-events:none}
 #ytHome:not([hidden]){animation:srIn .38s var(--ios,cubic-bezier(.2,.8,.2,1)) both}
 @keyframes srIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 #ytHome{border-radius:18px;padding:0 8px 8px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
@@ -1418,7 +1418,7 @@ html.studio #ytHome .item,html.studio #srTabs button{border-radius:0!important}
   html.studio #home{grid-template-columns:1fr}
   html.studio #home #hero{grid-column:1/-1;border-right:0!important;padding:28px 18px!important}
   html.studio #home::after{display:none}
-  html.studio #home #up{grid-template-columns:1fr}
+  html.studio #home #up{grid-template-columns:minmax(0,1fr)}html.studio #home #ytBox,html.studio #home #sfMenu{min-width:0;max-width:100%!important}
   html.studio #home #drop{border-right:0!important;border-bottom:1px solid var(--fl)!important;padding:18px!important}
   html.studio #home #ytBox{padding:14px 18px}html.studio #home .sec,html.studio #home #opt,html.studio #home #gShowRow,html.studio #home .foot,html.studio #home .df{padding-left:18px!important;padding-right:18px!important}
   html.studio #home .foot{border-right:0}html.studio #home .lchips button{padding:12px 16px!important}
@@ -1433,6 +1433,22 @@ html.nohatch #home::after{background:none!important}
 [data-theme=studio] dialog,[data-theme=studio] .menu,[data-theme=studio] #qDlg,[data-theme=studio] #hand,[data-theme=studio] #toast{background-image:none!important;background-color:var(--panel)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 18px 50px #0009!important;border-color:var(--line)!important}
 [data-theme=studio] #bar{background:var(--panel)!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:var(--line)!important;box-shadow:none!important}
 [data-theme=studio] #bar::before,[data-theme=studio] #bar::after{background-image:none!important}
+
+/* perf: blur baked into small canvases/images once, instead of live CSS blur on full-screen layers every frame */
+html.lgpre #bgLogo,html.lgpre .lkLogo{filter:none;-webkit-mask-image:none;mask-image:none;mix-blend-mode:normal;will-change:transform,opacity;animation:logoFloat 26s ease-in-out infinite alternate,logoGlowO 7s ease-in-out infinite}
+html.lgpre[data-theme=light] #bgLogo,html.lgpre[data-theme=light] .lkLogo{filter:invert(1);mix-blend-mode:multiply;animation:logoFloat 26s ease-in-out infinite alternate}
+@keyframes logoGlowO{0%,100%{opacity:.28}50%{opacity:.42}}
+@media(prefers-reduced-motion:reduce){html.lgpre #bgLogo,html.lgpre .lkLogo{animation:none}}
+html.cvpre #cvbg{filter:none!important;background-image:none!important;-webkit-mask-image:none!important;mask-image:none!important}
+#cvcv{position:absolute;inset:0;width:100%;height:100%;display:none}html.cvpre #cvcv{display:block}
+html.vzpre #viz,html.vzpre #viz[data-m][data-m]{filter:none!important}
+
+/* studio grid: no stray double line from empty status rows; the footer cell spans the whole row */
+html.studio #home>#msg:empty{display:none!important}
+html.studio #home>#stars:empty{display:none!important}
+html.studio #home>.foot{grid-column:1/-1!important;border-right:0!important}
+
+html.covered .bg,html.covered #cvbg,html.covered #grain{display:none!important}
 </style>
 </head>
 <body>
@@ -2689,7 +2705,30 @@ function applyCv(c){const r=document.documentElement;
   if(!c||!cvActive()||stageEl.hidden)return clearCv();
   r.style.setProperty("--acc",c[0]);r.style.setProperty("--a2",c[1]);r.style.setProperty("--v1",c[0]);r.style.setProperty("--v2",c[1]);r.classList.add("cvtheme");if(isAlbum()){r.style.setProperty("--b1",c[0]);r.style.setProperty("--b2",c[1]);r.style.setProperty("--b3",`color-mix(in srgb,${c[0]} 50%,${c[1]})`)}}
 let spFlow=false;
-function setCvBg(url){$("cvbg").style.backgroundImage=url?`url(${JSON.stringify(url)})`:"";document.body.classList.toggle("hascv",!!url&&cvActive())}
+const CANF=(()=>{try{const c=document.createElement("canvas").getContext("2d");c.filter="blur(2px)";return c.filter==="blur(2px)"}catch{return false}})();
+let cvImg=null,cvUrl="";
+function cvDraw(){                                  // the blurred cover, drawn once into a 160px canvas and stretched (cheap) instead of a live 42px CSS blur
+  const box=$("cvbg");if(!CANF||!cvImg||!cvImg.naturalWidth)return;
+  let c=$("cvcv");if(!c){c=document.createElement("canvas");c.id="cvcv";c.width=c.height=160;box.append(c)}
+  const r=document.documentElement,cs=r.style,th=r.dataset.theme,d=th==="album"?[46,1.5,.62]:th==="light"?[42,1.2,1.15]:[42,1.4,.5];
+  const num=(k,def)=>{const v=parseFloat(cs.getPropertyValue(k));return Number.isFinite(v)?v:def};
+  const blur=num("--cvblur",d[0]),sat=num("--cvsat",d[1]),br=num("--cvbr",d[2]),D=Math.max(innerWidth,innerHeight)*1.16,k=160/D,b=blur*k;
+  const x=c.getContext("2d"),w=cvImg.naturalWidth,h=cvImg.naturalHeight,m=Math.min(w,h),o=b*2;
+  x.clearRect(0,0,160,160);x.filter=`blur(${b.toFixed(2)}px) saturate(${sat}) brightness(${br})`;
+  try{x.drawImage(cvImg,(w-m)/2,(h-m)/2,m,m,-o,-o,160+o*2,160+o*2)}catch{}x.filter="none";
+  const fd=Math.min(.5,Math.max(0,num("--cvfd",18)/100));if(fd>0){x.globalCompositeOperation="destination-in";   // the soft edges, baked in too (no live CSS mask)
+    for(const hz of [1,0]){const g=hz?x.createLinearGradient(0,0,160,0):x.createLinearGradient(0,0,0,160);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(fd,"#000");g.addColorStop(1-fd,"#000");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,160,160)}
+    x.globalCompositeOperation="source-over"}
+  r.classList.add("cvpre");
+}
+window.cvRedraw=()=>{try{cvDraw()}catch{}};
+(()=>{if(!CANF)return;const src=new Image();src.onload=()=>{try{const S=512,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");
+  const D=Math.max(innerWidth,innerHeight)*1.12,b=26*S/D;x.filter=`blur(${b.toFixed(2)}px) saturate(1.15)`;x.drawImage(src,0,0,S,S);x.filter="none";
+  x.globalCompositeOperation="destination-in";const g=x.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);g.addColorStop(0,"#000");g.addColorStop(.42,"#000");g.addColorStop(.68,"rgba(0,0,0,.55)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,S,S);   // the round soft edge, baked in
+  c.toBlob(bl=>{if(!bl)return;const u=URL.createObjectURL(bl);document.querySelectorAll("#bgLogo,.lkLogo").forEach(i=>{if(i.tagName==="IMG")i.src=u});document.documentElement.classList.add("lgpre")},"image/png")}catch{}};src.src="/icon-512.png"})();let cvRz=0;addEventListener("resize",()=>{clearTimeout(cvRz);cvRz=setTimeout(cvRedraw,300)});
+function setCvBg(url){$("cvbg").style.backgroundImage=url?`url(${JSON.stringify(url)})`:"";document.body.classList.toggle("hascv",!!url&&cvActive());
+  if(!CANF)return;if(!url){cvUrl="";return}if(url===cvUrl){cvDraw();return}cvUrl=url;
+  const im=new Image();im.decoding="async";im.onload=()=>{if(cvUrl!==url)return;cvImg=im;cvDraw()};im.onerror=()=>{if(cvUrl===url)document.documentElement.classList.remove("cvpre")};im.src=url}
 async function hiArt(song){                 // a YouTube song with a blurry thumbnail: look for the real album cover (iTunes, free)
   try{
     const r=await api("/api/art?artist="+encodeURIComponent(song.artist)+"&title="+encodeURIComponent(song.title));if(!r.ok)return;
@@ -2900,7 +2939,9 @@ function attachViz(){
     actx.createMediaElementSource(player).connect(analyser);actx.resume();vizOn=true;applyVol();
   }catch{vizOn=false}
 }
-function sizeViz(){const k=/^(aurora|orb|mist|horizon|veil)$/.test(vmode)?.5:.75;vz.width=Math.max(320,Math.round(innerWidth*k));vz.height=Math.max(180,Math.round(innerHeight*k))}
+const VZB={aurora:[26,1.25],orb:[26,1.3],mist:[26,1.3],veil:[12,1.25],horizon:[12,1.25],thin:[0,1]};
+const vzPre=()=>CANF&&!document.documentElement.classList.contains("lowfx");
+function sizeViz(){document.documentElement.classList.toggle("vzpre",vzPre());const big=(VZB[vmode]||[.7])[0]>=12,k=vzPre()?(big?.25:.6):(big?.5:.75);vz.width=Math.max(320,Math.round(innerWidth*k));vz.height=Math.max(180,Math.round(innerHeight*k))}
 addEventListener("resize",sizeViz);
 const rgba=(h,a)=>{const n=parseInt((h.length===4?"#"+[...h.slice(1)].map(c=>c+c).join(""):h).slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 /* sound visuals: pick one from the visual menu (all are drawn from the live audio spectrum) */
@@ -3069,6 +3110,8 @@ function drawViz(){
   (VF[vmode]||VF.aurora)(W,H,W/960);
   if(starsOn&&vmode!=="stars")VF.stars(W,H,W/960);
   vx.globalCompositeOperation="source-over";
+  if(vzPre()){const z=VZB[vmode]||(vmode in VF&&vz.dataset.m?[.7,1.25]:VZB.aurora),b=z[0]*W/innerWidth;   // the soft glow, baked in at low resolution
+    if(b>.2||z[1]!==1){vx.globalCompositeOperation="copy";vx.filter=`blur(${b.toFixed(2)}px) saturate(${z[1]})`;vx.drawImage(vz,0,0);vx.filter="none";vx.globalCompositeOperation="source-over"}}
 }
 const markVis=()=>mark($("mVis"),vizWanted?vmode:"off");
 function setVisual(m){
@@ -3778,6 +3821,7 @@ $("chImpApply").onclick=async()=>{
 };
 
 /* ---------- main loop (24 fps) ---------- */
+let lastSv=-1,lastTt="";
 function loop(ts){
   raf=requestAnimationFrame(loop);
   ts=ts||performance.now();
@@ -3788,8 +3832,8 @@ function loop(ts){
   if(a!==active)setActive(a);
   if(a>=0)drive(a,t);
   chTick(now);
-  if(!seeking){const sv=player.duration?now/player.duration*1000:0;$("seek").value=sv;$("seek").style.setProperty("--p",sv/10+"%")}
-  $("time").textContent=`${mmss(now)} / ${mmss(player.duration||0)}`;
+  if(!seeking){const sv=player.duration?Math.round(now/player.duration*2000)/2:0;if(sv!==lastSv){lastSv=sv;$("seek").value=sv;$("seek").style.setProperty("--p",sv/10+"%")}}
+  {const tt=`${mmss(now)} / ${mmss(player.duration||0)}`;if(tt!==lastTt){lastTt=tt;$("time").textContent=tt}}
   const ic=player.paused?"play":"pause";if(ic!==playIco){playIco=ic;$("play").innerHTML=IC[ic]}
   if(curId&&Math.abs(now-lastPos)>=5){store.set("ls-pos-"+curId,Math.floor(now));lastPos=now}
   if(ts-lastMs>1000){lastMs=ts;try{navigator.mediaSession.setPositionState({duration:player.duration||0,position:Math.min(now,player.duration||0),playbackRate:1})}catch{}}
@@ -4042,6 +4086,7 @@ function satHex(h,f){                                // make a colour more (or l
 function avColors(){                                   // the moving background takes the cover's colours (Customize > album view colours sets how vivid)
   const raw=songCols&&songCols[0]?songCols:[getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#7a4fd0","#b0177a"];
   const f=(cust&&cust.avsat!=null&&cust.avsat!=="")?cust.avsat/100:1.5,c=raw.map(x=>satHex(x,f));
+  const key=c.join();if(key===avColors.k)return;avColors.k=key;
   [$("av"),$("flowBg")].forEach(a=>{if(!a)return;a.style.setProperty("--g1",c[0]);a.style.setProperty("--g2",c[1]||c[0]);
     a.style.setProperty("--g3","color-mix(in srgb,"+(c[1]||c[0])+" 55%,#3a0008)")});
 }
@@ -4076,11 +4121,11 @@ function avSync(){
     if(reduce||stageEl.hidden){A.hidden=true}else{A.classList.remove("avIn");A.classList.add("avOut");clearTimeout(avAnimT);avAnimT=setTimeout(()=>{A.hidden=true;A.classList.remove("avOut")},320)}}
   if(!show)return;
   const d=player.duration||0,t=player.currentTime||0;
-  if(!avSeeking){const v=d?t/d*1000:0;$("avSeek").value=v;$("avSeek").style.setProperty("--p",v/10+"%")}
-  $("avCur").textContent=fmtT(t);$("avDur").textContent=fmtT(d);
+  if(!avSeeking){const v=d?Math.round(t/d*2000)/2:0;if(v!==avSync.v){avSync.v=v;$("avSeek").value=v;$("avSeek").style.setProperty("--p",v/10+"%")}}
+  {const a=fmtT(t),b=fmtT(d);if(a!==avSync.a){avSync.a=a;$("avCur").textContent=a}if(b!==avSync.b){avSync.b=b;$("avDur").textContent=b}}
   const ic=player.paused?"play":"pause";if(ic!==avIco){avIco=ic;$("avPlay").innerHTML=IC[ic]}
   const r=$("bRep").innerHTML;if(r!==avRep){avRep=r;$("avRep").innerHTML=r}
-  $("avShuf").setAttribute("aria-pressed",$("bShuf").getAttribute("aria-pressed"));$("avRep").setAttribute("aria-pressed",$("bRep").getAttribute("aria-pressed"));
+  {const s1=$("bShuf").getAttribute("aria-pressed"),r1=$("bRep").getAttribute("aria-pressed");if($("avShuf").getAttribute("aria-pressed")!==s1)$("avShuf").setAttribute("aria-pressed",s1);if($("avRep").getAttribute("aria-pressed")!==r1)$("avRep").setAttribute("aria-pressed",r1)}
   const v=$("vol").innerHTML;if(v!==avVolIco){avVolIco=v;$("avVol").innerHTML=v}
   if(document.activeElement!==$("avVsl")){const vv=Math.round((muted?0:vol)*100);if(+$("avVsl").value!==vv)$("avVsl").value=vv}
   avUp();
@@ -4101,7 +4146,7 @@ let cust={};try{cust=JSON.parse(store.get("ls-cust")||"{}")||{}}catch{cust={}}
 function custApply(){
   const r=document.documentElement.style,c=cust,has=k=>c[k]!=null&&c[k]!=="";
   const set=(k,v)=>{if(v==null)r.removeProperty(k);else r.setProperty(k,v)};
-  set("--cvblur",has("blur")?c.blur+"px":null);set("--cvbr",has("br")?c.br/100:null);set("--cvsat",has("sat")?c.sat/100:null);set("--cvop",has("op")?c.op/100:null);set("--cvz",has("cvz")?c.cvz/100:null);set("--cvfd",has("cvfd")?c.cvfd+"%":null);
+  setTimeout(()=>{try{cvRedraw()}catch{}},0);set("--cvblur",has("blur")?c.blur+"px":null);set("--cvbr",has("br")?c.br/100:null);set("--cvsat",has("sat")?c.sat/100:null);set("--cvop",has("op")?c.op/100:null);set("--cvz",has("cvz")?c.cvz/100:null);set("--cvfd",has("cvfd")?c.cvfd+"%":null);
   set("--llh",has("lh")?c.lh/100:null);set("--lls",has("ls")?c.ls/100+"em":null);
   set("--text",has("txt")?c.txt:null);set("--acc",has("acc")?c.acc:null);
   set("--tsh",c.glow===0?"none":null);
@@ -4266,7 +4311,8 @@ function setBgMode(m){
 function flowSync(){
   const inPlayer=!stageEl.hidden;           // plain black: the lyrics page follows its background choice, the main page has its own switch
   document.documentElement.classList.toggle("plainbg",inPlayer?(bgMode()==="plain"&&!albumMode):(cust&&cust.homebg==="plain"));
-  const on=bgMode()==="flow"&&!stageEl.hidden&&!albumMode;const f=$("flowBg");if(f.hidden===on)f.hidden=!on;if(on)try{avColors()}catch{}}
+  const on=bgMode()==="flow"&&!stageEl.hidden&&!albumMode;const f=$("flowBg");if(f.hidden===on)f.hidden=!on;
+  /* a full-screen background is on top: stop drawing the layers hidden under it */document.documentElement.classList.toggle("covered",on);if(on)try{avColors()}catch{}}
 setInterval(()=>{try{flowSync()}catch{}},500);
 function setBgSub(v){store.set("ls-ytsub",v);if(bgMode()==="video")setBgMode("video")}
 {const m=bgMode();store.set("ls-bgm",m);cvOn=m==="cover"||(m==="video"&&bgSub()==="bg");$("tCv").checked=cvOn;setYtMode(m==="video"?bgSub():"off")}
@@ -4512,6 +4558,8 @@ IC.spotify=IC.spotify||svg('<circle cx="12" cy="12" r="9"/><path d="M7 9.6c3.4-1
 const SFS=[["all","All","Library, Spotify and YouTube",()=>IC.grid],["lib","My library","Songs saved in your storage",()=>IC.list],["sp","Spotify","Search Spotify's catalogue",()=>IC.spotify],["yt","YouTube","Search YouTube videos",()=>IC.yt]];
 let ytT=0;let sf=SFS.some(x=>x[0]===store.get("ls-sf"))?store.get("ls-sf"):"all",usN=0,usT=0;
 $("sbIc").innerHTML=IC.search;
+{const ph=()=>{const w=$("ytUrl").clientWidth||innerWidth,t=w<200?"Search songs":w<330?"Search songs or a link":"Search songs, artists, or paste a link";if($("ytUrl").placeholder!==t)$("ytUrl").placeholder=t};
+  addEventListener("resize",ph);setTimeout(ph,300);setInterval(()=>{if(!$("home").hidden&&!document.hidden)ph()},2000)}
 function sfPaint(){
   $("sfLb").textContent=SFS.find(x=>x[0]===sf)[1];$("sfBtn").classList.toggle("on",sf!=="all");
   [...$("sfMenu").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===sf)));
@@ -5742,15 +5790,15 @@ function spPollSet(){
   {const st=sec("studio grid theme");st.id="custStudio";st.hidden=document.documentElement.dataset.theme!=="studio";
     setting(st,{title:"about this theme",desc:"Studio Grid packs the flat 2D look, the top-bar layout with faint grid lines and plain almost-black pages into one theme. These settings only apply to Studio Grid; pick another theme and your old settings come back.",icon:"theme",
       node:(()=>{const b=el("button","lbtn","Leave Studio Grid");b.type="button";b.onclick=()=>{setTheme("cinematic");custSync&&custSync()};return b})()});
-    setting(st,{title:"layout",desc:"Studio is the top bar with the big menu and the sheet of cells. Classic brings back the orb menu.",icon:"cust",
+    setting(st,{title:"layout",desc:"Studio is the top bar with the big menu and the sheet of cells. Classic brings back the orb menu.",icon:"grid",
       node:seg([["studio","studio"],["classic","classic"]],()=>cust.layout==="studio"?"studio":"classic",v=>{custSet("layout",v==="studio"?"studio":null);try{studioSync()}catch{}})});
-    toggle(st,"flat",true,"2D flat","No raised buttons, extruded icons, glows or tilted lyrics.","cust");
-    setting(st,{title:"main page",desc:"Plain black like Spotify, or the moving gradient with your logo.",icon:"cust",
+    toggle(st,"flat",true,"2D flat","No raised buttons, extruded icons, glows or tilted lyrics.","flat");
+    setting(st,{title:"main page",desc:"Plain black like Spotify, or the moving gradient with your logo.",icon:"home",
       node:seg([["plain","plain black"],["fx","gradient"]],()=>cust.homebg==="plain"?"plain":"fx",v=>{custSet("homebg",v==="plain"?"plain":null);try{flowSync()}catch{}})});
     setting(st,{title:"lyrics page",desc:"What shows behind the lyrics in this theme.",icon:"cam",
       node:seg([["plain","plain black"],["flow","moving colours"],["cover","album cover"],["video","video"]],bgMode,setBgMode)});
-    slider(st,"lines",2,25,1,7,v=>v+"%","grid lines","How visible the faint lines between the cells are.","cust");
-    toggle(st,"hatch",true,"empty cell pattern","The fine diagonal lines in the empty cell next to the title.","cust");
+    slider(st,"lines",2,25,1,7,v=>v+"%","grid lines","How visible the faint lines between the cells are.","rows");
+    toggle(st,"hatch",true,"empty cell pattern","The fine diagonal lines in the empty cell next to the title.","grid");
   }
   let s=sec("theme");
   menu(s,"mTheme","theme","The overall look. Cover Glow takes its colours from the song's cover. Featherlight turns the heavy effects off for slower computers.","theme",true);
@@ -5998,10 +6046,11 @@ function place(){
   let b=18,p=14;const pw=Math.min(370,innerWidth-28)+14;
   for(const id of ["mini","bar"]){const e=$(id);if(!e||e.hidden||getComputedStyle(e).display==="none"||getComputedStyle(e).visibility==="hidden"||+getComputedStyle(e).opacity<.1)continue;const r=e.getBoundingClientRect();if(!r.width||r.top>=innerHeight)continue;
     const lift=innerHeight-r.top+12;if(r.right>innerWidth-84)b=Math.max(b,lift);if(r.right>innerWidth-pw)p=Math.max(p,lift)}
+  if(b+"|"+p===place.k)return;place.k=b+"|"+p;   // a change on the page root restyles everything, so only when it moved
   const rs=document.documentElement.style;rs.setProperty("--botb",b+"px");rs.setProperty("--botp",p+"px");
 }
 setInterval(place,600);addEventListener("resize",place);
-const show=()=>{B.hidden=!!DEMO_PATH||!$("lock").hidden;if(B.hidden&&!D.hidden)open(false)};show();setInterval(show,800);
+const show=()=>{const hb=!!DEMO_PATH||!$("lock").hidden;if(B.hidden!==hb)B.hidden=hb;if(B.hidden&&!D.hidden)open(false)};show();setInterval(show,800);
 let restoring=false,voiceOn=store.get("ls-botvoice")==="1";
 const LOGKEY=()=>"ls-botlog-"+(USER?USER.name:GUEST?"guest":"admin");
 function saveLog(t,who){if(restoring||!t||t==="…"||!/^(u|b)$/.test(who))return;try{const a=JSON.parse(sessionStorage.getItem(LOGKEY())||"[]");a.push([who,String(t).slice(0,600)]);sessionStorage.setItem(LOGKEY(),JSON.stringify(a.slice(-40)))}catch{}}
@@ -6269,7 +6318,7 @@ async function loadFX(){
   try{const r=await fetch("/api/features");if(r.ok)FX=await r.json()}catch{}
   window.FX=FX;
   $("chSim").hidden=!FX.similar;
-  const showMember=()=>{const m=!GUEST&&!DEMO_PATH;$("bTr").hidden=!(FX.translate&&m);$("recBtn").hidden=!(FX.recognize&&m)};showMember();setInterval(showMember,3000);
+  const showMember=()=>{const m=!GUEST&&!DEMO_PATH,a=!(FX.translate&&m),r=!(FX.recognize&&m);if($("bTr").hidden!==a)$("bTr").hidden=a;if($("recBtn").hidden!==r)$("recBtn").hidden=r};showMember();setInterval(showMember,3000);
   if(FX.sentry&&!window.__sentryLoaded){window.__sentryLoaded=1;const sc=document.createElement("script");sc.src=FX.sentry;sc.crossOrigin="anonymous";document.head.append(sc)}
 }
 loadFX();
@@ -6398,7 +6447,7 @@ let range=store.get("ls-msrange")||"short_term",stack=[],me=null;
 const RANGES=[["short_term","4 weeks"],["medium_term","6 months"],["long_term","All time"]];
 
 function canSee(){return !GUEST&&!DEMO_PATH&&spLive()}
-setInterval(()=>{const b=$("nvMySp");if(b)b.hidden=!canSee()},1500);
+setInterval(()=>{const b=$("nvMySp"),h=!canSee();if(b&&b.hidden!==h)b.hidden=h},1500);
 IC.myspotify=IC.myspotify||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>';
 $("nvMySpI").innerHTML=IC.myspotify;
 $("nvMySp").onclick=()=>{try{closeMenus()}catch{}open()};
@@ -6615,7 +6664,7 @@ html.studio #nav{display:none!important}
 #mega[hidden]{display:none}
 @keyframes megaIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .mg-in{width:var(--cw);margin:0 auto;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.15fr) minmax(0,1fr);min-height:250px}
-.mg-in>section{padding:28px 26px 30px;border-left:1px solid var(--fl)}.mg-in>section:first-child{border-left:0;padding-left:0}.mg-in>section:last-child{padding-right:0}
+.mg-in>section{padding:28px 26px 30px;border-left:1px solid var(--fl)}.mg-in>section:first-child{border-left:0;padding-left:22px}.mg-in>section:last-child{padding-right:22px}
 .mg-in small{display:block;font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--text) 50%,transparent);margin-bottom:16px}
 .mg-c1 button{display:block;font:600 clamp(22px,2.4vw,30px)/1.5 var(--lfont,'JetBrains Mono',monospace);letter-spacing:-.03em;color:var(--text);transition:color .2s,transform .3s var(--ios)}
 .mg-c1 button:hover{color:var(--acc);transform:translateX(4px)}
@@ -6654,7 +6703,7 @@ html.studio #home{padding-top:calc(69px + env(safe-area-inset-top))!important}
 html.studio #home .sec{border-top:1px solid var(--fl);padding-top:22px;margin-top:10px}
 html.studio #home #hero{border-bottom:1px solid var(--fl);padding-bottom:26px}
 @media(max-width:760px){.tb-links{display:none}.tb-txt{display:none}.tb-menu{display:flex!important}.tb-in{grid-template-columns:1fr auto}
-  .mg-in{grid-template-columns:1fr;max-height:calc(100dvh - 80px);overflow:auto}.mg-in>section{border-left:0;border-top:1px solid var(--fl);padding:20px 0}.mg-in>section:first-child{border-top:0}
+  .mg-in{grid-template-columns:1fr;max-height:calc(100dvh - 80px);overflow:auto}.mg-in>section,.mg-in>section:first-child,.mg-in>section:last-child{border-left:0;border-top:1px solid var(--fl);padding:20px 0}.mg-in>section:first-child{border-top:0}
   .mg-c3{min-height:140px}html.studio #gridLines::before{display:none}}
 @media(prefers-reduced-motion:reduce){#mega,#topbar{animation:none}}
 </style>
@@ -6663,7 +6712,7 @@ html.studio #home #hero{border-bottom:1px solid var(--fl);padding-bottom:26px}
 (()=>{
 const T=$("topbar"),M=$("mega");
 const studio=()=>!!(cust&&cust.layout==="studio");
-let played=false,prevOn=false,introT=0;
+let played=false,prevOn=false,introT=0,lastKey="";
 function intro(){const h=document.documentElement;if(!played&&h.classList.contains("glin")){clearTimeout(introT);introT=setTimeout(()=>h.classList.remove("glin"),2200);return}h.classList.remove("glin");void h.offsetWidth;h.classList.add("glin");clearTimeout(introT);introT=setTimeout(()=>h.classList.remove("glin"),2200)}   // lines draw themselves in on launch
 function sync(){
   const on=studio();document.documentElement.classList.toggle("studio",on);
@@ -6671,9 +6720,9 @@ function sync(){
   const show=on&&!inPlayer&&!document.body.classList.contains("msopen")&&!$("lock").hidden===false;
   if(T.hidden===show)T.hidden=!show;if(!show&&!M.hidden)mega(false);
   if(show&&(!played||(on&&!prevOn)))intro();played=played||show;prevOn=on;
-  const sp=!$("nvMySp").hidden;$("tbMySp").hidden=!sp;M.querySelectorAll(".needsp").forEach(b=>b.hidden=!sp);
-  M.querySelectorAll(".adminonly").forEach(b=>b.hidden=$("nvUsers").hidden);
-  const al=($("acctLb")||{}).textContent||"Sign in";$("tbAcct").textContent=USER?USER.name:al;$("mgAcct").textContent=al;
+  const sp=!$("nvMySp").hidden,ad=$("nvUsers").hidden,al=($("acctLb")||{}).textContent||"Sign in",an=USER?USER.name:al,key=sp+"|"+ad+"|"+al+"|"+an;
+  if(key!==lastKey){lastKey=key;$("tbMySp").hidden=!sp;M.querySelectorAll(".needsp").forEach(b=>b.hidden=!sp);
+    M.querySelectorAll(".adminonly").forEach(b=>b.hidden=ad);$("tbAcct").textContent=an;$("mgAcct").textContent=al}
 }
 window.studioSync=sync;setInterval(sync,700);sync();
 function mega(o){M.hidden=!o;$("tbBrowse").setAttribute("aria-expanded",String(o));$("tbMenu").setAttribute("aria-expanded",String(o));if(o)paintNow()}
