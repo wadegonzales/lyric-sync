@@ -1354,6 +1354,65 @@ html.plainbg:not([data-theme=light]){--bg:#121212;--panel:#181818;--line:#282828
 html.plainbg body{background:var(--bg)!important;background-image:none!important}
 html.plainbg .bg,html.plainbg #bgLogo,html.plainbg #flowBg,html.plainbg #cvbg,html.plainbg #grain,html.plainbg #viz{display:none!important}
 html.plainbg body::after,html.plainbg body::before{background:none!important;background-image:none!important}html.plainbg #film{background:none!important}html.plainbg .lbx{display:none!important}
+
+/* ---------- studio: the main page as a sheet of cells. No boxes, no rounded corners: only faint lines between rows and columns ---------- */
+html.studio #home{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense;align-content:start;column-gap:0;row-gap:0;
+  padding-left:max(24px,calc((100vw - 1100px) / 2))!important;padding-right:max(24px,calc((100vw - 1100px) / 2))!important;padding-bottom:120px!important}
+html.studio #home>*{grid-column:1/-1;min-width:0;margin:0!important}
+html.studio #home>#sfBack{grid-column:auto}
+html.studio #home *:not(#drop)::before,html.studio #home *{border-radius:0!important}
+html.studio #home #drop::before{border-radius:50%!important}
+/* row 1: the title in 8 columns, an empty cell beside it */
+html.studio #home #hero{grid-row:1;grid-column:1/9;align-self:stretch;padding:44px 28px 40px 0!important;border:0!important;border-right:1px solid var(--fl)!important;text-align:left}
+html.studio #home::after{content:"";grid-row:1;grid-column:9/13;align-self:stretch;min-height:120px;
+  background:repeating-linear-gradient(135deg,transparent 0 11px,var(--fl) 11px 12px);opacity:.55}
+/* row 2: upload | search, side by side; options underneath */
+html.studio #home #up{grid-row:2;display:grid!important;grid-template-columns:minmax(0,4fr) minmax(0,8fr);max-width:none!important;width:100%;padding:0!important;gap:0!important;
+  background:none!important;border:0!important;border-top:1px solid var(--fl)!important;box-shadow:none!important;align-items:stretch}
+html.studio #home #drop{border:0!important;border-right:1px solid var(--fl)!important;background:none!important;box-shadow:none!important;margin:0!important;padding:26px 22px 26px 0!important;min-height:0;display:flex;align-items:center;gap:14px}
+html.studio #home #drop:hover,html.studio #home #drop.over{background:color-mix(in srgb,var(--text) 4%,transparent)!important}
+html.studio #home #ytBox{padding:16px 0 16px 22px;align-self:center;width:100%!important;max-width:none!important;transform:none;margin:0!important}
+html.studio #home #ytRow .spc{border:0!important;background:color-mix(in srgb,#1ed760 14%,transparent)!important;color:#1ed760!important}html.studio #home #ytRow .spc.on{background:#1ed760!important;color:#000!important}
+html.studio #home #ytRow .sfb{border:0!important}
+html.studio #home .card .cv,html.studio #home .card .cv *{box-shadow:none!important;filter:none!important}
+html.studio #home #ytRow{margin:0!important;background:none!important;border:0!important;box-shadow:none!important;border-bottom:1px solid var(--fl)!important;padding:6px 0}
+html.studio #home #ytRow:focus-within{border-bottom-color:var(--acc)!important}
+html.studio #home #ytRow .spc,html.studio #home #ytRow .sfb,html.studio #home #ytRow button{border-radius:0!important;box-shadow:none!important}
+html.studio #home #opt{grid-column:1/-1;border-top:1px solid var(--fl);padding:12px 0!important;margin:0!important;background:none!important}
+html.studio #home #opt[open] .grid{padding-top:8px}
+html.studio #home #opt input,html.studio #home #opt select{border:0!important;border-bottom:1px solid var(--fl)!important;background:none!important;box-shadow:none!important}
+/* progress + message sit in their own thin row only when they are used */
+html.studio #home #prog,html.studio #home #msg{border-top:0}
+/* section headings become sheet rows; cards become cells in a grid */
+html.studio #home .sec{border-top:1px solid var(--fl)!important;padding:18px 0 14px!important;margin:0!important;background:none!important}
+html.studio #home .cards{gap:0!important;border-top:1px solid var(--fl);grid-template-columns:repeat(auto-fill,minmax(176px,1fr))!important;padding:0!important;margin:0 0 0 0!important}
+html.studio #home .card{background:none!important;border:0!important;box-shadow:none!important;border-right:1px solid var(--fl)!important;border-bottom:1px solid var(--fl)!important;padding:14px!important;transform:none!important}
+html.studio #home .card:hover{background:color-mix(in srgb,var(--text) 5%,transparent)!important}
+html.studio #home .card .cv,html.studio #home .card img{box-shadow:none!important}
+html.studio #home .songs .item{border-bottom:1px solid var(--fl)!important;background:none!important;box-shadow:none!important}
+html.studio #home .songs .item:hover{background:color-mix(in srgb,var(--text) 5%,transparent)!important}
+html.studio #home #allDlg{border:0!important;border-top:1px solid var(--fl)!important;background:none!important;box-shadow:none!important;padding:0!important}
+html.studio #home #allDlg>.sec{border-top:0!important}
+html.studio #home .df,html.studio #home .lchips{padding:10px 0;border-top:1px solid var(--fl);margin:0!important}
+html.studio #home .df input,html.studio #home .df select,html.studio #home #q{border:0!important;border-bottom:1px solid var(--fl)!important;background:none!important;box-shadow:none!important}
+html.studio #home .lchips button,html.studio #home .lbtn,html.studio #home .seg button{border-radius:0!important;box-shadow:none!important}
+html.studio #home #gShowRow{border-top:1px solid var(--fl);padding:16px 0}
+html.studio #home .foot{border-top:1px solid var(--fl);padding:16px 0;grid-column:1/7}
+/* the search results panel keeps square corners too */
+html.studio #ytHome{border-radius:0!important;border:0!important;box-shadow:0 0 0 1px var(--fl)!important}
+html.studio #ytHome .item,html.studio #srTabs button{border-radius:0!important}
+/* responsive: the sheet folds into one column */
+@media(max-width:860px){
+  html.studio #home{grid-template-columns:1fr}
+  html.studio #home #hero{grid-column:1/-1;border-right:0!important;padding:28px 0!important}
+  html.studio #home::after{display:none}
+  html.studio #home #up{grid-template-columns:1fr}
+  html.studio #home #drop{border-right:0!important;border-bottom:1px solid var(--fl)!important;padding:18px 0!important}
+  html.studio #home #ytBox{padding:14px 0}
+  html.studio #home .cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html.studio #home .foot{grid-column:1/-1}
+}
+@media(min-width:861px) and (max-width:1100px){html.studio #home #hero{grid-column:1/10}html.studio #home::after{grid-column:10/13}}
 </style>
 </head>
 <body>
@@ -6525,7 +6584,7 @@ html.flat .mg-c3 .nowimg{transform:none;box-shadow:none}
 html.studio #gridLines{display:block;position:fixed;inset:0;z-index:3;pointer-events:none}
 html.studio #gridLines::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:calc(var(--cw) + 2px);transform:translateX(-50%);border-left:1px solid var(--fl);border-right:1px solid var(--fl)}
 html.studio body.inplayer #gridLines,html.studio body.msopen #gridLines{display:none}
-html.studio #home{padding-top:calc(104px + env(safe-area-inset-top))!important}
+html.studio #home{padding-top:calc(69px + env(safe-area-inset-top))!important}
 html.studio #home .sec{border-top:1px solid var(--fl);padding-top:22px;margin-top:10px}
 html.studio #home #hero{border-bottom:1px solid var(--fl);padding-bottom:26px}
 @media(max-width:760px){.tb-links{display:none}.tb-txt{display:none}.tb-menu{display:flex!important}.tb-in{grid-template-columns:1fr auto}
