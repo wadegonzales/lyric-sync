@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try{const h=document.documentElement,t=localStorage.getItem("ls-theme"),c=JSON.parse(localStorage.getItem("ls-cust")||"{}")||{};if(t)h.dataset.theme=t;
+  if(c.layout==="studio")h.classList.add("studio","glin");if(c.flat===1||c.flat===true)h.classList.add("flat");if(c.homebg==="plain")h.classList.add("plainbg")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lyricode</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -6643,14 +6645,8 @@ html.studio .tb-in{box-sizing:border-box;padding:0 22px}   /* logo and the round
 @keyframes glFade{from{opacity:0}to{opacity:1}}
 html.studio.glin #gridLines::before{animation:glDown 1.1s cubic-bezier(.65,0,.35,1) backwards}
 html.studio #topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--fl);transform-origin:50% 50%;pointer-events:none}
-html.studio.glin #topbar{border-bottom-color:transparent;animation:none}
+html.studio #topbar{animation:none}html.studio.glin #topbar{border-bottom-color:transparent}
 html.studio.glin #topbar::after{animation:glAcross .9s cubic-bezier(.65,0,.35,1) .25s backwards}
-html.studio.glin #topbar .tb-logo,html.studio.glin #topbar .tb-links,html.studio.glin #topbar .tb-right{animation:glFade .6s ease .55s backwards}
-html.studio.glin #home>*{animation:glWipe .8s cubic-bezier(.65,0,.35,1) backwards}
-html.studio.glin #home::after{animation:glWipe .8s cubic-bezier(.65,0,.35,1) .5s backwards}
-html.studio.glin #home>:nth-child(1){animation-delay:.45s}html.studio.glin #home>:nth-child(2){animation-delay:.55s}html.studio.glin #home>:nth-child(3){animation-delay:.65s}
-html.studio.glin #home>:nth-child(4){animation-delay:.75s}html.studio.glin #home>:nth-child(5){animation-delay:.85s}html.studio.glin #home>:nth-child(6){animation-delay:.95s}
-html.studio.glin #home>:nth-child(n+7){animation-delay:1.05s}
 @media(prefers-reduced-motion:reduce){html.studio.glin *,html.studio.glin *::before,html.studio.glin *::after{animation:none!important}}
 html.studio #gridLines::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:calc(var(--cw) + 2px);transform:translateX(-50%);border-left:1px solid var(--fl);border-right:1px solid var(--fl)}
 html.studio body.inplayer #gridLines,html.studio body.msopen #gridLines{display:none}
@@ -6668,7 +6664,7 @@ html.studio #home #hero{border-bottom:1px solid var(--fl);padding-bottom:26px}
 const T=$("topbar"),M=$("mega");
 const studio=()=>!!(cust&&cust.layout==="studio");
 let played=false,prevOn=false,introT=0;
-function intro(){const h=document.documentElement;h.classList.remove("glin");void h.offsetWidth;h.classList.add("glin");clearTimeout(introT);introT=setTimeout(()=>h.classList.remove("glin"),2200)}   // lines draw themselves in on launch
+function intro(){const h=document.documentElement;if(!played&&h.classList.contains("glin")){clearTimeout(introT);introT=setTimeout(()=>h.classList.remove("glin"),2200);return}h.classList.remove("glin");void h.offsetWidth;h.classList.add("glin");clearTimeout(introT);introT=setTimeout(()=>h.classList.remove("glin"),2200)}   // lines draw themselves in on launch
 function sync(){
   const on=studio();document.documentElement.classList.toggle("studio",on);
   const inPlayer=!stageEl.hidden;document.body.classList.toggle("inplayer",inPlayer);
