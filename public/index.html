@@ -4031,7 +4031,7 @@ try{avColors()}catch{}set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("yb
   if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
   const flat=c.flat===1||c.flat===true;document.documentElement.classList.toggle("flat",flat);
   try{if(flat&&cam!=="flat"){store.set("ls-camprev",cam);setCam("flat")}else if(!flat&&cam==="flat"&&store.get("ls-camprev")){const p=store.get("ls-camprev");store.set("ls-camprev","");setCam(p)}}catch{}
-  try{flowSync()}catch{}
+  try{flowSync()}catch{}try{studioSync()}catch{}
   document.body.classList.toggle("nograin",c.grain===0);document.body.classList.toggle("nocur",c.cur===0);
   if(typeof chRelayout==="function")setTimeout(chRelayout,150);
 }
@@ -5653,6 +5653,8 @@ function spPollSet(){
   color(s,"txt",()=>hex(cssv("--text")),"text colour","The colour of the lyrics and of the text in the app. Auto follows the theme.","font");
 
   s=sec("background");
+  setting(s,{title:"layout",desc:"Classic has the glass orb menu at the top. Studio has a clean top bar with links, a big dropdown menu and faint frame lines around the page.",icon:"cust",
+    node:seg([["classic","classic"],["studio","studio"]],()=>cust.layout==="studio"?"studio":"classic",v=>{custSet("layout",v==="studio"?"studio":null);try{studioSync()}catch{}})});
   setting(s,{title:"main page background",desc:"The start page behind the search bar. Gradient is the moving colour glow and your floating logo. Plain black is a flat, almost-black page like Spotify's.",icon:"cust",
     node:seg([["fx","gradient"],["plain","plain black"]],()=>cust.homebg==="plain"?"plain":"fx",v=>{custSet("homebg",v==="plain"?"plain":null);try{flowSync()}catch{}})});
   setting(s,{title:"background",desc:"What shows behind the lyrics. Album cover is the blurred cover, or the YouTube thumbnail, with its colours. Video plays the YouTube video. No background keeps the plain theme.",icon:"card",
@@ -6430,6 +6432,148 @@ if(document.startViewTransition&&!RM){
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#srTabs button")){const b=$("srBody");if(b){b.classList.remove("swap");void b.offsetWidth;b.classList.add("swap")}}},true);
 // mini player: the title and cover slide in when the song changes
 let lastMini="";setInterval(()=>{const m=$("mini");if(!m||m.hidden)return;const t=($("miT")||{}).textContent||"";if(t&&t!==lastMini){if(lastMini){m.classList.remove("swap");void m.offsetWidth;m.classList.add("swap")}lastMini=t}},300);
+})();
+</script>
+<div id="gridLines" aria-hidden="true"></div>
+<header id="topbar" hidden>
+  <div class="tb-in">
+    <button type="button" class="tb-logo" id="tbLogo" aria-label="Lyricode home"><span class="tb-mark"><img src="/logo.png" alt=""></span><b>Lyricode</b></button>
+    <nav class="tb-links" aria-label="Main">
+      <button type="button" id="tbLib">Library</button>
+      <button type="button" id="tbBrowse" aria-expanded="false" aria-controls="mega">Browse <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" id="tbMySp" hidden>My Spotify</button>
+      <button type="button" id="tbQ">Queue</button>
+    </nav>
+    <div class="tb-right">
+      <button type="button" class="tb-txt" id="tbAcct">Sign in</button>
+      <button type="button" class="tb-cta" id="tbUp" aria-label="Upload a song" title="Upload a song"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+      <button type="button" class="tb-menu" id="tbMenu" aria-label="Menu" aria-expanded="false" aria-controls="mega"><i></i><i></i></button>
+    </div>
+  </div>
+  <div id="mega" hidden>
+    <div class="mg-in">
+      <section class="mg-c1"><small>What you can do</small>
+        <button type="button" data-go="search">Search</button>
+        <button type="button" data-go="lib">Your Library</button>
+        <button type="button" data-go="mysp" class="needsp">My Spotify</button>
+        <button type="button" data-go="upload">Upload a song</button>
+      </section>
+      <section class="mg-c2"><small>Shortcuts</small>
+        <div class="mg-grid">
+          <div><b>Listen</b><button type="button" data-go="queue">Queue</button><button type="button" data-go="recent">Recently played</button><button type="button" data-go="pl">Playlists</button></div>
+          <div><b>Look &amp; feel</b><button type="button" data-go="cust">Customize</button><button type="button" data-go="flat">2D flat design</button><button type="button" data-go="plain">Plain black page</button></div>
+          <div><b>Assistant</b><button type="button" data-go="bot">Ask Lyricode Bot</button><button type="button" data-go="botmood">Songs for a mood</button></div>
+          <div><b>Account</b><button type="button" data-go="acct" id="mgAcct">Sign in</button><button type="button" data-go="users" class="adminonly">Accounts</button><button type="button" data-go="classic">Classic layout</button></div>
+        </div>
+      </section>
+      <section class="mg-c3" id="mgNow"></section>
+    </div>
+  </div>
+</header>
+<style>
+/* ---------- "studio" layout: a top bar with a big dropdown, and faint frame lines (Customize > layout) ---------- */
+html.studio{--fl:color-mix(in srgb,var(--text) 7%,transparent);--cw:min(1100px,calc(100vw - 48px))}
+html.studio #nav{display:none!important}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:6;padding-top:env(safe-area-inset-top);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--fl);animation:fadeIn .4s var(--ios)}
+#topbar[hidden]{display:none}
+.tb-in{position:relative;width:var(--cw);margin:0 auto;height:68px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+:where(#topbar) button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#topbar button,#topbar button:hover,#topbar button:active{background:none!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;border-radius:0!important;min-width:0!important;min-height:0!important;width:auto;height:auto}
+#topbar .tb-links button{border-bottom:1px solid transparent!important}#topbar .tb-links button:hover,#topbar .tb-links button[aria-expanded=true]{border-bottom-color:var(--text)!important}
+#topbar .tb-cta,#topbar .tb-cta:hover,#topbar .tb-cta:active{background:var(--acc)!important;border-radius:50%!important;width:34px!important;height:34px!important;border:0!important}
+#topbar .tb-menu{width:34px!important;height:34px!important}#topbar .tb-logo:active,#topbar .tb-links button:active{transform:none!important}
+#topbar button:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+.tb-logo{display:flex;align-items:center;gap:10px;justify-self:start}
+.tb-mark{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--text);display:grid;place-items:center;overflow:hidden}
+.tb-mark img{width:150%;height:auto;filter:none}
+.tb-logo b{font:700 15px var(--lfont,'JetBrains Mono',monospace);letter-spacing:-.02em;color:var(--text)}
+.tb-links{display:flex;gap:clamp(14px,2.4vw,28px)}
+.tb-links button{display:inline-flex;align-items:center;gap:5px;font:500 13px/1 var(--lfont,'JetBrains Mono',monospace);color:color-mix(in srgb,var(--text) 72%,transparent);padding:8px 0;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.tb-links button:hover,.tb-links button[aria-expanded=true]{color:var(--text);border-bottom-color:var(--text)}
+.tb-links svg{transition:transform .3s var(--ios)}.tb-links [aria-expanded=true] svg{transform:rotate(180deg)}
+.tb-right{justify-self:end;display:flex;align-items:center;gap:14px}
+.tb-txt{font:600 13px var(--lfont,'JetBrains Mono',monospace);color:var(--text)}.tb-txt:hover{opacity:.75}
+.tb-cta{width:34px;height:34px;border-radius:50%;background:var(--acc);color:#0a0a0a;display:grid!important;place-items:center;transition:transform .3s var(--spring)}
+.tb-cta:hover{transform:rotate(45deg) scale(1.06)}
+.tb-menu{display:none!important;width:34px;height:34px;flex-direction:column;justify-content:center;align-items:center;gap:5px}
+.tb-menu i{display:block;width:18px;height:1.5px;background:var(--text);transition:transform .3s var(--ios)}
+.tb-menu[aria-expanded=true] i:first-child{transform:translateY(3.25px) rotate(45deg)}.tb-menu[aria-expanded=true] i:last-child{transform:translateY(-3.25px) rotate(-45deg)}
+/* the big dropdown */
+#mega{border-top:1px solid var(--fl);background:var(--bg);box-shadow:0 30px 60px rgba(0,0,0,.45);animation:megaIn .32s var(--ios)}
+#mega[hidden]{display:none}
+@keyframes megaIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.mg-in{width:var(--cw);margin:0 auto;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.15fr) minmax(0,1fr);min-height:250px}
+.mg-in>section{padding:28px 26px 30px;border-left:1px solid var(--fl)}.mg-in>section:first-child{border-left:0;padding-left:0}.mg-in>section:last-child{padding-right:0}
+.mg-in small{display:block;font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--text) 50%,transparent);margin-bottom:16px}
+.mg-c1 button{display:block;font:600 clamp(22px,2.4vw,30px)/1.5 var(--lfont,'JetBrains Mono',monospace);letter-spacing:-.03em;color:var(--text);transition:color .2s,transform .3s var(--ios)}
+.mg-c1 button:hover{color:var(--acc);transform:translateX(4px)}
+.mg-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 26px}
+.mg-grid b{display:block;font:600 13px var(--lfont,'JetBrains Mono',monospace);color:var(--text);margin-bottom:9px}
+.mg-grid button{display:block;font:400 12.5px/1.75 var(--lfont,'JetBrains Mono',monospace);color:color-mix(in srgb,var(--text) 62%,transparent);transition:color .2s}
+.mg-grid button:hover{color:var(--text)}
+.mg-c3{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.mg-c3 .nowk{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--text) 50%,transparent)}
+.mg-c3 .nowt{font:700 20px/1.2 var(--lfont,'JetBrains Mono',monospace);letter-spacing:-.02em;color:var(--text);margin-top:6px}
+.mg-c3 .nowa{font-size:12.5px;color:color-mix(in srgb,var(--text) 60%,transparent);margin-top:3px}
+.mg-c3 .nowimg{position:absolute;right:-30px;bottom:-40px;width:62%;aspect-ratio:1;border-radius:10px;object-fit:cover;transform:rotate(-8deg);opacity:.9;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+html.flat .mg-c3 .nowimg{transform:none;box-shadow:none}
+.mg-c3 .nowgo{position:relative;z-index:1;font:500 13px var(--lfont,'JetBrains Mono',monospace);color:var(--text)!important;display:inline-flex!important;gap:6px;align-items:center}
+.mg-c3 .nowgo:hover{text-decoration:underline}
+.mg-in .needsp[hidden],.mg-in .adminonly[hidden]{display:none}
+/* faint frame lines around the page content */
+#gridLines{display:none}
+html.studio #gridLines{display:block;position:fixed;inset:0;z-index:3;pointer-events:none}
+html.studio #gridLines::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:calc(var(--cw) + 2px);transform:translateX(-50%);border-left:1px solid var(--fl);border-right:1px solid var(--fl)}
+html.studio body.inplayer #gridLines,html.studio body.msopen #gridLines{display:none}
+html.studio #home{padding-top:calc(104px + env(safe-area-inset-top))!important}
+html.studio #home .sec{border-top:1px solid var(--fl);padding-top:22px;margin-top:10px}
+html.studio #home #hero{border-bottom:1px solid var(--fl);padding-bottom:26px}
+@media(max-width:760px){.tb-links{display:none}.tb-txt{display:none}.tb-menu{display:flex!important}.tb-in{grid-template-columns:1fr auto}
+  .mg-in{grid-template-columns:1fr;max-height:calc(100dvh - 80px);overflow:auto}.mg-in>section{border-left:0;border-top:1px solid var(--fl);padding:20px 0}.mg-in>section:first-child{border-top:0}
+  .mg-c3{min-height:140px}html.studio #gridLines::before{display:none}}
+@media(prefers-reduced-motion:reduce){#mega,#topbar{animation:none}}
+</style>
+<script>
+/* ---------- studio layout ---------- */
+(()=>{
+const T=$("topbar"),M=$("mega");
+const studio=()=>!!(cust&&cust.layout==="studio");
+function sync(){
+  const on=studio();document.documentElement.classList.toggle("studio",on);
+  const inPlayer=!stageEl.hidden;document.body.classList.toggle("inplayer",inPlayer);
+  const show=on&&!inPlayer&&!document.body.classList.contains("msopen")&&!$("lock").hidden===false;
+  if(T.hidden===show)T.hidden=!show;if(!show&&!M.hidden)mega(false);
+  const sp=!$("nvMySp").hidden;$("tbMySp").hidden=!sp;M.querySelectorAll(".needsp").forEach(b=>b.hidden=!sp);
+  M.querySelectorAll(".adminonly").forEach(b=>b.hidden=$("nvUsers").hidden);
+  const al=($("acctLb")||{}).textContent||"Sign in";$("tbAcct").textContent=USER?USER.name:al;$("mgAcct").textContent=al;
+}
+window.studioSync=sync;setInterval(sync,700);sync();
+function mega(o){M.hidden=!o;$("tbBrowse").setAttribute("aria-expanded",String(o));$("tbMenu").setAttribute("aria-expanded",String(o));if(o)paintNow()}
+function paintNow(){
+  const box=$("mgNow");box.innerHTML="";const s=curSong&&curSong.title?curSong:(typeof recent!=="undefined"&&recent[0])||null;
+  const top=document.createElement("div");const k=document.createElement("div");k.className="nowk";k.textContent=curSong&&curSong.title?"Now playing":s?"Last played":"Lyricode";top.append(k);
+  const t=document.createElement("div");t.className="nowt";t.textContent=s?s.title:"Drop a song. Watch the lyrics get written.";top.append(t);
+  if(s&&s.artist){const a=document.createElement("div");a.className="nowa";a.textContent=s.artist;top.append(a)}
+  box.append(top);
+  if(s&&s.cover&&/^(https:|\/)/.test(s.cover)){const im=document.createElement("img");im.className="nowimg";im.alt="";im.src=s.cover;box.append(im)}
+  const go=document.createElement("button");go.type="button";go.className="nowgo";go.textContent=curSong&&curSong.title?"↗ Open lyrics":"↗ Search a song";
+  go.onclick=()=>{mega(false);if(curSong&&curSong.title){try{$("miOpen").click()}catch{}}else $("ytUrl").focus()};box.append(go);
+}
+$("tbBrowse").onclick=$("tbMenu").onclick=e=>{e.stopPropagation();mega(M.hidden)};
+document.addEventListener("pointerdown",e=>{if(!M.hidden&&!T.contains(e.target))mega(false)});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!M.hidden)mega(false)});
+const scrollTo=el=>{if(el)el.scrollIntoView({behavior:"smooth",block:"start"})};
+const GO={
+  search:()=>{$("ytUrl").focus()},lib:()=>$("allBtn").click(),mysp:()=>window.openMySpotify&&openMySpotify(),upload:()=>$("drop").click(),
+  queue:()=>setQ(true),recent:()=>scrollTo($("rcHd")),pl:()=>scrollTo(document.querySelector("#plHd,#plHome")),
+  cust:()=>$("bCustH").click(),flat:()=>{custSet("flat",cust.flat===1?null:1);toast(cust.flat===1?"2D flat design on.":"2D flat design off.",2000)},
+  plain:()=>{custSet("homebg",cust.homebg==="plain"?null:"plain");try{flowSync()}catch{}},
+  bot:()=>$("botBtn").click(),botmood:()=>{$("botBtn").click();setTimeout(()=>{const i=$("botIn");i.value="something for ";i.focus()},120)},
+  acct:()=>$("nvAcct").click(),users:()=>$("nvUsers").click(),classic:()=>{custSet("layout",null);sync();toast("Classic layout. You can switch back in Customize.",3000)},
+};
+M.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;mega(false);(GO[b.dataset.go]||(()=>{}))()});
+$("tbLogo").onclick=()=>{$("home").scrollTo({top:0,behavior:"smooth"})};
+$("tbLib").onclick=()=>GO.lib();$("tbMySp").onclick=()=>GO.mysp();$("tbQ").onclick=()=>GO.queue();$("tbUp").onclick=()=>GO.upload();$("tbAcct").onclick=()=>GO.acct();
 })();
 </script>
 </body>
