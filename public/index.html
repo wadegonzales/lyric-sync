@@ -1329,6 +1329,31 @@ body.trOn [data-style=type] .ln .trl{display:block}
 #flowBg::after{background:radial-gradient(120% 90% at 50% 50%,rgba(4,3,8,.25) 0,rgba(4,3,8,.55) 70%,rgba(4,3,8,.75) 100%)}
 [data-theme=light] #flowBg{background:#f4f1f8}[data-theme=light] #flowBg i{opacity:.55}[data-theme=light] #flowBg::after{background:none}
 @media(prefers-reduced-motion:reduce){#flowBg i{animation:none}}
+
+/* ---------- 2D / flat design: no extrusions, bevels, glows or tilts anywhere ---------- */
+html.flat{--tsh:none;--bloom:none;--b3sh:none;--b3shA:none;--b3shH:none;--i3a:transparent;--i3b:transparent;--glow:transparent;
+  --b3bg:color-mix(in srgb,var(--text) 8%,transparent);--b3bgH:color-mix(in srgb,var(--text) 14%,transparent)}
+html.flat *,html.flat *::before,html.flat *::after{text-shadow:none!important}
+html.flat svg,html.flat .lg3 img,html.flat .ln.on .w.done,html.flat .ln.on .w.on,html.flat #av .avb .ib,html.flat .bh .lg,html.flat #botBtn:hover .lg,html.flat #botBtn:focus-visible .lg{filter:none!important}
+html.flat button:not(.open,.play,[id=bcInfo],.menu>button):not(.ms-play):not(#avUp button):not(.pk-p),html.flat .nv,html.flat .card .ico,html.flat .songs .ico{box-shadow:none!important}
+html.flat button:not(.open,.play,[id=bcInfo],.menu>button):active,html.flat #bar .ib:active,html.flat .nv:active{transform:scale(.95)!important}
+html.flat .card,html.flat .cv,html.flat .ms-card img,html.flat #av .avCard,html.flat #mini,html.flat #bar,html.flat .sbox,html.flat #ytBox,html.flat #ytRow,html.flat input,html.flat select,html.flat textarea{box-shadow:none!important}
+html.flat dialog,html.flat .menu,html.flat #ctxMenu,html.flat #qDlg,html.flat #botDlg,html.flat #toast{box-shadow:0 0 0 1px var(--line)!important}
+html.flat .back3d span{transform:none!important;animation:none!important}
+html.flat .lg3{transform:none!important}html.flat .lgs{display:none!important}
+html.flat .navlogo,html.flat .navlogo:hover,html.flat #nav.open .navlogo{background:color-mix(in srgb,var(--text) 8%,var(--bg))!important;box-shadow:none!important;animation:none!important}
+html.flat .navlogo::before,html.flat .navlogo::after{display:none!important}
+html.flat #nav h1.logo,html.flat h1{text-shadow:none!important}
+html.flat .bh .hd{background:#1f1f25!important;box-shadow:none!important}html.flat .bh .scr{background:#0b0b0e!important;box-shadow:none!important}html.flat .bh .scr::after{display:none}
+html.flat .bh .ant::before{box-shadow:none!important;animation:none!important}html.flat .bh .ear{background:#2a2a31!important}
+html.flat .ln.on .w.on{transform:none!important}
+html.flat #av .avCard::before,html.flat #av .avCard::after{opacity:.6}
+html.flat .ms-play,html.flat .pk-p{box-shadow:none!important}
+/* ---------- plain black background (like Spotify) for the main page and/or the lyrics page ---------- */
+html.plainbg:not([data-theme=light]){--bg:#121212;--panel:#181818;--line:#282828}
+html.plainbg body{background:var(--bg)!important;background-image:none!important}
+html.plainbg .bg,html.plainbg #bgLogo,html.plainbg #flowBg,html.plainbg #cvbg,html.plainbg #grain,html.plainbg #viz{display:none!important}
+html.plainbg body::after,html.plainbg body::before{background:none!important;background-image:none!important}html.plainbg #film{background:none!important}html.plainbg .lbx{display:none!important}
 </style>
 </head>
 <body>
@@ -2599,7 +2624,7 @@ function openSong(song,src,id){
   if(typeof lyTemp!=="undefined"&&lyTemp)setLy(store.get("ls-ly")!=="0");
   if(spFlow){song.fromSp=true;if(typeof spFlow==="string")song.cover=spFlow}      // a Spotify song playing from YouTube: the background is its album cover, not the video
   lines=song.lines;curSong=song;curId=id;name=song.title||"lyrics";syncQueue(song,id);try{if(document.body.classList.contains("sfocus")){sfFocus(false);hideRes()}}catch{}recAdd(song,id);
-  if(song.yt&&!song.sp&&!song.fromSp&&bgMode()!=="video"&&bgMode()!=="flow"&&!DEMO_PATH)setBgMode("video");      // a YouTube song: the video becomes the background by itself
+  if(song.yt&&!song.sp&&!song.fromSp&&bgMode()!=="video"&&bgMode()!=="flow"&&bgMode()!=="plain"&&!DEMO_PATH)setBgMode("video");      // a YouTube song: the video becomes the background by itself
   chLoad(song);songCols=null;applyViz();clearCv();
   if(song.cover)coverColors(song.cover).then(c=>{if(curSong===song){songCols=c;applyViz();applyCv(c);try{avColors()}catch{}}});
   if(song.title&&song.artist&&(!song.cover||/ytimg\.com|\/api\/thumb\//.test(song.cover)))hiArt(song);
@@ -4004,6 +4029,9 @@ function custApply(){
 try{avColors()}catch{}set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("ybb")?c.ybb/100:null);set("--ybl",has("ybl")?c.ybl+"px":null);set("--ybz",has("ybz")?c.ybz/100:null);
   set("--vzop",has("vz")?c.vz/100:null);document.body.classList.toggle("vzcust",has("vz"));
   if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
+  const flat=c.flat===1||c.flat===true;document.documentElement.classList.toggle("flat",flat);
+  try{if(flat&&cam!=="flat"){store.set("ls-camprev",cam);setCam("flat")}else if(!flat&&cam==="flat"&&store.get("ls-camprev")){const p=store.get("ls-camprev");store.set("ls-camprev","");setCam(p)}}catch{}
+  try{flowSync()}catch{}
   document.body.classList.toggle("nograin",c.grain===0);document.body.classList.toggle("nocur",c.cur===0);
   if(typeof chRelayout==="function")setTimeout(chRelayout,150);
 }
@@ -4126,7 +4154,7 @@ function setYtMode(m){
 setYtMode(ytMode());$("tYv").onchange=e=>setYtMode(e.target.checked?"win":"off");
 $("tBars").onchange=e=>{bars=e.target.checked?"1":"0";store.set("ls-bars",bars);applyBars()};
 /* one background choice: album cover | video | none. It drives the old switches, so everything else keeps working */
-function bgMode(){let m=store.get("ls-bgm");if(m!=="cover"&&m!=="video"&&m!=="none"&&m!=="flow")m=ytMode()==="bg"?"video":cvOn?"cover":"none";if(bgFresh&&store.get("ls-bgm")===null)m="video";return m}   // new visitors start with the video background
+function bgMode(){let m=store.get("ls-bgm");if(m!=="cover"&&m!=="video"&&m!=="none"&&m!=="flow"&&m!=="plain")m=ytMode()==="bg"?"video":cvOn?"cover":"none";if(bgFresh&&store.get("ls-bgm")===null)m="video";return m}   // new visitors start with the video background
 const bgSub=()=>store.get("ls-ytsub")==="win"?"win":"bg";
 function setBgMode(m){
   store.set("ls-bgm",m);
@@ -4136,7 +4164,10 @@ function setBgMode(m){
   flowSync();
   if(typeof custSync==="function")custSync();
 }
-function flowSync(){const on=bgMode()==="flow"&&!stageEl.hidden&&!albumMode;const f=$("flowBg");if(f.hidden===on)f.hidden=!on;if(on)try{avColors()}catch{}}
+function flowSync(){
+  const inPlayer=!stageEl.hidden;           // plain black: the lyrics page follows its background choice, the main page has its own switch
+  document.documentElement.classList.toggle("plainbg",inPlayer?(bgMode()==="plain"&&!albumMode):(cust&&cust.homebg==="plain"));
+  const on=bgMode()==="flow"&&!stageEl.hidden&&!albumMode;const f=$("flowBg");if(f.hidden===on)f.hidden=!on;if(on)try{avColors()}catch{}}
 setInterval(()=>{try{flowSync()}catch{}},500);
 function setBgSub(v){store.set("ls-ytsub",v);if(bgMode()==="video")setBgMode("video")}
 {const m=bgMode();store.set("ls-bgm",m);cvOn=m==="cover"||(m==="video"&&bgSub()==="bg");$("tCv").checked=cvOn;setYtMode(m==="video"?bgSub():"off")}
@@ -5622,8 +5653,10 @@ function spPollSet(){
   color(s,"txt",()=>hex(cssv("--text")),"text colour","The colour of the lyrics and of the text in the app. Auto follows the theme.","font");
 
   s=sec("background");
+  setting(s,{title:"main page background",desc:"The start page behind the search bar. Gradient is the moving colour glow and your floating logo. Plain black is a flat, almost-black page like Spotify's.",icon:"cust",
+    node:seg([["fx","gradient"],["plain","plain black"]],()=>cust.homebg==="plain"?"plain":"fx",v=>{custSet("homebg",v==="plain"?"plain":null);try{flowSync()}catch{}})});
   setting(s,{title:"background",desc:"What shows behind the lyrics. Album cover is the blurred cover, or the YouTube thumbnail, with its colours. Video plays the YouTube video. No background keeps the plain theme.",icon:"card",
-    node:seg([["cover","album cover"],["flow","moving colours"],["video","video"],["none","no background"]],bgMode,setBgMode)});
+    node:seg([["cover","album cover"],["flow","moving colours"],["video","video"],["none","no background"],["plain","plain black"]],bgMode,setBgMode)});
   grp("cover",slider(s,"blur",0,120,2,42,v=>v+" px","blur","How soft the background picture is. 0 is the sharp cover.","cust"));
   grp("cover",slider(s,"br",10,150,5,50,v=>v+"%","brightness","How bright the background picture is. Lower is better for reading the lyrics.","cust"));
   grp("cover",slider(s,"sat",0,250,10,140,v=>v+"%","colour strength","How vivid the colours of the background picture are.","cust"));
@@ -5653,6 +5686,7 @@ function spPollSet(){
   menu(s,"mStyle","lyric style","Line by line lights the whole line. Fast typing writes it letter by letter. Word glow lights each word as it is sung. Word synced looks the same, but the colour follows the singer more closely, moving smoothly through each word.","style");
 
   s=sec("effects");
+  toggle(s,"flat",false,"2D flat design","Turns off every 3D effect on the site: raised buttons, extruded icons and text, glows, the glossy logo orb and the tilted lyric screen. Everything becomes flat and clean.","cust");
   menu(s,"mCam","camera angle","The tilt of the lyric screen. 2D is flat and the lightest on the computer. Picking one resets the 3D sliders below.","cam");
   const cp=()=>CAMS[cam]||CAMS.front,deg=v=>v+"°",px=v=>v+" px";
   slider(s,"c3y",-75,75,1,()=>cp().y,deg,"3D · turn left / right","Rotates the lyric screen around its vertical axis, like opening a door.","cam");
