@@ -1449,6 +1449,28 @@ html.studio #home>#stars:empty{display:none!important}
 html.studio #home>.foot{grid-column:1/-1!important;border-right:0!important}
 
 html.covered .bg,html.covered #cvbg,html.covered #grain{display:none!important}
+
+/* ---------- craft transitions: soft blur swaps, icon swaps, settling shake, shimmer, drawn checks ---------- */
+.tsw{animation:tsw .34s var(--ios,ease) both}
+@keyframes tsw{from{opacity:0;filter:blur(4px);transform:translateY(3px)}to{opacity:1;filter:none;transform:none}}
+.isw>svg{animation:isw .32s var(--spring,ease) both}
+@keyframes isw{from{opacity:0;filter:blur(5px);transform:scale(.45)}to{opacity:1;filter:none;transform:none}}
+.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both!important}
+@keyframes shake{0%,100%{transform:none}14%{transform:translateX(-9px)}30%{transform:translateX(8px)}46%{transform:translateX(-6px)}62%{transform:translateX(4px)}78%{transform:translateX(-2px)}90%{transform:translateX(1px)}}
+.shim{background:linear-gradient(100deg,var(--dim) 0 35%,var(--text) 50%,var(--dim) 65% 100%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shim 1.8s linear infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+#toast.out{animation:toastOut .16s ease-in both!important}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.97);filter:blur(2px)}}
+@keyframes srIn{from{opacity:0;transform:translateY(10px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.arw{display:inline-block;transition:transform .3s var(--spring,ease)}a:hover .arw,button:hover .arw{transform:translate(2px,-2px)}
+:root{--ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3l2.4 2.4 5.2-5.4' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+[data-theme=light]{--ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3l2.4 2.4 5.2-5.4' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.chk input[type=checkbox],.tg input[type=checkbox],.pk-all input[type=checkbox],.pk-l input[type=checkbox],.bm.pick input[type=checkbox]{-webkit-appearance:none;appearance:none;width:17px;height:17px;flex:none;margin:0;border:1.5px solid color-mix(in srgb,var(--text) 42%,transparent);border-radius:5px;background:transparent;cursor:pointer;transition:background-color .18s,border-color .18s,transform .15s}
+.chk input[type=checkbox]:active,.tg input[type=checkbox]:active{transform:scale(.9)}
+.chk input[type=checkbox]:checked,.tg input[type=checkbox]:checked,.pk-all input[type=checkbox]:checked,.pk-l input[type=checkbox]:checked,.bm.pick input[type=checkbox]:checked{border-color:var(--acc);background:linear-gradient(var(--acc),var(--acc)) 20px 0/100% 100% no-repeat,var(--ck) center/12px 12px no-repeat,var(--acc);animation:ckDraw .34s ease-out}
+@keyframes ckDraw{from{background-position:0 0,center,0 0}to{background-position:20px 0,center,0 0}}   /* the check is uncovered left to right, so it draws itself */
+:is(.chk,.tg,.pk-all,.pk-l,.bm.pick) input[type=checkbox]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.tsw,.isw>svg,.shake,.shim,#toast.out,:is(.chk,.tg,.pk-all,.pk-l,.bm.pick) input:checked{animation:none!important}}
 </style>
 </head>
 <body>
@@ -6751,6 +6773,35 @@ const GO={
 M.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;mega(false);(GO[b.dataset.go]||(()=>{}))()});
 $("tbLogo").onclick=()=>{$("home").scrollTo({top:0,behavior:"smooth"})};
 $("tbLib").onclick=()=>GO.lib();$("tbMySp").onclick=()=>GO.mysp();$("tbQ").onclick=()=>GO.queue();$("tbUp").onclick=()=>GO.upload();$("tbAcct").onclick=()=>GO.acct();
+})();
+</script>
+<script>
+/* craft transitions: text and icon swaps blur into place, errors shake and settle, "working…" text shimmers, toasts leave faster than they arrive */
+(()=>{
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const kick=(el,c,ms=700)=>{if(!el||RM)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);clearTimeout(el["_k"+c]);el["_k"+c]=setTimeout(()=>el.classList.remove(c),ms)};
+window.shake=el=>kick(el,"shake",600);
+// play / pause icons
+const iconObs=new MutationObserver(ms=>{for(const m of ms)if(m.target._rdy)kick(m.target,"isw",400)});
+["play","miPlay","avPlay"].forEach(id=>{const b=$(id);if(b){iconObs.observe(b,{childList:true});setTimeout(()=>b._rdy=1,1500)}});
+// status text and labels
+const last=new WeakMap();
+const onText=el=>{const v=(el.textContent||"").trim();if(v===last.get(el))return;const had=last.has(el);last.set(el,v);
+  if(el.id==="msg"){el.classList.toggle("shim",/(…|\.\.\.)$/.test(v)&&!el.classList.contains("err"));if(el.classList.contains("err"))window.shake(el)}
+  if(el.id==="lockmsg"&&/wrong|too many/i.test(v))window.shake($("pw"));
+  if(v&&had)kick(el,"tsw",400)};
+const textObs=new MutationObserver(ms=>{const seen=new Set();for(const m of ms){let t=m.target;if(t.nodeType!==1)t=t.parentElement;const el=t&&t.closest("[data-tsw]");if(el&&!seen.has(el)){seen.add(el);onText(el)}}});
+const watch=el=>{if(!el||el.dataset.tsw)return;el.dataset.tsw="1";last.set(el,(el.textContent||"").trim());textObs.observe(el,{childList:true,characterData:true,subtree:true})};
+["msg","lockmsg","tbAcct","mgAcct","acctLb"].forEach(id=>watch($(id)));
+const watchAll=()=>document.querySelectorAll(".spc").forEach(watch);watchAll();setTimeout(watchAll,2500);
+// toasts: spring in, quick fade out, shake on errors, blur-swap when the text changes while open
+if(typeof window.toast==="function"){const orig=window.toast;
+  window.toast=function(t,ms=7000,err=false){const e=$("toast"),open=e&&!e.hidden&&!e.classList.contains("out");const r=orig.apply(this,arguments);if(!e)return r;
+    clearTimeout(window.toast.t);clearTimeout(e._out);e.classList.remove("out");
+    if(err)window.shake(e);else if(open)kick(e,"tsw",400);
+    window.toast.t=setTimeout(()=>{if(RM){e.hidden=true;return}e.classList.add("out");e._out=setTimeout(()=>{e.hidden=true;e.classList.remove("out")},170)},ms);return r}}
+// "↗" links: the arrow opens up on hover
+document.querySelectorAll("a,button").forEach(a=>{if(a.children.length)return;const t=a.textContent;const m=t.match(/^(.*\S)\s*↗$/);if(m){a.textContent=m[1]+" ";const s=document.createElement("span");s.className="arw";s.textContent="↗";a.append(s)}});
 })();
 </script>
 </body>
