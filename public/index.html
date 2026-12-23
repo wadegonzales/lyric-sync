@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>try{const h=document.documentElement,t=localStorage.getItem("ls-theme"),c=JSON.parse(localStorage.getItem("ls-cust")||"{}")||{};if(t)h.dataset.theme=t;
-  if(c.layout==="studio")h.classList.add("studio","glin");if(c.flat===1||c.flat===true)h.classList.add("flat");if(c.homebg==="plain")h.classList.add("plainbg")}catch(e){}</script>
+  if(c.layout==="studio")h.classList.add("studio","glin");if(c.flat===1||c.flat===true)h.classList.add("flat");if(c.homebg==="plain")h.classList.add("plainbg");if(c.gltint==="dark")h.classList.add("gldark")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lyricode</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1471,6 +1471,109 @@ html.covered .bg,html.covered #cvbg,html.covered #grain{display:none!important}
 @keyframes ckDraw{from{background-position:0 0,center,0 0}to{background-position:20px 0,center,0 0}}   /* the check is uncovered left to right, so it draws itself */
 :is(.chk,.tg,.pk-all,.pk-l,.bm.pick) input[type=checkbox]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.tsw,.isw>svg,.shake,.shim,#toast.out,:is(.chk,.tg,.pk-all,.pk-l,.bm.pick) input:checked{animation:none!important}}
+
+/* ---------- Liquid Glass theme: clear glass, no blur. The light bends at the rims (Chromium), everywhere else it is a clean,
+   slightly tinted pane with a bright top edge, a soft lower edge and a shadow underneath ---------- */
+[data-theme=glass]{--bg:#e8ecf2;--text:#1d1d1f;--dim:#6e6e73;--acc:#fa2d48;--line:rgba(60,60,67,.14);--panel:rgba(250,251,253,.78);--barbg:transparent;--err:#d70015;--tsh:none;
+  --b1:#ff8fb8;--b2:#79c2ff;--b3:#ffd35c;--v1:#fa2d48;--v2:#79c2ff;--yt:#fa2d48;--b3e:transparent;
+  --glt:18;--gl-c:255,255,255;--gl-h:250,251,253;--gl-rim:rgba(255,255,255,.96);--gl-rim2:rgba(255,255,255,.5);--gl-edge:rgba(255,255,255,.62);
+  --gl-in:rgba(255,255,255,.34);--gl-in-bd:rgba(255,255,255,.7);--gl-ishade:rgba(30,40,70,.07);--gl-glow:rgba(255,255,255,.55);
+  --gl-sh:0 12px 32px rgba(25,35,70,.14),0 2px 5px rgba(25,35,70,.07);color-scheme:light}
+html.gldark[data-theme=glass]{--bg:#06070b;--text:#f5f5f7;--dim:#9a9aa3;--line:rgba(255,255,255,.12);--panel:rgba(26,28,36,.72);
+  --b1:#a3286a;--b2:#1d5bb0;--b3:#9a6410;
+  --glt:8;--gl-h:24,26,34;--gl-rim:rgba(255,255,255,.62);--gl-rim2:rgba(255,255,255,.16);--gl-edge:rgba(255,255,255,.2);
+  --gl-in:rgba(255,255,255,.06);--gl-in-bd:rgba(255,255,255,.16);--gl-ishade:rgba(0,0,0,.3);--gl-glow:rgba(255,255,255,.14);
+  --gl-sh:0 16px 40px rgba(0,0,0,.5),0 2px 5px rgba(0,0,0,.35);color-scheme:dark}
+[data-theme=glass] body{background:var(--bg)}
+[data-theme=glass] :is(body,button,input,select,textarea,h1,h2,h3,h4,p,span,b,small,label,a,li,summary,div):not(#lines *):not(code):not(.mono){font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif!important}
+[data-theme=glass] #hero h1{letter-spacing:-.04em;font-weight:800}
+[data-theme=glass] .bg i{opacity:.85}[data-theme=glass] .bg i:nth-child(3){opacity:.7}
+[data-theme=glass] #bgLogo,[data-theme=glass] #grain,[data-theme=glass] #film,[data-theme=glass] body::after,[data-theme=glass] .lbx{display:none!important}
+/* the pane: clear (only a light tint), bright rim on top, softer rim below, a little thickness inside, shadow underneath */
+[data-theme=glass] :is(#bar,#mini,#up,#back,#follow,#topbar,dialog,.menu,#ctxMenu,#toast,#mega,#hand){
+  background:linear-gradient(180deg,rgba(var(--gl-c),calc(var(--glt) / 100 + .1)),rgba(var(--gl-c),calc(var(--glt) / 100)) 48%,rgba(var(--gl-c),calc(var(--glt) / 100 + .05)))!important;
+  border:1px solid var(--gl-edge)!important;
+  box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 -1px 0 var(--gl-rim2),inset 0 10px 18px -14px var(--gl-glow),inset 0 -12px 20px -16px var(--gl-ishade),var(--gl-sh)!important;
+  -webkit-backdrop-filter:saturate(1.35) brightness(1.03)!important;backdrop-filter:saturate(1.35) brightness(1.03)!important;color:var(--text)}
+/* panes full of text get more tint so they stay easy to read (still no blur) */
+[data-theme=glass] :is(dialog,.menu,#ctxMenu,#toast,#mega,#hand){
+  background:linear-gradient(180deg,rgba(var(--gl-h),calc(var(--glt) / 100 + .74)),rgba(var(--gl-h),calc(var(--glt) / 100 + .66)))!important}
+/* things sitting on a pane: shallow inset glass */
+[data-theme=glass] :is(#drop,#ytRow,.cseg,#srTabs,.lchips button,.df input,.df select,#qAdd,#home .card,#home .songs .item){
+  background:var(--gl-in)!important;border:1px solid var(--gl-in-bd)!important;box-shadow:inset 0 1px 0 var(--gl-rim2),inset 0 -6px 12px -10px var(--gl-ishade)!important}
+[data-theme=glass] #up{border-radius:30px!important;padding:14px!important}
+[data-theme=glass] #drop,[data-theme=glass] #ytRow{border-radius:20px!important}
+[data-theme=glass] #home .card{border-radius:22px!important}[data-theme=glass] #home .card .cv{border-radius:16px!important;overflow:hidden}
+[data-theme=glass] dialog{border-radius:28px!important}[data-theme=glass] .menu,[data-theme=glass] #ctxMenu{border-radius:20px!important;padding:6px!important}
+[data-theme=glass] .menu button{border-radius:14px!important}
+[data-theme=glass] dialog::backdrop{background:rgba(20,26,45,.16);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.gldark[data-theme=glass] dialog::backdrop{background:rgba(0,0,0,.35)}
+[data-theme=glass] #bar{border-radius:999px!important}[data-theme=glass] #toast{border-radius:20px!important;color:var(--text)!important}[data-theme=glass] #toast.err{color:var(--err)!important}
+@media(max-width:800px){[data-theme=glass] #bar{border-radius:30px!important}}[data-theme=glass] #mini{border-radius:24px!important}
+[data-theme=glass] #back,[data-theme=glass] #follow{border-radius:999px!important;min-width:46px;min-height:46px}
+[data-theme=glass] #back span{text-shadow:none!important;color:var(--text)}
+[data-theme=glass] #ytRow .spc{background:color-mix(in srgb,var(--acc) 12%,transparent)!important;color:var(--acc)!important;border:0!important;border-radius:999px!important}
+[data-theme=glass] #ytRow .spc.on{background:var(--acc)!important;color:#fff!important}
+[data-theme=glass] #ytRow .sfb{border-radius:999px!important;background:var(--gl-in)!important;border:1px solid var(--gl-in-bd)!important}
+[data-theme=glass] #srTabs button[aria-selected=true]{background:transparent!important;color:var(--acc)!important}
+[data-theme=glass] .cseg button[aria-pressed=true],[data-theme=glass] .seg button[aria-pressed=true]{background:transparent!important;color:var(--acc)!important;box-shadow:none!important}
+[data-theme=glass] .cseg,[data-theme=glass] #srTabs{position:relative!important;border-radius:14px!important}
+[data-theme=glass] .cseg button,[data-theme=glass] #srTabs button{position:relative;z-index:1}
+/* the menu bar becomes a floating glass tab bar, icons over labels, always open */
+@media(min-width:801px){
+  [data-theme=glass] #nav{width:max-content!important;grid-template-columns:auto auto auto!important;align-items:center!important;top:14px!important;padding:5px 8px!important;border-radius:999px!important;
+    transform:translateX(-50%)!important;pointer-events:auto!important;--lg:64px;
+    background:linear-gradient(180deg,rgba(var(--gl-c),calc(var(--glt) / 100 + .1)),rgba(var(--gl-c),calc(var(--glt) / 100)) 48%,rgba(var(--gl-c),calc(var(--glt) / 100 + .05)))!important;
+    border:1px solid var(--gl-edge)!important;
+    box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 -1px 0 var(--gl-rim2),inset 0 10px 18px -14px var(--gl-glow),inset 0 -12px 20px -16px var(--gl-ishade),var(--gl-sh)!important;
+    -webkit-backdrop-filter:saturate(1.35) brightness(1.03)!important;backdrop-filter:saturate(1.35) brightness(1.03)!important;animation:glNav .7s var(--spring) backwards}
+  @keyframes glNav{from{opacity:0;transform:translateX(-50%) translateY(-24px) scale(.92)}}
+  [data-theme=glass] #nav .ng{opacity:1!important;visibility:visible!important;pointer-events:auto!important;gap:0!important;align-items:center!important}
+  [data-theme=glass] #nav .nv{width:auto!important;min-width:60px!important;height:54px!important;padding:0 8px!important;border-radius:999px!important;background:none!important;border:0!important;box-shadow:none!important;
+    color:var(--text);display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;animation:none!important;transition:color .25s}
+  [data-theme=glass] #nav .nv svg{width:22px!important;height:22px!important;filter:none!important;transform:none!important}
+  [data-theme=glass] #nav .nv .lb{display:block!important;position:static!important;transform:none!important;max-height:none!important;opacity:1!important;letter-spacing:0!important;
+    font:600 11px/1.15 'Inter',system-ui,sans-serif!important;text-shadow:none!important;margin:0!important;color:inherit;width:auto}
+  [data-theme=glass] #nav .nv::before,[data-theme=glass] #nav .nv::after{display:none!important}
+  [data-theme=glass] #nav .nv:hover{color:var(--text)}
+  [data-theme=glass] #nav .nv.cur{color:var(--acc)}
+  [data-theme=glass] #nav .nv .cnt{top:4px;right:6px}
+  [data-theme=glass] .navlogo{display:none!important}
+  [data-theme=glass] .navlogo::before,[data-theme=glass] .lgs{display:none!important}
+  [data-theme=glass] .lg3 img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))!important}
+  [data-theme=glass] #home{padding-top:110px!important}
+}
+@media(max-width:800px){
+  [data-theme=glass] #nav.open .ng{background:linear-gradient(180deg,rgba(var(--gl-h),calc(var(--glt) / 100 + .6)),rgba(var(--gl-h),calc(var(--glt) / 100 + .5)))!important;
+    -webkit-backdrop-filter:saturate(1.7)!important;backdrop-filter:saturate(1.7)!important;border:1px solid var(--gl-edge);border-radius:22px!important;
+    box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 -1px 0 var(--gl-rim2),var(--gl-sh)}
+}
+/* the lens that slides between buttons: clear glass that magnifies and bends what is under it */
+.lens{position:absolute;left:0;top:0;width:10px;height:10px;pointer-events:none;z-index:6;border-radius:999px;opacity:0;transition:opacity .25s;will-change:transform;
+  background:radial-gradient(120% 90% at 30% 12%,rgba(255,255,255,.34),rgba(255,255,255,.04) 52%,rgba(255,255,255,.1));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),inset 1px 2px 1px rgba(255,255,255,.95),inset -1px -2px 3px rgba(255,255,255,.5),inset 0 -6px 10px -6px rgba(0,0,0,.08),0 6px 16px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.08);
+  -webkit-backdrop-filter:saturate(1.25) brightness(1.05);backdrop-filter:saturate(1.25) brightness(1.05)}
+html.gldark .lens{background:radial-gradient(120% 90% at 30% 12%,rgba(255,255,255,.2),rgba(255,255,255,.02) 52%,rgba(255,255,255,.05));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 1px 2px 1px rgba(255,255,255,.45),inset -1px -2px 3px rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.4)}
+/* no blur anywhere in this theme: everything that used a frosted backdrop becomes clear or simply tinted */
+html[data-theme=glass] :is(#drop,#ytHome,#side,#home,#sfBack,#mySp .ms-top,#av .avTop,#av .avVolW,#srBody,#ytRes){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme=glass] body.sfocus #sfBack{background:rgba(232,236,244,.62)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.gldark[data-theme=glass] body.sfocus #sfBack{background:rgba(4,5,8,.62)!important}
+html[data-theme=glass] body.sfocus #up{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}   /* so the lifted search box can sit above the dimmed page */
+html[data-theme=glass] body.sfocus #ytRow{background:rgba(var(--gl-h),.92)!important;border-color:var(--gl-edge)!important;box-shadow:inset 0 1px 0 var(--gl-rim),var(--gl-sh)!important}
+html.lowfx[data-theme=glass] *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* hover: a soft glint of light instead of the code grid */
+[data-theme=glass] :is(.ib,.nv,.ico,.sec button)::before{background:radial-gradient(circle,rgba(255,255,255,.6),rgba(255,255,255,.12) 45%,transparent 68%)!important}
+html.gldark[data-theme=glass] :is(.ib,.nv,.ico,.sec button)::before{background:radial-gradient(circle,rgba(255,255,255,.2),rgba(255,255,255,.04) 45%,transparent 68%)!important}
+[data-theme=glass] :is(#home .card,#home .songs .item):hover{background-image:none!important;background-color:rgba(255,255,255,.5)!important}
+html.gldark[data-theme=glass] :is(#home .card,#home .songs .item):hover{background-color:rgba(255,255,255,.1)!important}
+[data-theme=glass] .cseg button{background:transparent!important;box-shadow:none!important}
+[data-theme=glass] :is(.lbtn,dialog .dh .ib,.cr>.lbtn){background:var(--gl-in)!important;border:1px solid var(--gl-in-bd)!important;border-radius:999px!important;box-shadow:inset 0 1px 0 var(--gl-rim2),0 1px 2px rgba(0,0,0,.05)!important;color:var(--text)}
+[data-theme=glass] .back3d span{text-shadow:none!important}
+.lens.on{opacity:1}.lens.lensfx{position:fixed;z-index:4}body.sfocus .lens.lensfx,body:has(#stage:not([hidden])) .lens.lensfx{opacity:0!important}
+[data-theme=glass] #sfMenu button{background:var(--gl-in)!important;border:1px solid var(--gl-in-bd)!important;border-radius:999px!important;box-shadow:inset 0 1px 0 var(--gl-rim2),0 2px 6px rgba(0,0,0,.06)!important}
+[data-theme=glass] #sfMenu button[aria-pressed=true],[data-theme=glass] #sfMenu button.on{background:var(--acc)!important;color:#fff!important;border-color:transparent!important}
+@media(prefers-reduced-motion:reduce){.lens{transition:none}[data-theme=glass] #nav{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1883,6 +1986,8 @@ const IC={
   cinematic:svg('<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>'),
   dark:svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
   void:svg('<circle cx="12" cy="12" r="8" fill="currentColor"/>'),
+  studio:svg('<rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path d="M3.5 9.5h17M9.5 9.5v11M15 3.5v6"/>'),
+  glass:svg('<path d="M12 3.2c3.4 4 5.6 7.1 5.6 10.1a5.6 5.6 0 0 1-11.2 0c0-3 2.2-6.1 5.6-10.1z"/><path d="M9.4 13.8a2.8 2.8 0 0 0 2.3 2.6"/>'),
   light:svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'),
   left:svg('<path d="M4 6l16 3v6L4 18z"/>'),
   flat:svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 9h16"/>'),
@@ -2732,7 +2837,7 @@ let cvImg=null,cvUrl="";
 function cvDraw(){                                  // the blurred cover, drawn once into a 160px canvas and stretched (cheap) instead of a live 42px CSS blur
   const box=$("cvbg");if(!CANF||!cvImg||!cvImg.naturalWidth)return;
   let c=$("cvcv");if(!c){c=document.createElement("canvas");c.id="cvcv";c.width=c.height=160;box.append(c)}
-  const r=document.documentElement,cs=r.style,th=r.dataset.theme,d=th==="album"?[46,1.5,.62]:th==="light"?[42,1.2,1.15]:[42,1.4,.5];
+  const r=document.documentElement,cs=r.style,th=r.dataset.theme,d=th==="album"?[46,1.5,.62]:th==="light"?[42,1.2,1.15]:th==="glass"?(r.classList.contains("gldark")?[44,1.5,.55]:[44,1.35,1.1]):[42,1.4,.5];
   const num=(k,def)=>{const v=parseFloat(cs.getPropertyValue(k));return Number.isFinite(v)?v:def};
   const blur=num("--cvblur",d[0]),sat=num("--cvsat",d[1]),br=num("--cvbr",d[2]),D=Math.max(innerWidth,innerHeight)*1.16,k=160/D,b=blur*k;
   const x=c.getContext("2d"),w=cvImg.naturalWidth,h=cvImg.naturalHeight,m=Math.min(w,h),o=b*2;
@@ -4003,7 +4108,7 @@ function fillMenu(m,items,pick){
 const mark=(m,k)=>m.querySelectorAll("button").forEach(b=>b.setAttribute("aria-checked",b.dataset.k===k));
 const CAMS={flat:{n:"2D",y:0,x:0,z:0},left:{n:"Left",y:16,x:28,z:-1.5},front:{n:"Front",y:0,x:30,z:0},right:{n:"Right",y:-16,x:28,z:1.5},angle:{n:"Angle",y:-10,x:40,z:-5}};
 let cam=CAMS[store.get("ls-cam")]?store.get("ls-cam"):"front",zoom=+store.get("ls-zoom")||100,ghost=+store.get("ls-ghost")||22;
-const THEMES=[["cinematic","Midnight Cinema"],["album","Cover Glow"],["lite","Featherlight"],["dark","Night Shift"],["void","Pitch Black"],["light","Daybreak"],["studio","Studio Grid"]];
+const THEMES=[["cinematic","Midnight Cinema"],["album","Cover Glow"],["lite","Featherlight"],["dark","Night Shift"],["void","Pitch Black"],["light","Daybreak"],["studio","Studio Grid"],["glass","Liquid Glass"]];
 fillMenu($("mTheme"),THEMES,t=>setTheme(t));
 ["mThemeH","mThemeL"].forEach(id=>fillMenu($(id),THEMES,t=>setTheme(t)));   // same theme picker on the home page and the login page
 wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
@@ -4175,7 +4280,8 @@ function custApply(){
 try{avColors()}catch{}set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("ybb")?c.ybb/100:null);set("--ybl",has("ybl")?c.ybl+"px":null);set("--ybz",has("ybz")?c.ybz/100:null);
   set("--vzop",has("vz")?c.vz/100:null);document.body.classList.toggle("vzcust",has("vz"));
   if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
-  set("--flp",has("lines")?c.lines+"%":null);document.documentElement.classList.toggle("nohatch",c.hatch===0);
+  set("--flp",has("lines")?c.lines+"%":null);set("--glt",has("glt")?String(c.glt):null);document.documentElement.classList.toggle("gldark",c.gltint==="dark");
+  try{window.glassSync&&glassSync()}catch{}document.documentElement.classList.toggle("nohatch",c.hatch===0);
   const flat=c.flat===1||c.flat===true;document.documentElement.classList.toggle("flat",flat);
   try{if(flat&&cam!=="flat"){store.set("ls-camprev",cam);setCam("flat")}else if(!flat&&cam==="flat"&&store.get("ls-camprev")){const p=store.get("ls-camprev");store.set("ls-camprev","");setCam(p)}}catch{}
   try{flowSync()}catch{}try{studioSync()}catch{}
@@ -4260,25 +4366,32 @@ const barsEff=()=>bars==="1"||(bars===null&&document.documentElement.dataset.the
 function applyBars(){document.body.classList.toggle("bars1",bars==="1");document.body.classList.toggle("bars0",bars==="0");$("tBars").checked=barsEff()}
 /* Studio Grid is a one-click pack: 2D flat + studio layout + plain black pages. Its own settings are kept separately,
    and whatever you had before comes back when you pick another theme. */
-const STUDIO_KEYS=["flat","layout","homebg","lines","hatch"],STUDIO_DEF={flat:1,layout:"studio",homebg:"plain",lines:null,hatch:null,bgm:"plain"};
+/* one-click theme packs: each one switches several settings at once, keeps its own tweaks,
+   and gives back whatever you had before when you pick another theme */
+const PACKS={
+  studio:{keys:["flat","layout","homebg","lines","hatch"],def:{flat:1,layout:"studio",homebg:"plain",lines:null,hatch:null,bgm:"plain"},prev:"ls-stprev",cfg:"ls-studio"},
+  glass:{keys:["flat","layout","homebg","gltint","glt","glrefr","glchroma"],def:{flat:1,layout:null,homebg:null,gltint:null,glt:null,glrefr:null,glchroma:null,bgm:"cover",font:"inter"},prev:"ls-glprev",cfg:"ls-glass"}};
 const jget=k=>{try{return JSON.parse(store.get(k)||"null")}catch{return null}};
-function studioEnter(){
-  if(jget("ls-stprev"))return;                                   // already in it
-  const prev={bgm:store.get("ls-bgm")||"cover"};STUDIO_KEYS.forEach(k=>prev[k]=cust[k]==null?null:cust[k]);store.set("ls-stprev",JSON.stringify(prev));
-  const cfg=Object.assign({},STUDIO_DEF,jget("ls-studio")||{});
-  STUDIO_KEYS.forEach(k=>{if(cfg[k]==null)delete cust[k];else cust[k]=cfg[k]});store.set("ls-cust",JSON.stringify(cust));
-  try{custApply()}catch{}try{setBgMode(cfg.bgm||"plain")}catch{}
+function packEnter(n){const P=PACKS[n];
+  if(jget(P.prev))return;                                        // already in it
+  const prev={bgm:store.get("ls-bgm")||"cover",font:store.get("ls-font")||"jb"};P.keys.forEach(k=>prev[k]=cust[k]==null?null:cust[k]);store.set(P.prev,JSON.stringify(prev));
+  const cfg=Object.assign({},P.def,jget(P.cfg)||{});
+  P.keys.forEach(k=>{if(cfg[k]==null)delete cust[k];else cust[k]=cfg[k]});store.set("ls-cust",JSON.stringify(cust));
+  try{custApply()}catch{}try{setBgMode(cfg.bgm||"cover")}catch{}
+  if(cfg.font&&cfg.font!==prev.font)setTimeout(()=>{try{setFont(cfg.font)}catch{}},60);
 }
-function studioLeave(){
-  const p=jget("ls-stprev");if(!p)return;
-  const cfg={bgm:store.get("ls-bgm")||"plain"};STUDIO_KEYS.forEach(k=>cfg[k]=cust[k]==null?null:cust[k]);store.set("ls-studio",JSON.stringify(cfg));   // remember your Studio Grid tweaks
-  STUDIO_KEYS.forEach(k=>{if(p[k]==null)delete cust[k];else cust[k]=p[k]});store.set("ls-cust",JSON.stringify(cust));store.set("ls-stprev","");
+function packLeave(n){const P=PACKS[n];
+  const p=jget(P.prev);if(!p)return;
+  const cfg={bgm:store.get("ls-bgm")||P.def.bgm};if(P.def.font)cfg.font=store.get("ls-font")||P.def.font;
+  P.keys.forEach(k=>cfg[k]=cust[k]==null?null:cust[k]);store.set(P.cfg,JSON.stringify(cfg));        // remember your tweaks to this theme
+  P.keys.forEach(k=>{if(p[k]==null)delete cust[k];else cust[k]=p[k]});store.set("ls-cust",JSON.stringify(cust));store.set(P.prev,"");
   try{custApply()}catch{}try{setBgMode(p.bgm||"cover")}catch{}
+  if(P.def.font&&p.font&&p.font!==cfg.font)setTimeout(()=>{try{setFont(p.font)}catch{}},60);
 }
 function setTheme(t){
-  try{if(t==="studio")studioEnter();else studioLeave()}catch{}
-  {const cs=document.getElementById("custStudio");if(cs)cs.hidden=t!=="studio"}
-  document.documentElement.dataset.theme=t;liteFx(t==="lite");applyBars();store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
+  try{Object.keys(PACKS).forEach(n=>{if(n!==t)packLeave(n)});if(PACKS[t])packEnter(t)}catch{}
+  {const cs=document.getElementById("custStudio");if(cs)cs.hidden=t!=="studio"}{const cg=document.getElementById("custGlass");if(cg)cg.hidden=t!=="glass"}
+  document.documentElement.dataset.theme=t;setTimeout(()=>{try{window.glassSync&&glassSync()}catch{}},30);liteFx(t==="lite");applyBars();store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
   clearCv();const cs=getComputedStyle(document.documentElement);themeCols=[cs.getPropertyValue("--v1").trim(),cs.getPropertyValue("--v2").trim()];applyViz();applyCv(songCols);
 }
 function applyCam(){
@@ -5809,6 +5922,17 @@ function spPollSet(){
   const cssv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim()||"#888";
   const hex=c=>{const x=document.createElement("canvas").getContext("2d");x.fillStyle="#000";x.fillStyle=c;const v=x.fillStyle;return v[0]==="#"?v:"#888888"};
 
+  {const gl=sec("liquid glass theme");gl.id="custGlass";gl.hidden=document.documentElement.dataset.theme!=="glass";
+    setting(gl,{title:"about this theme",desc:"Liquid Glass turns the menu bar, player, panels and windows into clear glass with no blur: the edges bend the light, and a glass lens slides between buttons. These settings only apply to Liquid Glass; pick another theme and your old settings come back.",icon:"theme",
+      node:(()=>{const b=el("button","lbtn","Leave Liquid Glass");b.type="button";b.onclick=()=>{setTheme("cinematic");custSync&&custSync()};return b})()});
+    setting(gl,{title:"glass",desc:"Clear glass over light colours, or clear glass over dark ones.",icon:"theme",
+      node:seg([["light","light"],["dark","dark"]],()=>cust.gltint==="dark"?"dark":"light",v=>custSet("gltint",v==="dark"?"dark":null))});
+    slider(gl,"glt",0,50,1,18,v=>v+"%","tint","How much colour the glass has. 0 is completely clear; a little tint helps text stay readable.","cust");
+    toggle(gl,"glrefr",true,"refraction","The edges of the glass bend the light like a real lens (Chrome and Edge; other browsers show clear glass).","flat");
+    toggle(gl,"glchroma",true,"rainbow edges","A thin split of colours where the light bends, like real glass.","theme");
+    setting(gl,{title:"lyrics page",desc:"What shows behind the lyrics in this theme.",icon:"cam",
+      node:seg([["cover","album cover"],["flow","moving colours"],["plain","plain"],["video","video"]],bgMode,setBgMode)});
+  }
   {const st=sec("studio grid theme");st.id="custStudio";st.hidden=document.documentElement.dataset.theme!=="studio";
     setting(st,{title:"about this theme",desc:"Studio Grid packs the flat 2D look, the top-bar layout with faint grid lines and plain almost-black pages into one theme. These settings only apply to Studio Grid; pick another theme and your old settings come back.",icon:"theme",
       node:(()=>{const b=el("button","lbtn","Leave Studio Grid");b.type="button";b.onclick=()=>{setTheme("cinematic");custSync&&custSync()};return b})()});
@@ -6802,6 +6926,126 @@ if(typeof window.toast==="function"){const orig=window.toast;
     window.toast.t=setTimeout(()=>{if(RM){e.hidden=true;return}e.classList.add("out");e._out=setTimeout(()=>{e.hidden=true;e.classList.remove("out")},170)},ms);return r}}
 // "↗" links: the arrow opens up on hover
 document.querySelectorAll("a,button").forEach(a=>{if(a.children.length)return;const t=a.textContent;const m=t.match(/^(.*\S)\s*↗$/);if(m){a.textContent=m[1]+" ";const s=document.createElement("span");s.className="arw";s.textContent="↗";a.append(s)}});
+})();
+</script>
+<script>
+/* Liquid Glass: clear glass panes whose rims bend the light (an SVG displacement map per pane size, Chromium only),
+   and a glass lens that slides, stretches and magnifies between buttons. No blur anywhere. */
+(()=>{
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ua=navigator.userAgentData;
+const CHROMIUM=!!(ua&&ua.brands&&ua.brands.some(b=>/Chromium/.test(b.brand)))||(/Chrome\//.test(navigator.userAgent)&&!/Firefox|FxiOS|CriOS|EdgiOS/.test(navigator.userAgent));   // only Chromium can bend the backdrop with an SVG filter
+const on=()=>document.documentElement.dataset.theme==="glass";
+const refrOn=()=>on()&&CHROMIUM&&!document.documentElement.classList.contains("lowfx")&&!(typeof cust!=="undefined"&&cust&&cust.glrefr===0);
+const chromaOn=()=>!(typeof cust!=="undefined"&&cust&&cust.glchroma===0);
+let svg=null,defs=null;const cache=new Map();let fseq=0;
+function host(){if(svg)return;svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("aria-hidden","true");svg.setAttribute("width","0");svg.setAttribute("height","0");
+  svg.style.cssText="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none";defs=document.createElementNS("http://www.w3.org/2000/svg","defs");svg.append(defs);document.body.append(svg)}
+/* displacement map for a rounded rectangle: near the rim the light is pulled in from further inside (it bends),
+   the middle is left alone, plus an optional touch of magnification */
+function map(w,h,r,bez,mag){
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d"),img=x.createImageData(w,h),d=img.data,hw=w/2,hh=h/2;
+  for(let j=0;j<h;j++){const py=j+.5-hh,qy=Math.abs(py)-(hh-r);
+    for(let i=0;i<w;i++){const px=i+.5-hw,qx=Math.abs(px)-(hw-r);let nx=0,ny=0,sd;
+      if(qx>0&&qy>0){const l=Math.hypot(qx,qy)||1;sd=l-r;nx=qx/l*Math.sign(px);ny=qy/l*Math.sign(py)}
+      else if(qx>qy){sd=qx-r;nx=Math.sign(px)}else{sd=qy-r;ny=Math.sign(py)}
+      const dist=-sd;let dx=0,dy=0;
+      if(dist<bez){const t=1-Math.max(0,dist)/bez,m=t*t;dx=-nx*m;dy=-ny*m}
+      if(mag){dx-=px/hw*mag;dy-=py/hh*mag}
+      const k=(j*w+i)*4;d[k]=128+Math.max(-1,Math.min(1,dx))*127;d[k+1]=128+Math.max(-1,Math.min(1,dy))*127;d[k+2]=128;d[k+3]=255}}
+  x.putImageData(img,0,0);return c.toDataURL();
+}
+function filterFor(w,h,r,bez,S,mag,chroma){
+  w=Math.max(4,Math.round(w));h=Math.max(4,Math.round(h));r=Math.max(0,Math.min(Math.round(r),Math.floor(Math.min(w,h)/2)));bez=Math.max(2,Math.round(bez));S=Math.round(S);
+  const key=[w,h,r,bez,S,mag,chroma?1:0].join("|");let f=cache.get(key);if(f){f.t=Date.now();return f.id}
+  host();const id="lgr"+(++fseq),url=map(w,h,r,bez,mag),NS="http://www.w3.org/2000/svg";
+  const ch=(sc,m,res)=>`<feDisplacementMap in="SourceGraphic" in2="map" scale="${sc}" xChannelSelector="R" yChannelSelector="G" result="d${res}"/><feColorMatrix in="d${res}" type="matrix" values="${m}" result="${res}"/>`;
+  const body=chroma?ch(S,"1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0","r")+ch(Math.round(S*.93),"0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0","g")+ch(Math.round(S*.86),"0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0","b")+
+    `<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/>`
+    :`<feDisplacementMap in="SourceGraphic" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G"/>`;
+  const tmp=document.createElementNS(NS,"svg");
+  tmp.innerHTML=`<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${url}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>${body}</filter>`;
+  defs.append(tmp.firstChild);cache.set(key,{id,t:Date.now()});
+  if(cache.size>48){const old=[...cache.entries()].sort((a,b)=>a[1].t-b[1].t).slice(0,cache.size-40);old.forEach(([k,v])=>{cache.delete(k);const n=document.getElementById(v.id);if(n)n.remove()})}
+  return id;
+}
+const BF="saturate(1.35) brightness(1.03)";
+function setBF(el,v){if(el._bf===v)return;el._bf=v;
+  if(v){el.style.setProperty("backdrop-filter",v,"important");el.style.setProperty("-webkit-backdrop-filter",v,"important")}
+  else{el.style.removeProperty("backdrop-filter");el.style.removeProperty("-webkit-backdrop-filter")}}
+/* which panes bend the light, and how much */
+const PANES=[
+  ["#nav",{min:801,k:.42,s:1.05,mag:.015}],["#bar",{k:.42,s:1.05}],["#mini",{k:.3,s:.9}],["#toast",{k:.34,s:.9}],
+  ["#back",{k:.5,s:.8,mag:.08}],["#follow",{k:.5,s:.8,mag:.08}],["#up",{bez:20,S:20}],["#topbar",{bez:10,S:10}],
+  [".menu",{bez:16,S:16}],["#ctxMenu",{bez:16,S:16}],["dialog[open]",{bez:18,S:18}],["#mega",{bez:14,S:14}]];
+const nested=el=>{for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){const b=getComputedStyle(p).backdropFilter;if(b&&b!=="none")return true}return false};
+function bend(el,o){
+  const w=el.offsetWidth,h=el.offsetHeight;if(!w||!h||!el.getClientRects().length){return}
+  const cs=getComputedStyle(el);if(cs.display==="none"||cs.visibility==="hidden")return;
+  const r=o.pill?h/2:Math.min(parseFloat(cs.borderTopLeftRadius)||0,h/2,w/2);
+  const bez=o.bez||Math.max(6,Math.min(28,h*(o.k||.35))),S=o.S||bez*(o.s||1);
+  if(el._nest==null||!(pass%8))el._nest=nested(el);
+  setBF(el,`url(#${filterFor(w,h,r,bez,S,o.mag||0,chromaOn()&&!el._nest)}) ${BF}`);
+}
+let pass=0;
+function panes(){
+  const go=refrOn();pass++;
+  for(const [sel,o] of PANES){document.querySelectorAll(sel).forEach(el=>{
+    if(!go||(o.min&&innerWidth<o.min)||el.hidden){if(el._bf)setBF(el,"");return}
+    if(el.id==="up"&&document.body.classList.contains("sfocus")){setBF(el,"none");return}
+    try{bend(el,o)}catch{}})}
+}
+/* ---------- the lens ---------- */
+const lenses=[];
+function makeLens(hostEl,itemSel,activeFn,opt={}){
+  if(hostEl._lens)return hostEl._lens;
+  const L=document.createElement("i");L.className="lens"+(opt.fixed?" lensfx":"");L.setAttribute("aria-hidden","true");(opt.fixed?document.body:hostEl).append(L);
+  const st={host:hostEl,L,cur:null,box:null};hostEl._lens=st;lenses.push(st);
+  const rectOf=b=>{const r=b.getBoundingClientRect(),px=opt.padX??4,py=opt.padY??4;
+    if(opt.fixed)return {x:r.left-px,y:r.top-py,w:r.width+px*2,h:r.height+py*2};
+    const hr=hostEl.getBoundingClientRect();
+    return {x:r.left-hr.left+hostEl.scrollLeft-px-hostEl.clientLeft,y:r.top-hr.top+hostEl.scrollTop-py-hostEl.clientTop,w:r.width+px*2,h:r.height+py*2}};
+  const tf=b=>`translate(${b.x}px,${b.y}px)`;
+  st.move=(b,instant)=>{
+    if(!on()||!b||!b.getClientRects().length){st.cur=null;st.box=null;L.classList.remove("on");return}
+    const nb=rectOf(b);if(!nb.w||!nb.h)return;
+    const was=st.box,show=!L.classList.contains("on");
+    L.style.width=nb.w+"px";L.style.height=nb.h+"px";
+    setBF(L,refrOn()?`url(#${filterFor(nb.w,nb.h,nb.h/2,nb.h*.3,nb.h*.32,.05,chromaOn()&&!!opt.fixed)}) saturate(1.25) brightness(1.05)`:"");
+    L.style.transform=tf(nb);st.box=nb;st.cur=b;L.classList.add("on");
+    if(was&&!show&&!instant&&!RM&&(Math.abs(was.x-nb.x)>2||Math.abs(was.y-nb.y)>2)){   // liquid: it stretches along the way and settles with a little wobble
+      const mx=(was.x+nb.x)/2,my=(was.y+nb.y)/2,dist=Math.hypot(nb.x-was.x,nb.y-was.y),sx=1+Math.min(.38,dist/380),sy=1-Math.min(.18,dist/850);
+      try{L.animate([{transform:tf(was)},{transform:`translate(${mx}px,${my}px) scale(${sx},${sy})`,offset:.42},{transform:tf(nb)+" scale(.97,1.03)",offset:.78},{transform:tf(nb)}],{duration:560,easing:"cubic-bezier(.3,1.25,.45,1)"})}catch{}
+    }
+  };
+  st.rest=()=>st.move(activeFn&&activeFn(),false);
+  hostEl.addEventListener("pointerover",e=>{if(!on()||e.pointerType==="touch")return;const b=e.target.closest(itemSel);if(b&&hostEl.contains(b)&&b!==st.cur)st.move(b)});
+  hostEl.addEventListener("pointerleave",()=>{if(on())setTimeout(st.rest,60)});
+  hostEl.addEventListener("pointerdown",e=>{if(!on()||RM)return;const b=e.target.closest(itemSel);if(!b||!hostEl.contains(b))return;if(b!==st.cur)st.move(b);
+    if(st.box)try{L.animate([{transform:tf(st.box)},{transform:tf(st.box)+" scale(1.16,1.1)"},{transform:tf(st.box)}],{duration:440,easing:"cubic-bezier(.3,1.5,.5,1)"})}catch{}});
+  hostEl.addEventListener("click",()=>setTimeout(()=>{if(on()&&!hostEl.matches(":hover"))st.rest()},40));
+  return st;
+}
+const navActive=()=>{const h=$("home"),b=h&&!h.hidden?$("nvHome"):null;document.querySelectorAll("#nav .nv.cur").forEach(x=>x!==b&&x.classList.remove("cur"));if(b)b.classList.add("cur");return b};
+const pick=(hostEl,sel)=>()=>hostEl.querySelector(sel);
+function lensScan(){
+  const nav=$("nav");if(nav&&innerWidth>800)makeLens(nav,".nv",navActive,{padX:3,padY:3,fixed:1});
+  document.querySelectorAll(".cseg").forEach(h=>makeLens(h,"button",pick(h,'button[aria-pressed="true"]'),{padX:0,padY:0}));
+  const t=$("srTabs");if(t)makeLens(t,"button",pick(t,'button[aria-selected="true"]'),{padX:0,padY:0});
+  lenses.forEach(l=>{if(!l.host.isConnected)return;const vis=l.host.getClientRects().length&&getComputedStyle(l.host).visibility!=="hidden";
+    if(!vis||(innerWidth<=800&&l.host.id==="nav")){l.L.classList.remove("on");l.box=null;l.cur=null;return}if(!l.host.matches(":hover"))l.rest()});
+}
+function sync(){
+  if(on()){lensScan();panes()}
+  else{lenses.forEach(l=>{l.L.classList.remove("on");l.box=null;setBF(l.L,"")});panes()}
+}
+window.glassSync=sync;
+let wasOn=false;
+setInterval(()=>{const o=on();if((o||wasOn)&&!document.hidden){sync()}wasOn=o},800);
+const soon=()=>{if(on()){setTimeout(sync,40);setTimeout(sync,360)}};
+document.addEventListener("click",soon,true);document.addEventListener("focusin",()=>{if(on())setTimeout(panes,0)},true);document.addEventListener("focusout",()=>{if(on())setTimeout(panes,30)},true);document.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="Enter")soon()},true);
+let rz=0;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{lenses.forEach(l=>l.box=null);sync()},150)});
+setTimeout(sync,600);
 })();
 </script>
 </body>
