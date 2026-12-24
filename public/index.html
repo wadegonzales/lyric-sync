@@ -156,8 +156,8 @@ body.nolyr .lbx,body.nolyr #film,body.nolyr #persp,body.nolyr #chNow,body.nolyr 
 .cust input[type=range]{touch-action:none}
 .cust.peek{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
 .cust.peek::backdrop{background:transparent!important;backdrop-filter:none!important}
-.cust.peek .dh,.cust.peek section>*{opacity:.1;pointer-events:none}
-.cust.peek section>.peeking{opacity:1;background:var(--bg);border-radius:10px;padding:8px 10px;box-shadow:0 10px 34px #000c,0 0 0 1px var(--line)}
+.cust.peek .dh,.cust.peek section>h3,.cust.peek .cbin>*{opacity:.1;pointer-events:none}
+.cust.peek .cbin>.peeking{opacity:1;background:var(--bg);border-radius:10px;padding:8px 10px;box-shadow:0 10px 34px #000c,0 0 0 1px var(--line)}
 body.vzcust #viz{opacity:var(--vzop)!important}
 #curfx{display:none!important}body.fx,body.fx *{cursor:auto!important}
 body.nograin #grain{display:none!important}body.nocur #curfx{display:none!important}
@@ -1570,8 +1570,18 @@ html.gldark[data-theme=glass] :is(#home .card,#home .songs .item):hover{backgrou
 .cust .csh:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 .cust .csh i{width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .25s var(--ios,ease)}
 .cust .csec.shut .csh i{transform:rotate(-45deg)}
-.cust .csec.shut>:not(h3){display:none!important}
-.cust .csec>.cset:last-child{padding-bottom:22px}
+/* open / close: the group slides open to its own height and the rows fade and drift in */
+.cust .cbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .42s cubic-bezier(.2,.8,.2,1)}
+.cust .csec.shut>.cbody{grid-template-rows:0fr}
+.cust .cbin{min-height:0;overflow:hidden}
+.cust .cbin>*{transition:opacity .32s ease,transform .42s cubic-bezier(.2,.8,.2,1)}
+.cust .csec.shut .cbin>*{opacity:0;transform:translateY(-8px)}
+.cust .csec:not(.shut) .cbin>:nth-child(2){transition-delay:.03s}.cust .csec:not(.shut) .cbin>:nth-child(3){transition-delay:.06s}.cust .csec:not(.shut) .cbin>:nth-child(4){transition-delay:.09s}.cust .csec:not(.shut) .cbin>:nth-child(n+5){transition-delay:.12s}
+.cust .csec.shut .cbin{visibility:hidden;transition:visibility 0s .42s}
+.cust .cbin>.cset:last-child{padding-bottom:22px}
+.cust .csh,.cust .csh:hover,.cust .csh:active{background:none!important;box-shadow:none!important;transform:none!important}.cust .csh::before,.cust .csh::after{display:none!important}
+.cust .csh:hover{color:color-mix(in srgb,var(--acc) 80%,var(--text))}
+@media(prefers-reduced-motion:reduce){.cust .cbody,.cust .cbin>*,.cust .cust .csec.shut .cbin{transition:none!important}}
 /* every control fills the right-hand column, so all sliders line up at the same width */
 .cust .cr{width:100%}
 .cust .csl,.cust .cr>.zoom{display:flex!important;align-items:center;gap:12px;width:100%}
@@ -6056,6 +6066,7 @@ function spPollSet(){
   const nl=el("button","lbtn","show only the cover");nl.type="button";nl.onclick=()=>{dlg.close();setAlbum(true)};
   setting(s,{title:"no-lyrics mode",desc:"Hides the lyrics and shows the big cover with the title and the seek bar in the middle.",icon:"card",node:nl});
 
+  B.querySelectorAll("section.csec").forEach(sc=>{const body=el("div","cbody"),inner=el("div","cbin");[...sc.children].filter(c=>c.tagName!=="H3").forEach(c=>inner.append(c));body.append(inner);sc.append(body)});
   const sync=()=>{redraw.forEach(f=>f());gshow();mark($("mTheme"),document.documentElement.dataset.theme);mark($("mFont"),fontK);mark($("mCam"),cam);mark($("mStyle"),style);markVis()};
   const open=()=>{closeMenus();dlg.showModal();sync();FONTS.forEach(loadFont)};
   $("bCust").innerHTML=IC.cust;$("bCust").onclick=open;$("bCustH").firstChild.innerHTML=IC.cust;$("bCustH").onclick=open;
@@ -6072,7 +6083,7 @@ function spPollSet(){
   });
   /* hold a slider: fade the window so the lyrics behind it show the change */
   let peekT=0;
-  const peekOn=elm=>{const r=elm.closest("section>*");if(!r)return;dlg.querySelectorAll(".peeking").forEach(x=>x.classList.remove("peeking"));r.classList.add("peeking");dlg.classList.add("peek")};
+  const peekOn=elm=>{const r=elm.closest(".cbin>*");if(!r)return;dlg.querySelectorAll(".peeking").forEach(x=>x.classList.remove("peeking"));r.classList.add("peeking");dlg.classList.add("peek")};
   const peekOff=()=>{clearTimeout(peekT);dlg.classList.remove("peek");dlg.querySelectorAll(".peeking").forEach(x=>x.classList.remove("peeking"))};
   dlg.addEventListener("pointerdown",e=>{if(e.target.matches&&e.target.matches('input[type=range]'))peekOn(e.target)},true);
   ["pointerup","pointercancel","touchend","touchcancel"].forEach(t=>addEventListener(t,peekOff,true));addEventListener("blur",peekOff);
