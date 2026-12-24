@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>try{const h=document.documentElement,t=localStorage.getItem("ls-theme"),c=JSON.parse(localStorage.getItem("ls-cust")||"{}")||{};if(t)h.dataset.theme=t;
-  if(c.layout==="studio")h.classList.add("studio","glin");if(c.flat===1||c.flat===true)h.classList.add("flat");if(c.homebg==="plain")h.classList.add("plainbg");if(c.gltint==="dark")h.classList.add("gldark")}catch(e){}</script>
+<script>try{const h=document.documentElement,c=JSON.parse(localStorage.getItem("ls-cust")||"{}")||{};let t=localStorage.getItem("ls-theme");
+  if(t==="studio"){c.layout="studio";c.flat=1;c.homebg="plain"}if(t==="light"&&c.mode==null)c.mode="light";if(/^(void|dark|light|studio)$/.test(t||""))t="cinematic";if(t)h.dataset.theme=t;
+  const lt=c.mode==="light"||(c.mode==="system"&&matchMedia("(prefers-color-scheme: light)").matches);if(lt&&t!=="glass")h.classList.add("lm");if(!lt)h.classList.add("gldark");
+  if(c.layout==="studio")h.classList.add("studio","glin");if(c.flat===1||c.flat===true)h.classList.add("flat");if(c.homebg==="plain")h.classList.add("plainbg");if(c.amb!==1)h.classList.add("still")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lyricode</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -23,13 +25,9 @@
 [data-theme=lite] .bg,[data-theme=lite] body::after,[data-theme=lite] #curfx,[data-theme=lite] #bgLogo,[data-theme=lite] #film,[data-theme=lite] .lbx,[data-theme=lite] #cvbg,[data-theme=lite] #viz{display:none!important}
 [data-theme=lite] *,[data-theme=lite] *::before,[data-theme=lite] *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;text-shadow:none!important;box-shadow:none!important;animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}
 [data-theme=lite] #screen{transform:translate(-50%,-50%)!important;perspective:none!important}
-/* very dark: pure black, only the text carries a soft glow */
-[data-theme=void]{--bg:#000;--text:#e6e6e6;--dim:#5c5c5c;--line:#242424;--panel:#000;--barbg:#000;--err:#ff8f7a;
-  --tsh:0 0 7px color-mix(in srgb,currentColor 30%,transparent)}
-[data-theme=void] .bg,[data-theme=void] body::after{display:none}
-[data-theme=studio]{--bg:#121212;--text:#f2f2f2;--dim:#a7a7a7;--line:#282828;--panel:#181818;--barbg:#121212;--err:#ff8f7a;--acc:#1ed760;--v1:#1ed760;--v2:#535353;--tsh:none}
-[data-theme=light]{--bg:#edf1ee;--text:#1f1f1f;--dim:#8a8f8c;--acc:#0066b8;--line:#c9d4ce;--fn:#795e26;--str:#a31515;--pu:#3b3b3b;--cmt:#008000;
-  --b1:#bfe3cf;--b2:#ecdca8;--b3:#c3cdf0;--vig:#dfe6e2;--panel:#ffffffb0;--barbg:#edf1eef0;--err:#b3412c;color-scheme:light}
+html.lm{--bg:#f3efe7;--text:#221f1a;--dim:#7c766b;--acc:#a8661f;--line:#dcd4c6;--fn:#795e26;--str:#a31515;--pu:#3b3b3b;--cmt:#5f7a3e;
+  --b1:#cfe4e3;--b2:#f2d6b4;--b3:#dcdde8;--vig:#e8e2d6;--panel:#fffdf8;--barbg:#f3efe7;--err:#b3412c;--tsh:none;--bloom:none;--v1:#a8661f;--v2:#5f8f9a;color-scheme:light}
+html.lm .bg i{opacity:.55}
 h1{text-shadow:var(--tsh)}
 /* library + save option */
 #intro{overflow:auto}
@@ -218,10 +216,8 @@ h1::after{content:'';display:inline-block;width:.5ch;height:.85em;margin-left:.1
 #lines{list-style:none;margin:0;padding:0 4vw;position:absolute;top:50%;left:0;right:0}
 .ln.on .code{text-shadow:var(--bloom)}
 :root{--bloom:0 0 24px color-mix(in srgb,var(--text) 40%,transparent)}
-[data-theme=light]{--bloom:none}
+html.lm{--bloom:none}
 /* film texture on the dark themes too: vignette + 24 fps grain (letterbox stays cinematic-only) */
-[data-theme=dark] #film{display:block}
-[data-theme=dark] .lbx{display:none}
 #grain{opacity:.11}
 
 #lock{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:var(--bg)}
@@ -235,7 +231,7 @@ h1::after{content:'';display:inline-block;width:.5ch;height:.85em;margin-left:.1
   object-fit:cover;opacity:.3;filter:blur(26px) saturate(1.15);mix-blend-mode:screen;
   -webkit-mask-image:radial-gradient(closest-side,#000 42%,rgba(0,0,0,.55) 68%,transparent 100%);mask-image:radial-gradient(closest-side,#000 42%,rgba(0,0,0,.55) 68%,transparent 100%);
   animation:logoFloat 26s ease-in-out infinite alternate,logoGlow 7s ease-in-out infinite}
-[data-theme=light] .lkLogo{mix-blend-mode:multiply;opacity:.16;animation-name:logoFloat;filter:blur(26px) invert(1)}
+html.lm .lkLogo{mix-blend-mode:multiply;opacity:.16;animation-name:logoFloat;filter:blur(26px) invert(1)}
 [data-theme=lite] .lkbg{display:none}
 @media(max-width:800px){.lkLogo{opacity:.26;width:max(150vw,100vh);height:max(150vw,100vh);margin:calc(max(150vw,100vh) / -2) 0 0 calc(max(150vw,100vh) / -2)}}
 @media(prefers-reduced-motion:reduce){.lkLogo{animation:none}}
@@ -278,11 +274,9 @@ button:hover,button:focus-visible{border-color:var(--acc);outline:none}
 /* spectrum background (blurred, reacts to the audio) */
 :root{--v1:#2f7fd0;--v2:#3fa575}
 [data-theme=cinematic]{--v1:#1f8a9a;--v2:#e0a04f}
-[data-theme=void]{--v1:#46557a;--v2:#cfcfcf}
-[data-theme=light]{--v1:#6fa0e0;--v2:#e0a860}
+html.lm{--v1:#6fa0e0;--v2:#e0a860}
 #viz{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;filter:blur(26px) saturate(1.25);opacity:.75;mix-blend-mode:screen}
-[data-theme=void] #viz{opacity:.55}
-[data-theme=light] #viz{mix-blend-mode:multiply;opacity:.45}
+html.lm #viz{mix-blend-mode:multiply;opacity:.45}
 #follow{position:fixed;right:16px;bottom:76px;z-index:5}
 
 /* ===== v5 additions ===== */
@@ -486,8 +480,7 @@ dialog[open]::backdrop{animation:pop .2s steps(4)}
 @media (pointer:coarse){button,.ib,.songs .ico{min-height:38px}.songs .play{min-height:56px}}
 /* ===== v9: Spotify-style home + visual modes ===== */
 #viz[data-m]:not([data-m=aurora]){filter:blur(.7px) saturate(1.25);opacity:.8}
-[data-theme=void] #viz[data-m]:not([data-m=aurora]){opacity:.65}
-[data-theme=light] #viz[data-m]:not([data-m=aurora]){opacity:.55}
+html.lm #viz[data-m]:not([data-m=aurora]){opacity:.55}
 #viz[data-m=orb][data-m],#viz[data-m=mist][data-m]{filter:blur(26px) saturate(1.3)!important;opacity:.95}
 #viz[data-m=veil][data-m],#viz[data-m=horizon][data-m]{filter:blur(12px) saturate(1.25)!important;opacity:.9}
 #viz[data-m=thin][data-m]{filter:none!important;opacity:.9}
@@ -702,7 +695,7 @@ dialog.closing::backdrop{opacity:0;transition:opacity .26s var(--ios)}
   --b3bg:linear-gradient(180deg,var(--b3a),var(--b3b));--b3bgH:linear-gradient(180deg,color-mix(in srgb,var(--text) 22%,var(--bg)),color-mix(in srgb,var(--text) 8%,var(--bg)));
   --b3sh:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.28),0 3px 0 var(--b3e),0 9px 16px rgba(0,0,0,.42);
   --b3shA:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(0,0,0,.3),0 0 0 var(--b3e),0 2px 5px rgba(0,0,0,.5)}
-[data-theme=light]{--b3a:color-mix(in srgb,#fff 70%,var(--bg));--b3b:color-mix(in srgb,#000 7%,var(--bg));--b3e:color-mix(in srgb,#000 28%,var(--bg));
+html.lm{--b3a:color-mix(in srgb,#fff 70%,var(--bg));--b3b:color-mix(in srgb,#000 7%,var(--bg));--b3e:color-mix(in srgb,#000 28%,var(--bg));
   --b3sh:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(0,0,0,.08),0 3px 0 var(--b3e),0 9px 14px rgba(0,0,0,.18);--b3shA:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 var(--b3e),0 2px 4px rgba(0,0,0,.2)}
 button:not(.open,.play,[id=bcInfo],.menu>button),#bar .ib,#bar .menu .ib,.card .ico,.songs .ico,.sec button,.nv{border:0;background:var(--b3bg);box-shadow:var(--b3sh)}
 button:not(.open,.play,[id=bcInfo],.menu>button):hover,#bar .ib:hover,#bar .menu .ib:hover,.card .ico:hover,.songs .ico:hover,.sec button:hover,.nv:hover{background:var(--b3bgH)}
@@ -716,7 +709,7 @@ button.pri{color:var(--acc)}
 #intro{display:block;padding:0;overflow:hidden;perspective:1400px}
 #bgLogo{position:absolute;right:-10vmin;bottom:-14vmin;width:80vmin;height:80vmin;object-fit:cover;opacity:.34;filter:blur(9px) saturate(1.1);mix-blend-mode:screen;pointer-events:none;
   -webkit-mask-image:radial-gradient(closest-side,#000 38%,transparent 100%);mask-image:radial-gradient(closest-side,#000 38%,transparent 100%)}
-[data-theme=light] #bgLogo{mix-blend-mode:multiply;opacity:.2;filter:blur(9px) invert(1)}
+html.lm #bgLogo{mix-blend-mode:multiply;opacity:.2;filter:blur(9px) invert(1)}
 #home{position:absolute;inset:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:122px max(24px,calc((100vw - 1100px) / 2)) 64px;overflow:auto}
 #home>*{max-width:none}
 .foot{margin:44px 0 0;font-size:12px}.foot a{color:color-mix(in srgb,var(--text) 65%,transparent);text-decoration:none}.foot a:hover{color:var(--acc)}
@@ -772,7 +765,7 @@ button.pri{color:var(--acc)}
 
 /* ===== v14: no boxes. Just the icon itself, 3D, tilting and glowing ===== */
 :root{--i3a:color-mix(in srgb,var(--acc) 62%,#000);--i3b:color-mix(in srgb,var(--acc) 34%,#000);--glow:color-mix(in srgb,var(--acc) 60%,transparent)}
-[data-theme=light]{--i3a:color-mix(in srgb,var(--acc) 50%,#fff);--i3b:color-mix(in srgb,#000 30%,#fff)}
+html.lm{--i3a:color-mix(in srgb,var(--acc) 50%,#fff);--i3b:color-mix(in srgb,#000 30%,#fff)}
 .ib,.nv,.card .ico,.songs .ico,.sec button,button.back3d,#nvHome,#nvSearch{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline-offset:6px}
 .ib,.nv,.card .ico,.songs .ico,.sec button{width:auto;height:auto;min-width:34px;min-height:34px;padding:6px;display:inline-grid;place-items:center;color:color-mix(in srgb,var(--text) 88%,transparent);
   text-shadow:1px 1px 0 var(--i3a),2px 2px 0 var(--i3b),0 4px 6px rgba(0,0,0,.6);transition:color .3s var(--ios),text-shadow .35s var(--ios),transform .5s var(--spring)}
@@ -829,7 +822,7 @@ button.pri{color:var(--acc)}
   -webkit-mask-composite:source-in;mask-composite:intersect;           /* the four sides fade out softly, so the picture has no hard edge and no corners */
 filter:blur(var(--cvblur,42px)) saturate(var(--cvsat,1.4)) brightness(var(--cvbr,.5));opacity:0;pointer-events:none;transition:opacity 1.4s var(--ios),background-image .6s}
 body.hascv #cvbg{opacity:var(--cvop,.85)}
-[data-theme=light] #cvbg{filter:blur(var(--cvblur,42px)) saturate(var(--cvsat,1.2)) brightness(var(--cvbr,1.15));opacity:0}[data-theme=light].hascv #cvbg,[data-theme=light] body.hascv #cvbg{opacity:var(--cvop,.5)}
+html.lm #cvbg{filter:blur(var(--cvblur,42px)) saturate(var(--cvsat,1.2)) brightness(var(--cvbr,1.15));opacity:0}html.lm.hascv #cvbg,html.lm body.hascv #cvbg{opacity:var(--cvop,.5)}
 /* YouTube's own player must stay visible */
 #ytbox{position:fixed;left:-300px;top:0;z-index:9;opacity:0;pointer-events:none;width:248px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);background:#000;transition:opacity .5s var(--ios),transform .6s var(--spring)}
 #ytbox[hidden]{display:none}#ytp,#ytp iframe{width:100%;height:100%;display:block;border:0}
@@ -856,7 +849,7 @@ body.idle.ytshow #ytbox{opacity:0;pointer-events:none}
 /* ===== v17: the whole player takes its colours from the album ===== */
 html.cvtheme{--text:color-mix(in srgb,var(--acc) 14%,#f4f0ea);--dim:color-mix(in srgb,var(--acc) 26%,#808080);--cmt:color-mix(in srgb,var(--a2) 78%,#fff);--line:color-mix(in srgb,var(--acc) 22%,#171717);
   --bloom:0 0 26px color-mix(in srgb,var(--acc) 48%,transparent)}
-html.cvtheme[data-theme=light]{--text:color-mix(in srgb,var(--acc) 38%,#101010);--dim:color-mix(in srgb,var(--acc) 30%,#777);--cmt:color-mix(in srgb,var(--a2) 70%,#222)}
+html.cvtheme.lm{--text:color-mix(in srgb,var(--acc) 38%,#101010);--dim:color-mix(in srgb,var(--acc) 30%,#777);--cmt:color-mix(in srgb,var(--a2) 70%,#222)}
 html.cvtheme body,html.cvtheme .lbx,html.cvtheme #bar{transition:color .8s var(--ios),background-color .8s var(--ios),border-color .8s var(--ios)}
 html.cvtheme #bar{border-color:color-mix(in srgb,var(--acc) 30%,var(--line))}
 html.cvtheme .seek::-webkit-slider-thumb,html.cvtheme input[type=range]{accent-color:var(--acc)}
@@ -968,7 +961,7 @@ body.sfocus #nav,body.sfocus #mini,body.sfocus #bar{opacity:.12;pointer-events:n
   animation:logoFloat 26s ease-in-out infinite alternate,logoGlow 7s ease-in-out infinite}
 @keyframes logoFloat{0%{transform:translate(-3%,-2%) scale(1) rotate(-1.5deg)}50%{transform:translate(2%,2.5%) scale(1.07) rotate(.8deg)}100%{transform:translate(3%,-1.5%) scale(1.12) rotate(1.8deg)}}
 @keyframes logoGlow{0%,100%{opacity:.28;filter:blur(28px) saturate(1.05) brightness(.95)}50%{opacity:.42;filter:blur(22px) saturate(1.3) brightness(1.2)}}
-[data-theme=light] #bgLogo{mix-blend-mode:multiply;opacity:.16;animation-name:logoFloat;filter:blur(26px) invert(1)}
+html.lm #bgLogo{mix-blend-mode:multiply;opacity:.16;animation-name:logoFloat;filter:blur(26px) invert(1)}
 #home,#nav{position:absolute}#home{z-index:1}
 @media(prefers-reduced-motion:reduce){#bgLogo{animation:none}}
 @media(max-width:800px){#bgLogo{opacity:.26;width:max(150vw,100vh);height:max(150vw,100vh);margin:calc(max(150vw,100vh) / -2) 0 0 calc(max(150vw,100vh) / -2)}}
@@ -1146,14 +1139,14 @@ body.bars1 #film{display:block}body.bars1 .lbx.t,body.bars1 .lbx.b{display:block
 .qrow .grip{width:34px!important;opacity:.8!important;cursor:grab;touch-action:none}.qrow .grip svg{width:18px!important;height:18px!important}
 
 /* glass + grain: every window, menu, the queue and the toasts are frosted glass with a fine film grain */
-:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+:root{--grain:none}
 dialog,.menu,#qDlg,#hand,#toast{background-color:color-mix(in srgb,var(--bg) 72%,transparent)!important;background-image:var(--grain),linear-gradient(155deg,#ffffff14,#ffffff03 40%,#00000022);background-size:180px 180px,100% 100%;background-blend-mode:soft-light,normal;-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid color-mix(in srgb,var(--text) 14%,transparent);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff06,0 24px 70px #000a}
 .menu{background-color:color-mix(in srgb,var(--bg) 82%,transparent)!important}
 dialog::backdrop{background:radial-gradient(ellipse at center,#00000066,#000000cc);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .cust .menu.keep{background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:0}
 [data-theme=lite] dialog,[data-theme=lite] .menu,[data-theme=lite] #qDlg,[data-theme=lite] #hand,[data-theme=lite] #toast{background:var(--bg)!important;background-image:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 24px #000a}
 [data-theme=lite] dialog::backdrop{background:#000c;backdrop-filter:none}
-[data-theme=light] dialog,[data-theme=light] .menu,[data-theme=light] #qDlg{background-blend-mode:multiply,normal}
+html.lm dialog,html.lm .menu,html.lm #qDlg{background-blend-mode:multiply,normal}
 
 /* icon buttons: just the icon, with a small label that appears below it on hover / focus */
 .lbtn.ico{position:relative;display:inline-grid!important;place-items:center;width:46px!important;min-width:46px;height:42px;padding:0!important;gap:0;font-size:0!important;overflow:visible}
@@ -1330,7 +1323,7 @@ body.trOn [data-style=type] .ln .trl{display:block}
 @media(prefers-reduced-motion:reduce){#av.avIn *,#av.avOut,#av .avc .cv,#msBody>*,.ms-tr,.ms-card,.pk-l li{animation:none!important}}
 #flowBg{position:fixed;z-index:0;pointer-events:none;animation:fadeIn .8s var(--ios) both}#flowBg[hidden]{display:none}
 #flowBg::after{background:radial-gradient(120% 90% at 50% 50%,rgba(4,3,8,.25) 0,rgba(4,3,8,.55) 70%,rgba(4,3,8,.75) 100%)}
-[data-theme=light] #flowBg{background:#f4f1f8}[data-theme=light] #flowBg i{opacity:.55}[data-theme=light] #flowBg::after{background:none}
+html.lm #flowBg{background:#f4f1f8}html.lm #flowBg i{opacity:.55}html.lm #flowBg::after{background:none}
 @media(prefers-reduced-motion:reduce){#flowBg i{animation:none}}
 
 /* ---------- 2D / flat design: no extrusions, bevels, glows or tilts anywhere ---------- */
@@ -1353,7 +1346,7 @@ html.flat .ln.on .w.on{transform:none!important}
 html.flat #av .avCard::before,html.flat #av .avCard::after{opacity:.6}
 html.flat .ms-play,html.flat .pk-p{box-shadow:none!important}
 /* ---------- plain black background (like Spotify) for the main page and/or the lyrics page ---------- */
-html.plainbg:not([data-theme=light]){--bg:#121212;--panel:#181818;--line:#282828}
+html.plainbg:not(.lm){--bg:#121212;--panel:#181818;--line:#282828}
 html.plainbg body{background:var(--bg)!important;background-image:none!important}
 html.plainbg .bg,html.plainbg #bgLogo,html.plainbg #flowBg,html.plainbg #cvbg,html.plainbg #grain,html.plainbg #viz{display:none!important}
 html.plainbg body::after,html.plainbg body::before{background:none!important;background-image:none!important}html.plainbg #film{background:none!important}html.plainbg .lbx{display:none!important}
@@ -1428,15 +1421,10 @@ html.studio #ytHome .item,html.studio #srTabs button{border-radius:0!important}
 @media(min-width:861px) and (max-width:1100px){html.studio #home #hero{grid-column:1/10}html.studio #home::after{grid-column:10/13}}
 html.nohatch #home::after{background:none!important}
 /* Studio Grid: no film grain anywhere, and the controls, menus and windows are clean solid panels instead of grainy glass */
-[data-theme=studio]{--grain:none}
-[data-theme=studio] #film,[data-theme=studio] #grain{display:none!important}
-[data-theme=studio] dialog,[data-theme=studio] .menu,[data-theme=studio] #qDlg,[data-theme=studio] #hand,[data-theme=studio] #toast{background-image:none!important;background-color:var(--panel)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 18px 50px #0009!important;border-color:var(--line)!important}
-[data-theme=studio] #bar{background:var(--panel)!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:var(--line)!important;box-shadow:none!important}
-[data-theme=studio] #bar::before,[data-theme=studio] #bar::after{background-image:none!important}
 
 /* perf: blur baked into small canvases/images once, instead of live CSS blur on full-screen layers every frame */
 html.lgpre #bgLogo,html.lgpre .lkLogo{filter:none;-webkit-mask-image:none;mask-image:none;mix-blend-mode:normal;will-change:transform,opacity;animation:logoFloat 26s ease-in-out infinite alternate,logoGlowO 7s ease-in-out infinite}
-html.lgpre[data-theme=light] #bgLogo,html.lgpre[data-theme=light] .lkLogo{filter:invert(1);mix-blend-mode:multiply;animation:logoFloat 26s ease-in-out infinite alternate}
+html.lgpre.lm #bgLogo,html.lgpre.lm .lkLogo{filter:invert(1);mix-blend-mode:multiply;animation:logoFloat 26s ease-in-out infinite alternate}
 @keyframes logoGlowO{0%,100%{opacity:.28}50%{opacity:.42}}
 @media(prefers-reduced-motion:reduce){html.lgpre #bgLogo,html.lgpre .lkLogo{animation:none}}
 html.cvpre #cvbg{filter:none!important;background-image:none!important;-webkit-mask-image:none!important;mask-image:none!important}
@@ -1464,7 +1452,7 @@ html.covered .bg,html.covered #cvbg,html.covered #grain{display:none!important}
 @keyframes srIn{from{opacity:0;transform:translateY(10px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 .arw{display:inline-block;transition:transform .3s var(--spring,ease)}a:hover .arw,button:hover .arw{transform:translate(2px,-2px)}
 :root{--ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3l2.4 2.4 5.2-5.4' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-[data-theme=light]{--ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3l2.4 2.4 5.2-5.4' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html.lm{--ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.3l2.4 2.4 5.2-5.4' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .chk input[type=checkbox],.tg input[type=checkbox],.pk-all input[type=checkbox],.pk-l input[type=checkbox],.bm.pick input[type=checkbox]{-webkit-appearance:none;appearance:none;width:17px;height:17px;flex:none;margin:0;border:1.5px solid color-mix(in srgb,var(--text) 42%,transparent);border-radius:5px;background:transparent;cursor:pointer;transition:background-color .18s,border-color .18s,transform .15s}
 .chk input[type=checkbox]:active,.tg input[type=checkbox]:active{transform:scale(.9)}
 .chk input[type=checkbox]:checked,.tg input[type=checkbox]:checked,.pk-all input[type=checkbox]:checked,.pk-l input[type=checkbox]:checked,.bm.pick input[type=checkbox]:checked{border-color:var(--acc);background:linear-gradient(var(--acc),var(--acc)) 20px 0/100% 100% no-repeat,var(--ck) center/12px 12px no-repeat,var(--acc);animation:ckDraw .34s ease-out}
@@ -1574,6 +1562,56 @@ html.gldark[data-theme=glass] :is(#home .card,#home .songs .item):hover{backgrou
 [data-theme=glass] #sfMenu button{background:var(--gl-in)!important;border:1px solid var(--gl-in-bd)!important;border-radius:999px!important;box-shadow:inset 0 1px 0 var(--gl-rim2),0 2px 6px rgba(0,0,0,.06)!important}
 [data-theme=glass] #sfMenu button[aria-pressed=true],[data-theme=glass] #sfMenu button.on{background:var(--acc)!important;color:#fff!important;border-color:transparent!important}
 @media(prefers-reduced-motion:reduce){.lens{transition:none}[data-theme=glass] #nav{animation:none!important}}
+
+/* ---------- customize window: collapsible groups, tidy rows ---------- */
+.cust section.csec{padding:0;border-top:1px solid var(--line)}.cust section.csec:first-child{border-top:0}
+.cust h3{margin:0!important}
+.cust .csh{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;padding:18px 2px;cursor:pointer;font:600 13px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.cust .csh:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.cust .csh i{width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .25s var(--ios,ease)}
+.cust .csec.shut .csh i{transform:rotate(-45deg)}
+.cust .csec.shut>:not(h3){display:none!important}
+.cust .csec>.cset:last-child{padding-bottom:22px}
+/* every control fills the right-hand column, so all sliders line up at the same width */
+.cust .cr{width:100%}
+.cust .csl,.cust .cr>.zoom{display:flex!important;align-items:center;gap:12px;width:100%}
+.cust .csl input[type=range],.cust .cr>.zoom input[type=range]{flex:1 1 auto;width:auto!important;min-width:0}
+.cust .csl b,.cust .cr>.zoom b{flex:none;min-width:64px;text-align:right}
+.cust .cr>.zoom .lab{display:none}
+.cust .cr>.zoom>button{display:none!important}
+.cust .csl .crs{flex:none;width:28px;text-align:center}
+.cust .cr>.zoom{padding-right:40px;box-sizing:border-box}   /* same tail as the sliders with a reset button, so every track ends at the same place */
+.cust .csl:not(:has(.crs)){padding-right:40px;box-sizing:border-box}
+html.lm .lbx{background:var(--vig)!important}
+/* option groups: no box around them, just the buttons */
+.cseg,.cust .menu.keep{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;outline:0!important}
+/* theme list: two columns, nothing to scroll sideways */
+.cust #mTheme.keep{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;padding-bottom:0}
+.cust #mTheme.keep button{justify-content:flex-start;white-space:normal}
+@media(max-width:820px){.cust #mFont.keep{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cust #mFont.keep button{justify-content:flex-start;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}
+#mThemeH,#mThemeL,#mTheme:not(.keep){grid-template-columns:repeat(2,minmax(0,1fr))!important;width:min(380px,92vw);gap:4px}
+#mThemeH:not([hidden]),#mThemeL:not([hidden]),#mTheme:not(.keep):not([hidden]){display:grid!important}
+/* no grain on any panel */
+dialog,.menu,#qDlg,#hand,#toast,.cust{background-image:none!important}
+/* still: no idle motion in the background (turn on "background motion" to bring it back) */
+html.still .bg i,html.still #bgLogo,html.still .lkLogo,html.still .navlogo,html.still .navlogo::before,html.still .lgs{animation:none!important}
+/* the assistant only moves while you point at it or it is thinking */
+#botBtn:not(:hover) .bh,#botBtn:not(:hover) .bh *,#botBtn:not(:hover) .bh *::before,#botBtn:not(:hover) .bh *::after{animation-play-state:paused!important}
+/* lyrics: no per-line blur (it repainted every line on every change); the glow stays on the sung line only */
+.ln{filter:none!important;transition:opacity .12s steps(3)!important}
+.ln:not(.on) .code{text-shadow:none!important}
+/* the sound visual blends normally (screen blending re-read the whole page every frame) */
+html:not(.lm) #viz{mix-blend-mode:normal!important}
+
+/* ---------- performance: no frosted (blurred) panels outside Liquid Glass; panels are solid instead, which is far lighter on the graphics chip ---------- */
+html:not([data-theme=glass]) *,html:not([data-theme=glass]) *::before,html:not([data-theme=glass]) *::after,html:not([data-theme=glass]) ::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not([data-theme=glass]) :is(dialog,.menu:not(.keep),#hand,#toast,#ctxMenu,#botDlg,#topbar,#mega){background-color:color-mix(in srgb,var(--bg) 93%,var(--text))!important}
+html:not([data-theme=glass]) :is(#bar,#mini){background-color:color-mix(in srgb,color-mix(in srgb,var(--bg) 94%,var(--text)) 92%,transparent)!important}
+html:not([data-theme=glass]) dialog::backdrop{background:rgba(0,0,0,.55)!important}
+html.lm:not([data-theme=glass]) dialog::backdrop{background:rgba(40,30,15,.28)!important}
+html.lm body.sfocus #sfBack{background:rgba(243,239,231,.72)!important}
+/* the cursor lens effect is gone: it re-filtered the page on every mouse move */
+#curfx{display:none!important}
 </style>
 </head>
 <body>
@@ -1871,7 +1909,7 @@ html.gldark[data-theme=glass] :is(#home .card,#home .songs .item):hover{backgrou
   </div>
 </dialog>
 
-<div id="film"><div id="grain"></div><div class="lbx t"></div><div class="lbx b"></div></div>
+<div id="film"><div class="lbx t"></div><div class="lbx b"></div></div>
 
 <section id="stage" hidden>
   <button id="chNow" type="button" aria-label="Current chord" hidden>–</button>
@@ -2827,17 +2865,18 @@ function jumpLine(dir){if(!lines.length)return;const n=Math.max(0,Math.min(lines
 const bgFresh=store.get("ls-cv")===null&&store.get("ls-ytb")===null&&store.get("ls-bgm")===null;
 let cvOn=store.get("ls-cv")!=="0";
 const isAlbum=()=>document.documentElement.dataset.theme==="album",cvActive=()=>cvOn||(isAlbum()&&store.get("ls-bgm")!=="none")||(store.get("ls-bgm")==="video"&&document.body.classList.contains("nobgvid"));
-function clearCv(){const r=document.documentElement;setTimeout(()=>{if(typeof custApply==="function")custApply()},0);r.classList.remove("cvtheme");["--acc","--a2","--v1","--v2","--b1","--b2","--b3"].forEach(k=>r.style.removeProperty(k))}
+function clearCv(){const r=document.documentElement;setTimeout(()=>{if(typeof custApply==="function")custApply()},0);r.classList.remove("cvtheme");const lk=typeof colMode==="function"&&colMode()!=="auto";(lk?["--a2","--v1","--v2","--b1","--b2","--b3"]:["--acc","--a2","--v1","--v2","--b1","--b2","--b3"]).forEach(k=>r.style.removeProperty(k))}
 function applyCv(c){const r=document.documentElement;
   if(!c||!cvActive()||stageEl.hidden)return clearCv();
-  r.style.setProperty("--acc",c[0]);r.style.setProperty("--a2",c[1]);r.style.setProperty("--v1",c[0]);r.style.setProperty("--v2",c[1]);r.classList.add("cvtheme");if(isAlbum()){r.style.setProperty("--b1",c[0]);r.style.setProperty("--b2",c[1]);r.style.setProperty("--b3",`color-mix(in srgb,${c[0]} 50%,${c[1]})`)}}
+  if(!(typeof colMode==="function"&&colMode()!=="auto")){r.style.setProperty("--acc",c[0]);r.style.setProperty("--a2",c[1]);r.classList.add("cvtheme")}   // locked colours: the cover only tints the background
+  r.style.setProperty("--v1",c[0]);r.style.setProperty("--v2",c[1]);if(isAlbum()){r.style.setProperty("--b1",c[0]);r.style.setProperty("--b2",c[1]);r.style.setProperty("--b3",`color-mix(in srgb,${c[0]} 50%,${c[1]})`)}}
 let spFlow=false;
 const CANF=(()=>{try{const c=document.createElement("canvas").getContext("2d");c.filter="blur(2px)";return c.filter==="blur(2px)"}catch{return false}})();
 let cvImg=null,cvUrl="";
 function cvDraw(){                                  // the blurred cover, drawn once into a 160px canvas and stretched (cheap) instead of a live 42px CSS blur
   const box=$("cvbg");if(!CANF||!cvImg||!cvImg.naturalWidth)return;
   let c=$("cvcv");if(!c){c=document.createElement("canvas");c.id="cvcv";c.width=c.height=160;box.append(c)}
-  const r=document.documentElement,cs=r.style,th=r.dataset.theme,d=th==="album"?[46,1.5,.62]:th==="light"?[42,1.2,1.15]:th==="glass"?(r.classList.contains("gldark")?[44,1.5,.55]:[44,1.35,1.1]):[42,1.4,.5];
+  const r=document.documentElement,cs=r.style,th=r.dataset.theme,d=th==="album"?[46,1.5,.62]:(typeof isLight==="function"&&isLight()&&th!=="glass")?[42,1.2,1.15]:th==="glass"?(r.classList.contains("gldark")?[44,1.5,.55]:[44,1.35,1.1]):[42,1.4,.5];
   const num=(k,def)=>{const v=parseFloat(cs.getPropertyValue(k));return Number.isFinite(v)?v:def};
   const blur=num("--cvblur",d[0]),sat=num("--cvsat",d[1]),br=num("--cvbr",d[2]),D=Math.max(innerWidth,innerHeight)*1.16,k=160/D,b=blur*k;
   const x=c.getContext("2d"),w=cvImg.naturalWidth,h=cvImg.naturalHeight,m=Math.min(w,h),o=b*2;
@@ -4108,7 +4147,7 @@ function fillMenu(m,items,pick){
 const mark=(m,k)=>m.querySelectorAll("button").forEach(b=>b.setAttribute("aria-checked",b.dataset.k===k));
 const CAMS={flat:{n:"2D",y:0,x:0,z:0},left:{n:"Left",y:16,x:28,z:-1.5},front:{n:"Front",y:0,x:30,z:0},right:{n:"Right",y:-16,x:28,z:1.5},angle:{n:"Angle",y:-10,x:40,z:-5}};
 let cam=CAMS[store.get("ls-cam")]?store.get("ls-cam"):"front",zoom=+store.get("ls-zoom")||100,ghost=+store.get("ls-ghost")||22;
-const THEMES=[["cinematic","Midnight Cinema"],["album","Cover Glow"],["lite","Featherlight"],["dark","Night Shift"],["void","Pitch Black"],["light","Daybreak"],["studio","Studio Grid"],["glass","Liquid Glass"]];
+const THEMES=[["cinematic","Midnight Cinema"],["album","Cover Glow"],["lite","Featherlight"],["glass","Liquid Glass"]];
 fillMenu($("mTheme"),THEMES,t=>setTheme(t));
 ["mThemeH","mThemeL"].forEach(id=>fillMenu($(id),THEMES,t=>setTheme(t)));   // same theme picker on the home page and the login page
 wire($("bThemeH"),$("mThemeH"));wire($("bThemeL"),$("mThemeL"));
@@ -4270,22 +4309,32 @@ $("avSeek").onchange=()=>{avSeeking=false};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&albumMode&&!e.defaultPrevented&&!document.querySelector("dialog[open]")&&!stageEl.hidden){setAlbum(false)}});
 /* ---------- customize: saved settings that sit on top of the theme ---------- */
 let cust={};try{cust=JSON.parse(store.get("ls-cust")||"{}")||{}}catch{cust={}}
+/* light / dark / system, kept apart from the theme; and the accent + text colours, locked to Midnight Cinema's until set to auto or custom */
+const LOCK={dark:{acc:"#d9a05b",txt:"#e9dfcc"},light:{acc:"#a8661f",txt:"#221f1a"}};
+const mqLight=matchMedia("(prefers-color-scheme: light)");
+function isLight(){const m=cust&&cust.mode;return m==="light"||(m==="system"&&mqLight.matches)}
+function colMode(){const c=cust||{};return c.colmode||((c.acc||c.txt)?"custom":"lock")}
+function applyMode(){const h=document.documentElement,lt=isLight();h.classList.toggle("lm",lt&&h.dataset.theme!=="glass");h.classList.toggle("gldark",!lt)}
+try{mqLight.addEventListener("change",()=>{if(cust.mode==="system"){custApply();try{setTheme(document.documentElement.dataset.theme)}catch{}}})}catch{}
 function custApply(){
   const r=document.documentElement.style,c=cust,has=k=>c[k]!=null&&c[k]!=="";
   const set=(k,v)=>{if(v==null)r.removeProperty(k);else r.setProperty(k,v)};
   setTimeout(()=>{try{cvRedraw()}catch{}},0);set("--cvblur",has("blur")?c.blur+"px":null);set("--cvbr",has("br")?c.br/100:null);set("--cvsat",has("sat")?c.sat/100:null);set("--cvop",has("op")?c.op/100:null);set("--cvz",has("cvz")?c.cvz/100:null);set("--cvfd",has("cvfd")?c.cvfd+"%":null);
   set("--llh",has("lh")?c.lh/100:null);set("--lls",has("ls")?c.ls/100+"em":null);
-  set("--text",has("txt")?c.txt:null);set("--acc",has("acc")?c.acc:null);
+  applyMode();
+  {const m=colMode(),L=LOCK[isLight()?"light":"dark"],cvOnNow=document.documentElement.classList.contains("cvtheme");
+    if(m==="auto"){if(!cvOnNow){set("--text",null);set("--acc",null)}}
+    else{set("--text",m==="custom"&&has("txt")?c.txt:L.txt);set("--acc",m==="custom"&&has("acc")?c.acc:L.acc)}}
   set("--tsh",c.glow===0?"none":null);
 try{avColors()}catch{}set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("ybb")?c.ybb/100:null);set("--ybl",has("ybl")?c.ybl+"px":null);set("--ybz",has("ybz")?c.ybz/100:null);
   set("--vzop",has("vz")?c.vz/100:null);document.body.classList.toggle("vzcust",has("vz"));
   if(has("wt"))r.setProperty("--lfw",c.wt);else if(typeof setFont==="function"&&typeof fontK==="string"){const f=FONTS.find(x=>x[0]===fontK);if(f)r.setProperty("--lfw",f[3])}
-  set("--flp",has("lines")?c.lines+"%":null);set("--glt",has("glt")?String(c.glt):null);document.documentElement.classList.toggle("gldark",c.gltint==="dark");
+  set("--flp",has("lines")?c.lines+"%":null);set("--glt",has("glt")?String(c.glt):null);
   try{window.glassSync&&glassSync()}catch{}document.documentElement.classList.toggle("nohatch",c.hatch===0);
   const flat=c.flat===1||c.flat===true;document.documentElement.classList.toggle("flat",flat);
   try{if(flat&&cam!=="flat"){store.set("ls-camprev",cam);setCam("flat")}else if(!flat&&cam==="flat"&&store.get("ls-camprev")){const p=store.get("ls-camprev");store.set("ls-camprev","");setCam(p)}}catch{}
   try{flowSync()}catch{}try{studioSync()}catch{}
-  document.body.classList.toggle("nograin",c.grain===0);document.body.classList.toggle("nocur",c.cur===0);
+  document.body.classList.toggle("nocur",c.cur===0);document.documentElement.classList.toggle("still",c.amb!==1);   // still: no idle background motion unless asked for
   if(typeof chRelayout==="function")setTimeout(chRelayout,150);
 }
 function custSet(k,v){if(v==null||v==="")delete cust[k];else cust[k]=v;store.set("ls-cust",JSON.stringify(cust));custApply();if(k[0]==="c"&&k[1]==="3")try{applyCam()}catch{}}
@@ -4370,7 +4419,7 @@ function applyBars(){document.body.classList.toggle("bars1",bars==="1");document
    and gives back whatever you had before when you pick another theme */
 const PACKS={
   studio:{keys:["flat","layout","homebg","lines","hatch"],def:{flat:1,layout:"studio",homebg:"plain",lines:null,hatch:null,bgm:"plain"},prev:"ls-stprev",cfg:"ls-studio"},
-  glass:{keys:["flat","layout","homebg","gltint","glt","glrefr","glchroma"],def:{flat:1,layout:null,homebg:null,gltint:null,glt:null,glrefr:null,glchroma:null,bgm:"cover",font:"inter"},prev:"ls-glprev",cfg:"ls-glass"}};
+  glass:{keys:["flat","layout","homebg","glt","glrefr","glchroma"],def:{flat:1,layout:null,homebg:null,glt:null,glrefr:null,glchroma:null,bgm:"cover",font:"inter"},prev:"ls-glprev",cfg:"ls-glass"}};
 const jget=k=>{try{return JSON.parse(store.get(k)||"null")}catch{return null}};
 function packEnter(n){const P=PACKS[n];
   if(jget(P.prev))return;                                        // already in it
@@ -4391,7 +4440,8 @@ function packLeave(n){const P=PACKS[n];
 function setTheme(t){
   try{Object.keys(PACKS).forEach(n=>{if(n!==t)packLeave(n)});if(PACKS[t])packEnter(t)}catch{}
   {const cs=document.getElementById("custStudio");if(cs)cs.hidden=t!=="studio"}{const cg=document.getElementById("custGlass");if(cg)cg.hidden=t!=="glass"}
-  document.documentElement.dataset.theme=t;setTimeout(()=>{try{window.glassSync&&glassSync()}catch{}},30);liteFx(t==="lite");applyBars();store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
+  if(!THEMES.some(x=>x[0]===t))t="cinematic";
+  document.documentElement.dataset.theme=t;applyMode();setTimeout(()=>{try{window.glassSync&&glassSync()}catch{}},30);liteFx(t==="lite");applyBars();store.set("ls-theme",t);["mTheme","mThemeH","mThemeL"].forEach(id=>mark($(id),t));
   clearCv();const cs=getComputedStyle(document.documentElement);themeCols=[cs.getPropertyValue("--v1").trim(),cs.getPropertyValue("--v2").trim()];applyViz();applyCv(songCols);
 }
 function applyCam(){
@@ -4459,7 +4509,9 @@ $("bLy").innerHTML=IC.mic;$("bLy").onclick=()=>setLy(!lyOn);setLy(lyOn);
 $("tSpec").onchange=e=>setViz(e.target.checked);$("tPar").onchange=e=>setPar(e.target.checked);$("tStars").onchange=e=>setStars(e.target.checked);$("sbl").oninput=e=>setSBlur(+e.target.value);$("ssp").oninput=e=>setSSpeed(+e.target.value);
 
 IC.off=IC.vis;VIS.forEach(([k])=>IC[k]=IC.vis);fillMenu($("mVis"),[["off","Off"]].concat(VIS),m=>setVisual(m));wire($("bVis"),$("mVis"));vz.dataset.m=vmode;markVis();
-setTheme(store.get("ls-theme")||"cinematic");setCam(cam);setStyle(style);setFont(fontK);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setView(view);setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
+{const t0=store.get("ls-theme");if(/^(void|dark|light|studio)$/.test(t0||"")){   // removed themes: Daybreak becomes light mode, Studio Grid becomes the studio layout
+  if(t0==="light"&&cust.mode==null)cust.mode="light";store.set("ls-cust",JSON.stringify(cust));store.set("ls-theme","cinematic");window.__wasStudio=t0==="studio"}}
+setTheme(store.get("ls-theme")||"cinematic");if(window.__wasStudio){custSet("layout","studio");custSet("flat",1);custSet("homebg","plain");try{setBgMode("plain")}catch{}}setCam(cam);setStyle(style);setFont(fontK);setZoom(zoom);setGhost(ghost);setPar(parOn);setViz(vizWanted);$("tStars").checked=starsOn;setView(view);setSBlur(sBlur);setSSpeed(sSpeed);applyVol();
 /* nav logo: tilts toward the cursor with a shine, and the buttons come out of it (click or tap) */
 (()=>{
   const nav=$("nav"),lg=$("navLogo"),g3=lg.querySelector(".lg3");
@@ -4864,7 +4916,7 @@ addEventListener("pointermove",e=>{const r=document.documentElement.style;r.setP
   const on=()=>false&&!$("intro").hidden&&!$("lock").offsetParent&&document.documentElement.dataset.theme!=="lite"&&!document.body.classList.contains("nocur");
   function draw(){
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,R*2,R*2);
-    const light=document.documentElement.dataset.theme==="light",rt=rip?(performance.now()-rip)/1000:9;
+    const light=document.documentElement.classList.contains("lm"),rt=rip?(performance.now()-rip)/1000:9;
     g.strokeStyle=light?"rgba(0,0,0,.2)":"rgba(255,255,255,.15)";g.lineWidth=1;
     const warp=(px,py)=>{
       const dx=px-x,dy=py-y,r=Math.hypot(dx,dy)||.001;
@@ -5879,15 +5931,22 @@ function spPollSet(){
   document.body.appendChild(dlg);
   const B=$("custB"),hold=$("custHold"),redraw=[];
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-  const sec=title=>{const s=el("section");s.append(el("h3","",title));B.append(s);return s};
+  const openSecs=(()=>{try{return JSON.parse(store.get("ls-custopen")||'["theme"]')}catch{return["theme"]}})();
+  const sec=title=>{const s=el("section","csec"),h=el("h3"),b=el("button","csh");b.type="button";b.innerHTML='<span></span><i aria-hidden="true"></i>';b.firstChild.textContent=title;
+    const isOpen=openSecs.includes(title);s.classList.toggle("shut",!isOpen);b.setAttribute("aria-expanded",String(isOpen));
+    b.onclick=()=>{const shut=s.classList.toggle("shut");b.setAttribute("aria-expanded",String(!shut));const k=openSecs.indexOf(title);if(shut&&k>=0)openSecs.splice(k,1);if(!shut&&k<0)openSecs.push(title);store.set("ls-custopen",JSON.stringify(openSecs))};
+    h.append(b);s.append(h);B.append(s);return s};
   function setting(s,{title,desc,icon,node,wide}){
     const r=el("div","cset"+(wide?" wide":"")),l=el("div","cl"),t=el("div","ct"),ic=el("i","ci");
     ic.innerHTML=IC[icon]||IC.cust;t.append(ic,el("span","",title));l.append(t);if(desc)l.append(el("p","",desc));
     const c=el("div","cr");c.append(node);r.append(l,c);s.append(r);return r;
   }
-  const groups={cover:[],video:[],bg:[]};                        // rows that only show when their main choice is picked
+  const groups={cover:[],video:[],bg:[],flow:[],colc:[],studio:[],three:[]};                        // rows that only show when their main choice is picked
   const grp=(g,r)=>{groups[g].push(r);return r};
-  const gshow=()=>{const m=bgMode(),sub=bgSub();groups.cover.forEach(r=>r.hidden=m!=="cover");groups.video.forEach(r=>r.hidden=m!=="video");groups.bg.forEach(r=>r.hidden=!(m==="video"&&sub==="bg"))};
+  const gshow=()=>{const m=bgMode(),sub=bgSub(),hide=(g,h)=>groups[g].forEach(r=>{if(r)r.hidden=h});
+    hide("cover",m!=="cover");hide("video",m!=="video");hide("bg",!(m==="video"&&sub==="bg"));hide("flow",m!=="flow");
+    hide("colc",colMode()!=="custom");hide("studio",cust.layout!=="studio");hide("three",cust.flat===1||cust.flat===true);
+    {const g=$("custGlass");if(g)g.hidden=document.documentElement.dataset.theme!=="glass"}};
   window.custSync=()=>{redraw.forEach(f=>f());gshow()};
   function seg(opts,get,set){                                // a row of buttons, one selected (like off / on)
     const w=el("div","cseg");w.setAttribute("role","group");
@@ -5898,10 +5957,10 @@ function spPollSet(){
   const onoff=[[0,"off"],[1,"on"]];
   function checkbox(s,id,title,desc,icon){                   // an existing on/off checkbox: it stays in the page (its code still runs), the buttons drive it
     const lab=$(id).closest("label");hold.append(lab);const i=$(id);
-    setting(s,{title,desc,icon,node:seg(onoff,()=>i.checked?1:0,v=>{i.checked=!!v;i.dispatchEvent(new Event("change",{bubbles:true}))})});
+    return setting(s,{title,desc,icon,node:seg(onoff,()=>i.checked?1:0,v=>{i.checked=!!v;i.dispatchEvent(new Event("change",{bubbles:true}))})});
   }
   function toggle(s,key,defOn,title,desc,icon){
-    setting(s,{title,desc,icon,node:seg(onoff,()=>(cust[key]==null?defOn:!!cust[key])?1:0,v=>custSet(key,!!v===defOn?null:v))});
+    return setting(s,{title,desc,icon,node:seg(onoff,()=>(cust[key]==null?defOn:!!cust[key])?1:0,v=>custSet(key,!!v===defOn?null:(v?1:0)))});
   }
   function slider(s,key,min,max,step,def,fmt,title,desc,icon){
     const w=el("div","csl"),inp=el("input");inp.type="range";inp.min=min;inp.max=max;inp.step=step;inp.setAttribute("aria-label",title);
@@ -5915,73 +5974,59 @@ function spPollSet(){
     const rs=el("button","lbtn","Auto");rs.type="button";
     const show=()=>{inp.value=cust[key]||fallback();rs.style.visibility=cust[key]?"visible":"hidden"};
     inp.oninput=()=>{custSet(key,inp.value);show()};rs.onclick=()=>{custSet(key,null);show()};
-    w.append(inp,rs);redraw.push(show);show();setting(s,{title,desc,icon,node:w});
+    w.append(inp,rs);redraw.push(show);show();return setting(s,{title,desc,icon,node:w});
   }
-  const menu=(s,id,title,desc,icon,wide)=>{const m=$(id);m.hidden=false;m.classList.add("keep");setting(s,{title,desc,icon,node:m,wide})};
+  const menu=(s,id,title,desc,icon,wide)=>{const m=$(id);m.hidden=false;m.classList.add("keep");return setting(s,{title,desc,icon,node:m,wide})};
   const zoomRow=(s,id,title,desc,icon)=>setting(s,{title,desc,icon,node:$(id).closest(".zoom")});
   const cssv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim()||"#888";
   const hex=c=>{const x=document.createElement("canvas").getContext("2d");x.fillStyle="#000";x.fillStyle=c;const v=x.fillStyle;return v[0]==="#"?v:"#888888"};
 
-  {const gl=sec("liquid glass theme");gl.id="custGlass";gl.hidden=document.documentElement.dataset.theme!=="glass";
-    setting(gl,{title:"about this theme",desc:"Liquid Glass turns the menu bar, player, panels and windows into clear glass with no blur: the edges bend the light, and a glass lens slides between buttons. These settings only apply to Liquid Glass; pick another theme and your old settings come back.",icon:"theme",
+  let s=sec("theme");
+  menu(s,"mTheme","theme","The overall look. Cover Glow takes its colours from the song's cover. Featherlight turns the heavy effects off for slower computers. Liquid Glass is clear glass panels.","theme",true);
+  THEMES.forEach(([k])=>{
+    const b=$("mTheme").querySelector('[data-k="'+k+'"]');if(!b||b.querySelector(".sw"))return;
+    const p=document.createElement("div");p.dataset.theme=k;p.style.cssText="position:absolute;visibility:hidden";document.body.append(p);
+    const cs=getComputedStyle(p),bg=cs.getPropertyValue("--bg").trim()||"#111",ac=cs.getPropertyValue("--acc").trim()||"#d9a35e",tx=cs.getPropertyValue("--text").trim()||"#eee";p.remove();
+    const i=el("i","sw");const pb=k==="album"?"linear-gradient(135deg,#3a2a6a,#1a5a6a)":k==="glass"?"linear-gradient(135deg,#ff8fb8,#79c2ff)":bg;   // a tiny screen: the theme's background, an accent bar and two lines of text
+    i.style.background=`linear-gradient(${ac},${ac}) 5px 6px/14px 3px no-repeat,linear-gradient(${tx},${tx}) 5px 12px/24px 2px no-repeat,linear-gradient(${tx},${tx}) 5px 17px/18px 2px no-repeat,${pb}`;b.prepend(i);
+  });
+  setting(s,{title:"appearance",desc:"Dark or light pages for every theme. System follows your phone or computer's own setting.",icon:"theme",
+    node:seg([["dark","dark"],["light","light"],["system","system"]],()=>cust.mode==="light"?"light":cust.mode==="system"?"system":"dark",v=>{custSet("mode",v==="dark"?null:v);setTheme(document.documentElement.dataset.theme)})});
+  setting(s,{title:"colours",desc:"Locked keeps Midnight Cinema's amber accent and text colour on every theme and song. Auto lets the theme and the song's cover choose. Custom uses your own two colours.",icon:"cust",
+    node:seg([["lock","locked"],["auto","auto"],["custom","custom"]],colMode,v=>{custSet("colmode",v==="lock"?null:v);setTheme(document.documentElement.dataset.theme)})});
+  grp("colc",color(s,"acc",()=>hex(cssv("--acc")),"accent colour","The colour of highlights, the playing line, sliders and the scrollbar.","cust"));
+  grp("colc",color(s,"txt",()=>hex(cssv("--text")),"text colour","The colour of the lyrics and of the text in the app.","font"));
+  {const gl=sec("liquid glass");gl.id="custGlass";gl.hidden=document.documentElement.dataset.theme!=="glass";
+    setting(gl,{title:"about this theme",desc:"Clear glass with no blur: the edges bend the light, and a glass lens slides between buttons. Light or dark follows the appearance setting above. These settings only apply to Liquid Glass.",icon:"theme",
       node:(()=>{const b=el("button","lbtn","Leave Liquid Glass");b.type="button";b.onclick=()=>{setTheme("cinematic");custSync&&custSync()};return b})()});
-    setting(gl,{title:"glass",desc:"Clear glass over light colours, or clear glass over dark ones.",icon:"theme",
-      node:seg([["light","light"],["dark","dark"]],()=>cust.gltint==="dark"?"dark":"light",v=>custSet("gltint",v==="dark"?"dark":null))});
     slider(gl,"glt",0,50,1,18,v=>v+"%","tint","How much colour the glass has. 0 is completely clear; a little tint helps text stay readable.","cust");
     toggle(gl,"glrefr",true,"refraction","The edges of the glass bend the light like a real lens (Chrome and Edge; other browsers show clear glass).","flat");
     toggle(gl,"glchroma",true,"rainbow edges","A thin split of colours where the light bends, like real glass.","theme");
-    setting(gl,{title:"lyrics page",desc:"What shows behind the lyrics in this theme.",icon:"cam",
-      node:seg([["cover","album cover"],["flow","moving colours"],["plain","plain"],["video","video"]],bgMode,setBgMode)});
   }
-  {const st=sec("studio grid theme");st.id="custStudio";st.hidden=document.documentElement.dataset.theme!=="studio";
-    setting(st,{title:"about this theme",desc:"Studio Grid packs the flat 2D look, the top-bar layout with faint grid lines and plain almost-black pages into one theme. These settings only apply to Studio Grid; pick another theme and your old settings come back.",icon:"theme",
-      node:(()=>{const b=el("button","lbtn","Leave Studio Grid");b.type="button";b.onclick=()=>{setTheme("cinematic");custSync&&custSync()};return b})()});
-    setting(st,{title:"layout",desc:"Studio is the top bar with the big menu and the sheet of cells. Classic brings back the orb menu.",icon:"grid",
-      node:seg([["studio","studio"],["classic","classic"]],()=>cust.layout==="studio"?"studio":"classic",v=>{custSet("layout",v==="studio"?"studio":null);try{studioSync()}catch{}})});
-    toggle(st,"flat",true,"2D flat","No raised buttons, extruded icons, glows or tilted lyrics.","flat");
-    setting(st,{title:"main page",desc:"Plain black like Spotify, or the moving gradient with your logo.",icon:"home",
-      node:seg([["plain","plain black"],["fx","gradient"]],()=>cust.homebg==="plain"?"plain":"fx",v=>{custSet("homebg",v==="plain"?"plain":null);try{flowSync()}catch{}})});
-    setting(st,{title:"lyrics page",desc:"What shows behind the lyrics in this theme.",icon:"cam",
-      node:seg([["plain","plain black"],["flow","moving colours"],["cover","album cover"],["video","video"]],bgMode,setBgMode)});
-    slider(st,"lines",2,25,1,7,v=>v+"%","grid lines","How visible the faint lines between the cells are.","rows");
-    toggle(st,"hatch",true,"empty cell pattern","The fine diagonal lines in the empty cell next to the title.","grid");
-  }
-  let s=sec("theme");
-  menu(s,"mTheme","theme","The overall look. Cover Glow takes its colours from the song's cover. Featherlight turns the heavy effects off for slower computers.","theme",true);
-  THEMES.forEach(([k])=>{
-    const b=$("mTheme").querySelector('[data-k="'+k+'"]');if(!b)return;
-    const p=document.createElement("div");p.dataset.theme=k;p.style.cssText="position:absolute;visibility:hidden";document.body.append(p);
-    const cs=getComputedStyle(p),bg=cs.getPropertyValue("--bg").trim()||"#111",ac=cs.getPropertyValue("--acc").trim()||"#d9a35e",tx=cs.getPropertyValue("--text").trim()||"#eee";p.remove();
-    const i=el("i","sw");const pb=k==="album"?"linear-gradient(135deg,#3a2a6a,#1a5a6a)":bg;   // a tiny screen: the theme's background, an accent bar and two lines of text
-    i.style.background=`linear-gradient(${ac},${ac}) 5px 6px/14px 3px no-repeat,linear-gradient(${tx},${tx}) 5px 12px/24px 2px no-repeat,linear-gradient(${tx},${tx}) 5px 17px/18px 2px no-repeat,${pb}`;b.prepend(i);
-  });
-  color(s,"acc",()=>hex(cssv("--acc")),"accent colour","The colour of highlights, the playing line, sliders and the scrollbar. Auto follows the theme.","cust");
-  color(s,"txt",()=>hex(cssv("--text")),"text colour","The colour of the lyrics and of the text in the app. Auto follows the theme.","font");
 
-  s=sec("background");
-  setting(s,{title:"layout",desc:"Classic has the glass orb menu at the top. Studio has a clean top bar with links, a big dropdown menu and faint frame lines around the page.",icon:"cust",
+  s=sec("layout & background");
+  setting(s,{title:"layout",desc:"Classic has the orb menu at the top. Studio has a clean top bar with links, a big dropdown menu and faint frame lines around the page.",icon:"grid",
     node:seg([["classic","classic"],["studio","studio"]],()=>cust.layout==="studio"?"studio":"classic",v=>{custSet("layout",v==="studio"?"studio":null);try{studioSync()}catch{}})});
-  setting(s,{title:"main page background",desc:"The start page behind the search bar. Gradient is the moving colour glow and your floating logo. Plain black is a flat, almost-black page like Spotify's.",icon:"cust",
-    node:seg([["fx","gradient"],["plain","plain black"]],()=>cust.homebg==="plain"?"plain":"fx",v=>{custSet("homebg",v==="plain"?"plain":null);try{flowSync()}catch{}})});
-  setting(s,{title:"background",desc:"What shows behind the lyrics. Album cover is the blurred cover, or the YouTube thumbnail, with its colours. Video plays the YouTube video. No background keeps the plain theme.",icon:"card",
-    node:seg([["cover","album cover"],["flow","moving colours"],["video","video"],["none","no background"],["plain","plain black"]],bgMode,setBgMode)});
+  grp("studio",slider(s,"lines",2,25,1,7,v=>v+"%","grid lines","How visible the faint lines between the cells of the studio layout are.","rows"));
+  grp("studio",toggle(s,"hatch",true,"empty cell pattern","The fine diagonal lines in the empty cell next to the title.","grid"));
+  setting(s,{title:"main page background",desc:"Gradient is the soft colour glow and your logo. Plain is a flat page in the theme's own colour.",icon:"home",
+    node:seg([["fx","gradient"],["plain","plain"]],()=>cust.homebg==="plain"?"plain":"fx",v=>{custSet("homebg",v==="plain"?"plain":null);try{flowSync()}catch{}})});
+  setting(s,{title:"lyrics background",desc:"What shows behind the lyrics. Album cover is the soft cover with its colours. Moving colours is a slow gradient from the cover. Video plays the YouTube video. Plain is a flat page.",icon:"card",
+    node:seg([["cover","album cover"],["flow","moving colours"],["video","video"],["none","none"],["plain","plain"]],bgMode,setBgMode)});
   grp("cover",slider(s,"blur",0,120,2,42,v=>v+" px","blur","How soft the background picture is. 0 is the sharp cover.","cust"));
   grp("cover",slider(s,"br",10,150,5,50,v=>v+"%","brightness","How bright the background picture is. Lower is better for reading the lyrics.","cust"));
   grp("cover",slider(s,"sat",0,250,10,140,v=>v+"%","colour strength","How vivid the colours of the background picture are.","cust"));
   grp("cover",slider(s,"op",0,100,5,85,v=>v+"%","visibility","How much of the background picture shows through. 0 hides it.","cust"));
   grp("cover",slider(s,"cvz",5,250,5,100,v=>v+"%","zoom","Zoom the background picture in, or out to see it float with soft edges.","cust"));
   grp("cover",slider(s,"cvfd",0,45,1,18,v=>v+"%","edge softness","How far the four sides of the picture fade out. 0 keeps the hard edge.","cust"));
-  grp("video",setting(s,{title:"video shows as",desc:"For YouTube songs. A small window shows the video in the corner. Background plays only the picture behind the lyrics, with no buttons or logo, and no sound controls of its own.",icon:"cam",
+  grp("flow",slider(s,"avsat",0,300,10,150,v=>v+"%","colour strength","How vivid the moving colours are (also used by the cover-only view). 100% is the cover's own colours.","cust"));
+  grp("video",setting(s,{title:"video shows as",desc:"For YouTube songs. A small window shows the video in the corner. Background plays only the picture behind the lyrics.",icon:"cam",
     node:seg([["win","small window"],["bg","background"]],bgSub,setBgSub)}));
-  grp("video",setting(s,{title:"spotify songs play as",desc:"Which YouTube version plays when you open a Spotify song on the site. The music video is best with the video background. It may start a few seconds off the lyrics if the video has an intro.",icon:"cam",
-    node:seg([["video","music video"],["audio","audio"]],()=>store.get("ls-vpref")||"video",v=>store.set("ls-vpref",v))}));
   grp("bg",slider(s,"ybo",0,100,5,60,v=>v+"%","video visibility","How much of the background video shows. Pause to see it fade out.","cam"));
   grp("bg",slider(s,"ybb",10,150,5,60,v=>v+"%","video brightness","Lower is easier to read the lyrics over.","cam"));
   grp("bg",slider(s,"ybl",0,40,1,0,v=>v+" px","video blur","0 is sharp. Higher turns the video into a soft glow.","cam"));
   grp("bg",slider(s,"ybz",100,200,5,135,v=>v+"%","video zoom","Zooms in so the edges of the video, where YouTube draws its bars, are cropped away.","cam"));
-  slider(s,"avsat",0,300,10,150,v=>v+"%","moving colours strength","How vivid the moving colour background is (the \u201cmoving colours\u201d background, and the album-only view). 100% is the cover's own colours.","cust");
   checkbox(s,"tBars","black bars","The cinematic black bars at the top and bottom of the screen.","cam");
-  toggle(s,"grain",true,"film grain","The light moving grain over the picture in the cinematic look.","cust");
 
   s=sec("text");
   menu(s,"mFont","font","The typeface of the lyrics. Fonts load from Google Fonts, so they need a connection the first time.","font",true);
@@ -5990,23 +6035,24 @@ function spPollSet(){
   slider(s,"wt",300,900,100,500,v=>v,"weight","How thick the letters are. Fonts with fewer weights jump between steps.","font");
   slider(s,"lh",110,220,5,150,v=>(v/100).toFixed(2),"line spacing","The space between lines of one lyric.","font");
   slider(s,"ls",-20,30,1,0,v=>(v/100).toFixed(2)+" em","letter spacing","The space between letters. Negative squeezes them together.","font");
-  toggle(s,"glow",true,"glow behind the text","The soft shadow and glow that lifts the lyrics off the background.","font");
-  menu(s,"mStyle","lyric style","Line by line lights the whole line. Fast typing writes it letter by letter. Word glow lights each word as it is sung. Word synced looks the same, but the colour follows the singer more closely, moving smoothly through each word.","style");
+  toggle(s,"glow",true,"glow behind the text","A soft glow on the line being sung.","font");
+  menu(s,"mStyle","lyric style","Line by line lights the whole line. Fast typing writes it letter by letter. Word glow lights each word as it is sung. Word synced follows the singer more closely, moving smoothly through each word.","style");
 
   s=sec("effects");
-  toggle(s,"flat",false,"2D flat design","Turns off every 3D effect on the site: raised buttons, extruded icons and text, glows, the glossy logo orb and the tilted lyric screen. Everything becomes flat and clean.","cust");
-  menu(s,"mCam","camera angle","The tilt of the lyric screen. 2D is flat and the lightest on the computer. Picking one resets the 3D sliders below.","cam");
+  toggle(s,"flat",false,"2D flat design","Turns off every 3D effect on the site: raised buttons, extruded icons and text, glows, the glossy logo orb and the tilted lyric screen. The 3D settings below are hidden while this is on.","flat");
+  toggle(s,"amb",false,"background motion","The slowly drifting colour glow and floating logo on the pages. Off keeps the background still, which is smoother on slower computers and phones.","cust");
+  grp("three",menu(s,"mCam","camera angle","The tilt of the lyric screen. 2D is flat and the lightest on the computer. Picking one resets the 3D sliders below.","cam"));
   const cp=()=>CAMS[cam]||CAMS.front,deg=v=>v+"°",px=v=>v+" px";
-  slider(s,"c3y",-75,75,1,()=>cp().y,deg,"3D · turn left / right","Rotates the lyric screen around its vertical axis, like opening a door.","cam");
-  slider(s,"c3x",-30,80,1,()=>cp().x,deg,"3D · lean back / forward","Tips the top of the screen away from you or towards you.","cam");
-  slider(s,"c3z",-45,45,1,()=>cp().z,deg,"3D · roll","Spins the screen like a wheel, clockwise or the other way.","cam");
-  slider(s,"c3p",250,3000,50,850,px,"3D · depth (perspective)","How strong the 3D effect looks. Small is dramatic and stretched, large is almost flat.","cam");
-  slider(s,"c3ox",-400,400,5,0,px,"3D · move sideways","Slides the lyric screen left or right.","cam");
-  slider(s,"c3oy",-300,300,5,0,px,"3D · move up / down","Slides the lyric screen up or down.","cam");
-  slider(s,"c3s",40,160,5,100,v=>v+"%","3D · size","Makes the whole lyric screen bigger or smaller.","zoom");
-  menu(s,"mVis","sound visual","The animation that moves with the music. Off turns it off.","vis");
+  grp("three",slider(s,"c3y",-75,75,1,()=>cp().y,deg,"3D · turn left / right","Rotates the lyric screen around its vertical axis, like opening a door.","cam"));
+  grp("three",slider(s,"c3x",-30,80,1,()=>cp().x,deg,"3D · lean back / forward","Tips the top of the screen away from you or towards you.","cam"));
+  grp("three",slider(s,"c3z",-45,45,1,()=>cp().z,deg,"3D · roll","Spins the screen like a wheel, clockwise or the other way.","cam"));
+  grp("three",slider(s,"c3p",250,3000,50,850,px,"3D · depth (perspective)","How strong the 3D effect looks. Small is dramatic and stretched, large is almost flat.","cam"));
+  grp("three",slider(s,"c3ox",-400,400,5,0,px,"3D · move sideways","Slides the lyric screen left or right.","cam"));
+  grp("three",slider(s,"c3oy",-300,300,5,0,px,"3D · move up / down","Slides the lyric screen up or down.","cam"));
+  grp("three",slider(s,"c3s",40,160,5,100,v=>v+"%","3D · size","Makes the whole lyric screen bigger or smaller.","zoom"));
+  grp("three",checkbox(s,"tPar","parallax","The lyrics drift slightly as you move the mouse or tilt the phone.","cam"));
+  menu(s,"mVis","sound visual","The animation that moves with the music. Off turns it off and is the lightest.","vis");
   slider(s,"vz",0,100,5,75,v=>v+"%","sound effect opacity","How strong the sound visual is. Hold the slider to see the lyrics behind this window.","vis");
-  checkbox(s,"tPar","parallax","The lyrics drift slightly as you move the mouse or tilt the phone.","cam");
   const nl=el("button","lbtn","show only the cover");nl.type="button";nl.onclick=()=>{dlg.close();setAlbum(true)};
   setting(s,{title:"no-lyrics mode",desc:"Hides the lyrics and shows the big cover with the title and the seek bar in the middle.",icon:"card",node:nl});
 
