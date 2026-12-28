@@ -1811,11 +1811,24 @@ html.homecv .bg,html.homecv #bgLogo,html.homecv #grain{display:none!important}
 #cvbg::after{content:"";position:absolute;left:15%;top:15%;width:70%;height:70%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12) 0,rgba(255,255,255,.04) 38%,transparent 64%);--r:9vmax;animation:forb 44s linear -22s infinite;mix-blend-mode:soft-light;pointer-events:none}
 html.lm #cvbg::after{background:radial-gradient(circle,rgba(255,255,255,.4) 0,rgba(255,255,255,.12) 38%,transparent 64%);mix-blend-mode:normal}
 @media(prefers-reduced-motion:reduce){#cvbg,#cvbg::after{animation:none!important}}
+
+/* idle: as if a finger were pressing the cover and slowly circling on it. The pressed side dips away, the surface tilts round with it,
+   and a soft light follows the finger. One circle every 18s. */
+#homeArt{perspective:1500px}
+#homeArt canvas{--r:.8vmax;animation:forb 18s linear infinite,ftouch 18s linear infinite!important}
+#homeArt i{position:absolute;left:calc(50% - 30vmax);top:calc(50% - 30vmax);width:60vmax;height:60vmax;border-radius:50%;--sr:22vmax;
+  background:radial-gradient(circle,rgba(255,255,255,.10) 0,rgba(255,255,255,.04) 30%,transparent 62%);animation:fspot 18s linear infinite;pointer-events:none}
+html.lm #homeArt i{background:radial-gradient(circle,rgba(255,255,255,.38) 0,rgba(255,255,255,.12) 30%,transparent 62%)}
+#cvbg{perspective:1500px;--r:.8vmax;animation-duration:18s}
+#cvcv{animation:ftouch 18s linear infinite;transform-origin:50% 50%}
+#cvbg::after{--sr:20vmax;animation:fspot 18s linear infinite!important;left:calc(50% - 30vmax);top:calc(50% - 30vmax);width:60vmax;height:60vmax}
+@media(prefers-reduced-motion:reduce){#homeArt canvas,#homeArt i,#cvcv,#cvbg::after{animation:none!important}}
+@keyframes ftouch{0.0%{rotate:-0.0000 1.0000 0 5.5deg}4.167%{rotate:-0.2588 0.9659 0 5.5deg}8.333%{rotate:-0.5000 0.8660 0 5.5deg}12.5%{rotate:-0.7071 0.7071 0 5.5deg}16.667%{rotate:-0.8660 0.5000 0 5.5deg}20.833%{rotate:-0.9659 0.2588 0 5.5deg}25.0%{rotate:-1.0000 0.0000 0 5.5deg}29.167%{rotate:-0.9659 -0.2588 0 5.5deg}33.333%{rotate:-0.8660 -0.5000 0 5.5deg}37.5%{rotate:-0.7071 -0.7071 0 5.5deg}41.667%{rotate:-0.5000 -0.8660 0 5.5deg}45.833%{rotate:-0.2588 -0.9659 0 5.5deg}50.0%{rotate:-0.0000 -1.0000 0 5.5deg}54.167%{rotate:0.2588 -0.9659 0 5.5deg}58.333%{rotate:0.5000 -0.8660 0 5.5deg}62.5%{rotate:0.7071 -0.7071 0 5.5deg}66.667%{rotate:0.8660 -0.5000 0 5.5deg}70.833%{rotate:0.9659 -0.2588 0 5.5deg}75.0%{rotate:1.0000 -0.0000 0 5.5deg}79.167%{rotate:0.9659 0.2588 0 5.5deg}83.333%{rotate:0.8660 0.5000 0 5.5deg}87.5%{rotate:0.7071 0.7071 0 5.5deg}91.667%{rotate:0.5000 0.8660 0 5.5deg}95.833%{rotate:0.2588 0.9659 0 5.5deg}100.0%{rotate:0.0000 1.0000 0 5.5deg}}@keyframes fspot{0.0%{translate:calc(var(--sr)*1.0000) calc(var(--sr)*0.0000)}4.167%{translate:calc(var(--sr)*0.9659) calc(var(--sr)*0.2588)}8.333%{translate:calc(var(--sr)*0.8660) calc(var(--sr)*0.5000)}12.5%{translate:calc(var(--sr)*0.7071) calc(var(--sr)*0.7071)}16.667%{translate:calc(var(--sr)*0.5000) calc(var(--sr)*0.8660)}20.833%{translate:calc(var(--sr)*0.2588) calc(var(--sr)*0.9659)}25.0%{translate:calc(var(--sr)*0.0000) calc(var(--sr)*1.0000)}29.167%{translate:calc(var(--sr)*-0.2588) calc(var(--sr)*0.9659)}33.333%{translate:calc(var(--sr)*-0.5000) calc(var(--sr)*0.8660)}37.5%{translate:calc(var(--sr)*-0.7071) calc(var(--sr)*0.7071)}41.667%{translate:calc(var(--sr)*-0.8660) calc(var(--sr)*0.5000)}45.833%{translate:calc(var(--sr)*-0.9659) calc(var(--sr)*0.2588)}50.0%{translate:calc(var(--sr)*-1.0000) calc(var(--sr)*0.0000)}54.167%{translate:calc(var(--sr)*-0.9659) calc(var(--sr)*-0.2588)}58.333%{translate:calc(var(--sr)*-0.8660) calc(var(--sr)*-0.5000)}62.5%{translate:calc(var(--sr)*-0.7071) calc(var(--sr)*-0.7071)}66.667%{translate:calc(var(--sr)*-0.5000) calc(var(--sr)*-0.8660)}70.833%{translate:calc(var(--sr)*-0.2588) calc(var(--sr)*-0.9659)}75.0%{translate:calc(var(--sr)*-0.0000) calc(var(--sr)*-1.0000)}79.167%{translate:calc(var(--sr)*0.2588) calc(var(--sr)*-0.9659)}83.333%{translate:calc(var(--sr)*0.5000) calc(var(--sr)*-0.8660)}87.5%{translate:calc(var(--sr)*0.7071) calc(var(--sr)*-0.7071)}91.667%{translate:calc(var(--sr)*0.8660) calc(var(--sr)*-0.5000)}95.833%{translate:calc(var(--sr)*0.9659) calc(var(--sr)*-0.2588)}100.0%{translate:calc(var(--sr)*1.0000) calc(var(--sr)*-0.0000)}}
 </style>
 </head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
-<div id="cvbg" aria-hidden="true"></div><div id="homeArt" aria-hidden="true"><canvas width="1024" height="1024"></canvas><b></b></div>
+<div id="cvbg" aria-hidden="true"></div><div id="homeArt" aria-hidden="true"><canvas width="1024" height="1024"></canvas><b></b><i></i></div>
 <div id="flowBg" aria-hidden="true" hidden><b class="fpx"><i></i><i></i><i></i><i></i></b></div>
 <div id="ytbox" hidden><div id="ytp"></div></div>
 <canvas id="viz" hidden></canvas>
