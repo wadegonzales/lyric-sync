@@ -1795,11 +1795,27 @@ html.lm #flowBg{background:var(--bg)}html.lm #flowBg i{opacity:.5}
 html.lm #flowBg .fpx::after{background:radial-gradient(circle,rgba(255,255,255,.45) 0,rgba(255,255,255,.15) 35%,transparent 62%);mix-blend-mode:normal}
 @media(prefers-reduced-motion:reduce){#flowBg i,#flowBg .fpx::after{animation:none!important}#flowBg .fpx{transform:none}}
 @keyframes forb{0.0%{translate:calc(var(--r)*1.0000) calc(var(--r)*0.0000)}8.333%{translate:calc(var(--r)*0.8660) calc(var(--r)*0.5000)}16.667%{translate:calc(var(--r)*0.5000) calc(var(--r)*0.8660)}25.0%{translate:calc(var(--r)*0.0000) calc(var(--r)*1.0000)}33.333%{translate:calc(var(--r)*-0.5000) calc(var(--r)*0.8660)}41.667%{translate:calc(var(--r)*-0.8660) calc(var(--r)*0.5000)}50.0%{translate:calc(var(--r)*-1.0000) calc(var(--r)*0.0000)}58.333%{translate:calc(var(--r)*-0.8660) calc(var(--r)*-0.5000)}66.667%{translate:calc(var(--r)*-0.5000) calc(var(--r)*-0.8660)}75.0%{translate:calc(var(--r)*-0.0000) calc(var(--r)*-1.0000)}83.333%{translate:calc(var(--r)*0.5000) calc(var(--r)*-0.8660)}91.667%{translate:calc(var(--r)*0.8660) calc(var(--r)*-0.5000)}100.0%{translate:calc(var(--r)*1.0000) calc(var(--r)*-0.0000)}}
+
+/* main page "album" background: the lyrics page's blurred cover, shown on the main page too */
+#homeArt{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s var(--ios)}
+html.homecv #homeArt{opacity:1}
+#homeArt canvas{position:absolute;left:50%;top:50%;width:calc(max(100vw,100vh)*1.22);height:calc(max(100vw,100vh)*1.22);--r:1.6vmax;
+  transform:translate3d(calc(-50% + var(--px,0px)*.5),calc(-50% + var(--py,0px)*.5 - var(--sy,0px)),0);transition:transform 1.2s cubic-bezier(.2,.7,.2,1);
+  animation:forb 44s linear infinite;will-change:transform}
+#homeArt b{position:absolute;inset:0;background:radial-gradient(120% 95% at 50% 40%,rgba(6,5,10,.38) 0,rgba(6,5,10,.6) 65%,rgba(6,5,10,.82) 100%)}
+html.lm #homeArt b{background:radial-gradient(120% 95% at 50% 40%,rgba(246,243,238,.42) 0,rgba(246,243,238,.6) 65%,rgba(246,243,238,.78) 100%)}
+@media(prefers-reduced-motion:reduce){#homeArt canvas{animation:none;transition:none}}
+html.homecv .bg,html.homecv #bgLogo,html.homecv #grain{display:none!important}
+/* the album cover behind the lyrics (and on the main page) circles slowly too, with a sheen that circles wider on top for depth */
+#cvbg{--r:2.6vmax;animation:forb 44s linear infinite;transform:translate(calc(-50% + var(--px,0px)*.6),calc(-50% + var(--py,0px)*.6)) scale(var(--cvz,1));transition:opacity 1.4s var(--ios),background-image .6s,transform 1.4s cubic-bezier(.2,.7,.2,1)}
+#cvbg::after{content:"";position:absolute;left:15%;top:15%;width:70%;height:70%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12) 0,rgba(255,255,255,.04) 38%,transparent 64%);--r:9vmax;animation:forb 44s linear -22s infinite;mix-blend-mode:soft-light;pointer-events:none}
+html.lm #cvbg::after{background:radial-gradient(circle,rgba(255,255,255,.4) 0,rgba(255,255,255,.12) 38%,transparent 64%);mix-blend-mode:normal}
+@media(prefers-reduced-motion:reduce){#cvbg,#cvbg::after{animation:none!important}}
 </style>
 </head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
-<div id="cvbg" aria-hidden="true"></div>
+<div id="cvbg" aria-hidden="true"></div><div id="homeArt" aria-hidden="true"><canvas width="1024" height="1024"></canvas><b></b></div>
 <div id="flowBg" aria-hidden="true" hidden><b class="fpx"><i></i><i></i><i></i><i></i></b></div>
 <div id="ytbox" hidden><div id="ytp"></div></div>
 <canvas id="viz" hidden></canvas>
@@ -4707,9 +4723,12 @@ function setBgMode(m){
 function flowSync(){
   const inPlayer=!stageEl.hidden;           // plain black: the lyrics page follows its background choice, the main page has its own switch
   document.documentElement.classList.toggle("plainbg",inPlayer?(bgMode()==="plain"&&!albumMode):(cust&&cust.homebg==="plain"));
-  const homeAlbum=!inPlayer&&cust&&cust.homebg==="album";   // main page: blend the album's colours
+  const homeAlbum=!inPlayer&&cust&&cust.homebg==="album";   // main page: the album cover (or its colours)
   if(homeAlbum&&!(songCols&&songCols[0])){const c=recent[0]&&recent[0].cover;if(c&&flowSync.u!==c){flowSync.u=c;coverColors(c).then(x=>{window.__homeCols=x;avColors.k="";try{avColors()}catch{}}).catch(()=>{})}}
-  const on=(bgMode()==="flow"&&inPlayer&&!albumMode)||homeAlbum;const f=$("flowBg");if(f.hidden===on)f.hidden=!on;
+  /* main page "album" = the same blurred album cover as the lyrics page (Featherlight, or no cover yet: the album colours instead) */
+  const hcUrl=homeAlbum?((curSong&&curSong.cover)||(recent[0]&&recent[0].cover)||""):"",homeCv=!!hcUrl&&homeArt(hcUrl);
+  document.documentElement.classList.toggle("homecv",homeCv);
+  const on=(bgMode()==="flow"&&inPlayer&&!albumMode)||(homeAlbum&&!homeCv);const f=$("flowBg");if(f.hidden===on)f.hidden=!on;
   /* a full-screen background is on top: stop drawing the layers hidden under it */document.documentElement.classList.toggle("covered",on);if(on)try{avColors()}catch{}}
 setInterval(()=>{try{flowSync()}catch{}},500);
 function setBgSub(v){store.set("ls-ytsub",v);if(bgMode()==="video")setBgMode("video")}
@@ -6227,8 +6246,8 @@ function spPollSet(){
     node:seg([["classic","classic"],["studio","studio"]],()=>cust.layout==="studio"?"studio":"classic",v=>{custSet("layout",v==="studio"?"studio":null);try{studioSync()}catch{}})});
   grp("studio",slider(s,"lines",2,25,1,7,v=>v+"%","grid lines","How visible the faint lines between the cells of the studio layout are.","rows"));
   grp("studio",toggle(s,"hatch",true,"empty cell pattern","The fine diagonal lines in the empty cell next to the title.","grid"));
-  setting(s,{title:"main page background",desc:"Gradient is the soft colour glow and your logo. Album colours blends the colours of the song that's playing (or the last one you played) slowly across the page. Plain is a flat page in the theme's own colour.",icon:"home",
-    node:seg([["fx","gradient"],["album","album colours"],["plain","plain"]],()=>cust.homebg==="plain"?"plain":cust.homebg==="album"?"album":"fx",v=>{custSet("homebg",v==="fx"?null:v);try{flowSync()}catch{}})});
+  setting(s,{title:"main page background",desc:"Gradient is the soft colour glow and your logo. Album cover puts the cover of the song that's playing (or the last one you played) behind the page, lightly blurred, moving slowly with depth as you scroll and move the mouse. Plain is a flat page in the theme's own colour.",icon:"home",
+    node:seg([["fx","gradient"],["album","album cover"],["plain","plain"]],()=>cust.homebg==="plain"?"plain":cust.homebg==="album"?"album":"fx",v=>{custSet("homebg",v==="fx"?null:v);try{flowSync()}catch{}})});
   setting(s,{title:"lyrics background",desc:"What shows behind the lyrics. Album cover is the soft cover with its colours. Moving colours is a slow gradient from the cover. Video plays the YouTube video. Plain is a flat page.",icon:"card",
     node:seg([["cover","album cover"],["flow","moving colours"],["video","video"],["none","none"],["plain","plain"]],bgMode,setBgMode)});
   grp("cover",slider(s,"blur",0,120,2,42,v=>v+" px","blur","How soft the background picture is. 0 is the sharp cover.","cust"));
@@ -7605,9 +7624,24 @@ setTimeout(()=>{try{renderLib()}catch{}},50);
 
 /* album colour background leans toward the pointer (mouse and trackpad only) */
 (()=>{if(!matchMedia("(pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
-  let raf=0,x=0,y=0;const f=()=>{raf=0;const b=$("flowBg");if(!b||b.hidden)return;const l=b.firstElementChild;if(!l)return;
-    l.style.setProperty("--px",(x*-2.4).toFixed(2)+"vmax");l.style.setProperty("--py",(y*-2.4).toFixed(2)+"vmax")};
+  let raf=0,x=0,y=0;const f=()=>{raf=0;const px=(x*-2.4).toFixed(2)+"vmax",py=(y*-2.4).toFixed(2)+"vmax",b=$("flowBg"),c=$("cvbg");
+    for(const l of [b&&!b.hidden&&b.firstElementChild,c,document.querySelector("#homeArt canvas")]){if(!l)continue;l.style.setProperty("--px",px);l.style.setProperty("--py",py)}};
   addEventListener("pointermove",e=>{x=e.clientX/innerWidth-.5;y=e.clientY/innerHeight-.5;if(!raf)raf=requestAnimationFrame(f)},{passive:true})})();
+
+/* main page "album cover" background: the real cover, lightly blurred, drawn once into a canvas and moved around (cheap).
+   It circles slowly, leans away from the pointer and scrolls slower than the page, so it sits behind the page with depth. */
+let haUrl="",haOk=false;
+function haDraw(im){const c=document.querySelector("#homeArt canvas");if(!c||!im||!im.naturalWidth)return;
+  const S=c.width,D=Math.max(innerWidth,innerHeight)*1.22,b=7*S/D,x=c.getContext("2d"),w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h),o=b*3;
+  x.clearRect(0,0,S,S);if(CANF)x.filter=`blur(${b.toFixed(2)}px) saturate(1.12)`;else c.style.filter="blur(7px) saturate(1.12)";
+  try{x.drawImage(im,(w-m)/2,(h-m)/2,m,m,-o,-o,S+o*2,S+o*2)}catch{}x.filter="none"}
+function homeArt(url){if(url!==haUrl){haUrl=url;haOk=false;const im=new Image();im.decoding="async";
+    im.onload=()=>{if(haUrl!==url)return;homeArt.im=im;haDraw(im);haOk=true;try{flowSync()}catch{}};im.onerror=()=>{if(haUrl===url)haOk=false};im.src=url}
+  return haOk}
+addEventListener("resize",()=>{clearTimeout(homeArt.t);homeArt.t=setTimeout(()=>{if(homeArt.im)haDraw(homeArt.im)},300)});
+(()=>{let raf=0;const f=()=>{raf=0;const c=document.querySelector("#homeArt canvas"),h=$("home");if(!c)return;
+    const st=Math.max(h?h.scrollTop:0,scrollY||0);c.style.setProperty("--sy",Math.min(st*.12,Math.max(innerWidth,innerHeight)*.07).toFixed(1)+"px")};
+  addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(f)},{passive:true,capture:true})})();
 </script>
 
 </body>
