@@ -1782,12 +1782,25 @@ html:root #custDlg.peek::backdrop{background:transparent!important;-webkit-backd
 #custDlg{transition:background-color .2s,border-color .2s,box-shadow .2s}
 
 html.lm #flowBg{background:var(--bg)}html.lm #flowBg i{opacity:.5}
+
+/* album colour background: slow circular drift with depth. Each glow circles at its own radius (nearer = wider circle),
+   a soft sheen circles on top, and the whole surface leans a little toward the pointer. */
+#flowBg .fpx{position:absolute;inset:0;transform:translate3d(var(--px,0px),var(--py,0px),0);transition:transform 1.4s cubic-bezier(.2,.7,.2,1);will-change:transform}
+#flowBg i{animation-name:var(--drift),forb!important;animation-duration:var(--dd),44s!important;animation-timing-function:ease-in-out,linear!important;animation-iteration-count:infinite!important;animation-direction:alternate,normal!important}
+#flowBg i:nth-child(1){--drift:avg1;--dd:26s;--r:5vmax;animation-delay:0s,0s!important}
+#flowBg i:nth-child(2){--drift:avg2;--dd:31s;--r:8vmax;animation-delay:0s,-11s!important}
+#flowBg i:nth-child(3){--drift:avg3;--dd:23s;--r:11vmax;animation-delay:0s,-22s!important}
+#flowBg i:nth-child(4){--drift:avg4;--dd:37s;--r:14vmax;animation-delay:0s,-33s!important}
+#flowBg .fpx::after{content:"";position:absolute;left:calc(50% - 35vmax);top:calc(50% - 35vmax);width:70vmax;height:70vmax;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.09) 0,rgba(255,255,255,.035) 35%,transparent 62%);--r:16vmax;animation:forb 44s linear -5s infinite;pointer-events:none;mix-blend-mode:soft-light}
+html.lm #flowBg .fpx::after{background:radial-gradient(circle,rgba(255,255,255,.45) 0,rgba(255,255,255,.15) 35%,transparent 62%);mix-blend-mode:normal}
+@media(prefers-reduced-motion:reduce){#flowBg i,#flowBg .fpx::after{animation:none!important}#flowBg .fpx{transform:none}}
+@keyframes forb{0.0%{translate:calc(var(--r)*1.0000) calc(var(--r)*0.0000)}8.333%{translate:calc(var(--r)*0.8660) calc(var(--r)*0.5000)}16.667%{translate:calc(var(--r)*0.5000) calc(var(--r)*0.8660)}25.0%{translate:calc(var(--r)*0.0000) calc(var(--r)*1.0000)}33.333%{translate:calc(var(--r)*-0.5000) calc(var(--r)*0.8660)}41.667%{translate:calc(var(--r)*-0.8660) calc(var(--r)*0.5000)}50.0%{translate:calc(var(--r)*-1.0000) calc(var(--r)*0.0000)}58.333%{translate:calc(var(--r)*-0.8660) calc(var(--r)*-0.5000)}66.667%{translate:calc(var(--r)*-0.5000) calc(var(--r)*-0.8660)}75.0%{translate:calc(var(--r)*-0.0000) calc(var(--r)*-1.0000)}83.333%{translate:calc(var(--r)*0.5000) calc(var(--r)*-0.8660)}91.667%{translate:calc(var(--r)*0.8660) calc(var(--r)*-0.5000)}100.0%{translate:calc(var(--r)*1.0000) calc(var(--r)*-0.0000)}}
 </style>
 </head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
 <div id="cvbg" aria-hidden="true"></div>
-<div id="flowBg" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
+<div id="flowBg" aria-hidden="true" hidden><b class="fpx"><i></i><i></i><i></i><i></i></b></div>
 <div id="ytbox" hidden><div id="ytp"></div></div>
 <canvas id="viz" hidden></canvas>
 <div id="hand" hidden><div class="ht"><b id="handT"></b><small id="handS"></small></div><button class="go" id="handGo" type="button">Continue here</button><button class="x" id="handX" type="button" aria-label="Dismiss">×</button></div>
@@ -7589,6 +7602,12 @@ $("allBtn").onclick=()=>go({k:"home"});
 ["rcHd","rcHome","plHd","plHome"].forEach(id=>{const x=$(id);if(x)x.classList.add("inlib")});
 setTimeout(()=>{try{renderLib()}catch{}},50);
 })();
+
+/* album colour background leans toward the pointer (mouse and trackpad only) */
+(()=>{if(!matchMedia("(pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  let raf=0,x=0,y=0;const f=()=>{raf=0;const b=$("flowBg");if(!b||b.hidden)return;const l=b.firstElementChild;if(!l)return;
+    l.style.setProperty("--px",(x*-2.4).toFixed(2)+"vmax");l.style.setProperty("--py",(y*-2.4).toFixed(2)+"vmax")};
+  addEventListener("pointermove",e=>{x=e.clientX/innerWidth-.5;y=e.clientY/innerHeight-.5;if(!raf)raf=requestAnimationFrame(f)},{passive:true})})();
 </script>
 
 </body>
