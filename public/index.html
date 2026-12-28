@@ -1752,6 +1752,36 @@ html.studio #home .lco,html.studio #home .lrc,html.studio #home .lfilt button{bo
 #allDlg .lfilt button[aria-pressed=true]{background:var(--text)!important;color:var(--bg)!important}
 #allDlg .ltplay{background:var(--acc)!important;color:#111!important;box-shadow:0 8px 20px rgba(0,0,0,.3)!important}
 #allDlg .lco .lart{box-shadow:0 8px 24px rgba(0,0,0,.28)}
+
+/* the site's own question window (instead of the browser's prompt / confirm) */
+#askDlg{width:min(420px,calc(100vw - 32px));padding:0;border-radius:20px;border:1px solid var(--line);color:var(--text);background:color-mix(in srgb,var(--bg) 93%,var(--text));box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#askDlg[open]{animation:askIn .32s var(--ios,ease) both}@keyframes askIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
+#askDlg::backdrop{background:rgba(0,0,0,.5)}
+#askDlg form{display:flex;flex-direction:column;gap:12px;padding:22px 22px 18px;margin:0}
+#askDlg h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+#askDlg p{margin:0;font-size:14px;line-height:1.5;color:color-mix(in srgb,var(--text) 78%,transparent)}
+#askDlg input{height:44px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--text);font:inherit;font-size:15px;outline:0}
+#askDlg input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+#askDlg .askb{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+#askDlg .askb button{min-width:88px;padding:10px 16px;border-radius:999px;font-weight:600}
+#askDlg .askb .pri{background:var(--acc)!important;color:#15110b!important;border-color:transparent!important}
+#askDlg .askb .pri.danger{background:#d64545!important;color:#fff!important}
+#askDlg .askb .pri:disabled{opacity:.45;cursor:default}
+html.lm #askDlg::backdrop{background:rgba(40,30,15,.28)}
+@media(prefers-reduced-motion:reduce){#askDlg[open]{animation:none}}
+
+#opt{display:none!important}
+html.studio #home #allDlg{padding:0 22px 22px!important}
+html.studio #home #allDlg>.sec,html.studio #home #allDlg>.df{padding-left:0!important;padding-right:0!important}
+html.studio #home>:is(#stars,#lib){padding-left:22px!important;padding-right:22px!important;box-sizing:border-box}
+@media(max-width:760px){html.studio #home #allDlg{padding:0 18px 18px!important}html.studio #home>:is(#stars,#lib){padding-left:18px!important;padding-right:18px!important}}
+html:root #custDlg.peek{background:transparent!important;background-color:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root #custDlg.peek::backdrop{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#custDlg.peek section.csec{border-color:transparent!important}
+#custDlg.peek .cust,#custDlg.peek .cbody{background:transparent!important}
+#custDlg{transition:background-color .2s,border-color .2s,box-shadow .2s}
+
+html.lm #flowBg{background:var(--bg)}html.lm #flowBg i{opacity:.5}
 </style>
 </head>
 <body>
@@ -2133,6 +2163,28 @@ const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 const msg=(t,err)=>{$("msg").textContent=t;$("msg").className=err?"err":""};
 const bar=p=>$("fill").style.width=p+"%";
 function toast(t,ms=7000,err=false){const e=$("toast");e.textContent=t;e.className=err?"err":"";e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
+/* the site's own question window, used instead of the browser's prompt() and confirm():
+   ask({title,text,input:{value,placeholder,max},ok,danger}) resolves to the typed text (or null), or to true / false */
+function ask(o={}){
+  let d=$("askDlg");
+  if(!d){d=document.createElement("dialog");d.id="askDlg";d.className="askd";d.setAttribute("aria-labelledby","askT");
+    d.innerHTML='<form method="dialog"><h2 id="askT"></h2><p id="askP"></p><input id="askI" type="text" autocomplete="off" spellcheck="false"><div class="askb"><button type="button" class="lbtn" id="askNo">Cancel</button><button type="submit" class="lbtn pri" id="askOk">OK</button></div></form>';
+    document.body.append(d)}
+  const I=$("askI"),inp=!!o.input;
+  $("askT").textContent=o.title||"";$("askP").textContent=o.text||"";$("askP").hidden=!o.text;
+  I.hidden=!inp;if(inp){I.value=o.input.value||"";I.placeholder=o.input.placeholder||"";I.maxLength=o.input.max||80}
+  const ok=$("askOk");ok.textContent=o.ok||(inp?"Save":"OK");ok.classList.toggle("danger",!!o.danger);$("askNo").textContent=o.cancel||"Cancel";
+  return new Promise(res=>{
+    let done=false;const fin=v=>{if(done)return;done=true;d.onclose=null;if(d.open)d.close();res(v)};
+    const val=()=>inp?(I.value.trim()?I.value.trim():null):true,sync=()=>{ok.disabled=inp&&!I.value.trim()};
+    I.oninput=sync;sync();
+    d.querySelector("form").onsubmit=e=>{e.preventDefault();if(inp&&!I.value.trim())return;fin(val())};
+    $("askNo").onclick=()=>fin(inp?null:false);
+    d.oncancel=e=>{e.preventDefault();fin(inp?null:false)};
+    d.onclick=e=>{if(e.target===d)fin(inp?null:false)};      // tap outside to cancel
+    d.onclose=()=>fin(inp?null:false);
+    d.showModal();setTimeout(()=>{if(inp){I.focus();I.select()}else ok.focus()},30)})}
+const askName=(title,value,ok)=>ask({title,input:{value,placeholder:"Playlist name",max:80},ok});
 function save(blob,fn){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 (()=>{try{const c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8;if(c<=4&&m<=3||c<=2)document.documentElement.classList.add("lowfx")}catch{}})();
 (()=>{let n=0;const seen=new Set();
@@ -2328,7 +2380,7 @@ function acctBtn(){$("nvUsers").hidden=!!(GUEST||USER||DEMO);const t=GUEST?"Sign
         const tr=document.createElement("tr"),c=(x,cl)=>{const td=document.createElement("td");td.textContent=x;if(cl)td.className=cl;tr.append(td);return td};
         c(u.name+(u.spotify?" ♫":""),"nm");c(when(u.created));c(when(u.last));c(u.logins||"–");c(u.songs);c(u.playlists);c(u.ai?u.ai+" / "+(d.aiLimit||40):"–");
         const td=document.createElement("td"),b=document.createElement("button");b.type="button";b.className="lbtn";b.textContent="Delete";
-        b.onclick=async()=>{if(!confirm("Delete the account “"+u.name+"” and all of its saved songs and playlists? This can't be undone."))return;
+        b.onclick=async()=>{if(!await ask({title:"Delete account?",text:"The account “"+u.name+"” and all of its saved songs and playlists will be deleted. This can't be undone.",ok:"Delete",danger:true}))return;
           const r2=await api("/api/admin/users/"+encodeURIComponent(u.name),{method:"DELETE"});if(r2.ok){toast("Deleted "+u.name+".",3000);load()}else toast("Could not delete.",4000,true)};
         td.append(b);tr.append(td);tb.append(tr);
       });
@@ -2723,11 +2775,11 @@ async function putSong(id,body){
   return d;
 }
 async function toggleDemo(s){
-  if(!s.demo&&!confirm("Anyone with your /demo link will be able to play this song and read its lyrics. Only do this for music you have the rights to share. Continue?"))return;
+  if(!s.demo&&!await ask({title:"Show on your demo page?",text:"Anyone with your /demo link will be able to play this song and read its lyrics. Only do this for music you have the rights to share.",ok:"Show it"}))return;
   if(await putSong(s.id,{demo:!s.demo}))loadLib();
 }
 async function delSong(s){
-  if(!confirm(`Delete "${s.title}" from the library?`))return;
+  if(!await ask({title:"Delete song?",text:`“${s.title}” will be removed from your library.`,ok:"Delete",danger:true}))return;
   await api("/api/library/"+s.id,{method:"DELETE"});loadLib();
 }
 /* edit song info: song name (large) + artist (small, underneath) */
@@ -2789,7 +2841,7 @@ $("all").addEventListener("click",e=>{
 $("selDel").onclick=async()=>{
   const n=selIds.size;if(!n)return;
   const all=n===libAll.length;
-  if(!confirm(all?`Delete all ${n} songs from the library? This removes their audio and lyrics and can't be undone.`:`Delete ${n} selected song${n>1?"s":""}? This removes their audio and lyrics and can't be undone.`))return;
+  if(!await ask({title:all?"Delete everything?":"Delete songs?",ok:"Delete",danger:true,text:all?`Delete all ${n} songs from the library? This removes their audio and lyrics and can't be undone.`:`Delete ${n} selected song${n>1?"s":""}? This removes their audio and lyrics and can't be undone.`}))return;
   const r=await api("/api/library",{method:"DELETE",headers:{"content-type":"application/json"},body:JSON.stringify({ids:[...selIds]})});
   if(!r.ok)return toast("Couldn't delete the songs.",5000,true);
   if(all){queue=[];qPos=-1}
@@ -3996,7 +4048,7 @@ $("tabSpread").onclick=()=>{
 const tabShift=d=>{if(!tabSheet)return;tabSheet.b.forEach(x=>{if(x[0]>=0)x[0]=Math.max(0,Math.round((x[0]+d)*100)/100)});tabSaveSheet();tabSheetUI()};
 $("tabMinus").onclick=()=>tabShift(-.25);$("tabPlus").onclick=()=>tabShift(.25);
 $("tabClr").onclick=()=>{if(!tabSheet)return;tabSheet.b.forEach(x=>x[0]=-1);tabSaveSheet(true);tabSheetUI()};
-$("tabNew").onclick=()=>{if(!confirm("Remove this tab from the song?"))return;tabSheet=null;tabSaveSheet(true);tabSheetUI()};
+$("tabNew").onclick=async()=>{if(!await ask({title:"Remove this tab?",text:"The guitar tab will be removed from this song.",ok:"Remove",danger:true}))return;tabSheet=null;tabSaveSheet(true);tabSheetUI()};
 setInterval(()=>{                                       // follow the song: light the bar being played
   if(!$("tabDlg").open||tabMode!=="1"||!tabSheet)return;
   const t=player.currentTime||0;let cur=-1;tabSheet.b.forEach((b,i)=>{if(b[0]>=0&&b[0]<=t+.05&&(cur<0||b[0]>=tabSheet.b[cur][0]))cur=i});
@@ -4395,7 +4447,7 @@ function satHex(h,f){                                // make a colour more (or l
   return "#"+[R,G,B].map(v=>Math.round((v+o)*255).toString(16).padStart(2,"0")).join("");
 }
 function avColors(){                                   // the moving background takes the cover's colours (Customize > album view colours sets how vivid)
-  const raw=songCols&&songCols[0]?songCols:[getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#7a4fd0","#b0177a"];
+  const raw=songCols&&songCols[0]?songCols:window.__homeCols&&window.__homeCols[0]?window.__homeCols:[getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#7a4fd0","#b0177a"];
   const f=(cust&&cust.avsat!=null&&cust.avsat!=="")?cust.avsat/100:1.5,c=raw.map(x=>satHex(x,f));
   const key=c.join();if(key===avColors.k)return;avColors.k=key;
   [$("av"),$("flowBg")].forEach(a=>{if(!a)return;a.style.setProperty("--g1",c[0]);a.style.setProperty("--g2",c[1]||c[0]);
@@ -4477,7 +4529,8 @@ try{avColors()}catch{}set("--ybo",has("ybo")?c.ybo/100:null);set("--ybb",has("yb
   set("--flp",has("lines")?c.lines+"%":null);set("--glt",has("glt")?String(c.glt):null);
   try{window.glassSync&&glassSync()}catch{}document.documentElement.classList.toggle("nohatch",c.hatch===0);
   const flat=c.flat===1||c.flat===true;document.documentElement.classList.toggle("flat",flat);
-  try{if(flat&&cam!=="flat"){store.set("ls-camprev",cam);setCam("flat")}else if(!flat&&cam==="flat"&&store.get("ls-camprev")){const p=store.get("ls-camprev");store.set("ls-camprev","");setCam(p)}}catch{}
+  {const l3=c.l3d!==0;   // the lyric screen's tilt has its own switch now: 2D design only flattens buttons, icons, text and logos
+    try{if(!l3&&cam!=="flat"){store.set("ls-camprev",cam);setCam("flat")}else if(l3&&cam==="flat"&&store.get("ls-camprev")){const p=store.get("ls-camprev");store.set("ls-camprev","");setCam(p)}}catch{}}
   try{flowSync()}catch{}try{studioSync()}catch{}
   document.body.classList.toggle("nocur",c.cur===0);document.documentElement.classList.toggle("still",c.amb!==1);   // still: no idle background motion unless asked for
   if(typeof chRelayout==="function")setTimeout(chRelayout,150);
@@ -4641,7 +4694,9 @@ function setBgMode(m){
 function flowSync(){
   const inPlayer=!stageEl.hidden;           // plain black: the lyrics page follows its background choice, the main page has its own switch
   document.documentElement.classList.toggle("plainbg",inPlayer?(bgMode()==="plain"&&!albumMode):(cust&&cust.homebg==="plain"));
-  const on=bgMode()==="flow"&&!stageEl.hidden&&!albumMode;const f=$("flowBg");if(f.hidden===on)f.hidden=!on;
+  const homeAlbum=!inPlayer&&cust&&cust.homebg==="album";   // main page: blend the album's colours
+  if(homeAlbum&&!(songCols&&songCols[0])){const c=recent[0]&&recent[0].cover;if(c&&flowSync.u!==c){flowSync.u=c;coverColors(c).then(x=>{window.__homeCols=x;avColors.k="";try{avColors()}catch{}}).catch(()=>{})}}
+  const on=(bgMode()==="flow"&&inPlayer&&!albumMode)||homeAlbum;const f=$("flowBg");if(f.hidden===on)f.hidden=!on;
   /* a full-screen background is on top: stop drawing the layers hidden under it */document.documentElement.classList.toggle("covered",on);if(on)try{avColors()}catch{}}
 setInterval(()=>{try{flowSync()}catch{}},500);
 function setBgSub(v){store.set("ls-ytsub",v);if(bgMode()==="video")setBgMode("video")}
@@ -5145,7 +5200,7 @@ function songMenu(g){
   const out=[["play","Play now",()=>qPlayNow(e)],["qnext","Play next",()=>qAddEntry(e,true)],["qadd","Add to queue",()=>qAddEntry(e,false)]];
   if(can)out.push(["save","Add to playlist…",()=>[
     ...playlists.filter(p=>p.id!=="liked").slice(0,12).map(p=>["list",p.name,()=>plAddTo(p,e)]),
-    ["add","New playlist…",()=>{const n=prompt("Playlist name");if(n&&n.trim()){const p={id:Math.random().toString(36).slice(2,10),name:n.trim().slice(0,80),created:Date.now(),items:[]};playlists.unshift(p);plAddTo(p,e)}}],
+    ["add","New playlist…",async()=>{const n=await askName("New playlist","","Create");if(n&&n.trim()){const p={id:Math.random().toString(36).slice(2,10),name:n.trim().slice(0,80),created:Date.now(),items:[]};playlists.unshift(p);plAddTo(p,e)}}],
     ["back","‹ Back",()=>songMenu(g)]]]);
   if(can&&window.toggleLike){const lk=window.isLiked(e);out.push(["heart",lk?"Remove from Liked Songs":"Add to Liked Songs",()=>toggleLike(e)])}
   if(can&&window.openChat)out.push(["send","Send to someone…",()=>openChat({song:e})]);
@@ -5157,8 +5212,8 @@ function songMenu(g){
 function plMenu(p){
   const out=[["play","Play all",()=>plPlay(p,false)],["qadd","Add all to the queue",()=>plPlay(p,true)]];
   if(!GUEST&&!DEMO&&window.openChat)out.push(["send","Send to someone…",()=>openChat({playlist:p})]);
-  if(!GUEST&&!DEMO)out.push(["edit","Rename",()=>{const n=prompt("Playlist name",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl()}}],
-    ["trash","Delete playlist",()=>{if(confirm(`Delete the playlist "${p.name}"?`)){playlists=playlists.filter(x=>x!==p);savePl();renderPl()}}]);
+  if(!GUEST&&!DEMO)out.push(["edit","Rename",async()=>{const n=await askName("Rename playlist",p.name,"Rename");if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl()}}],
+    ["trash","Delete playlist",async()=>{if(await ask({title:"Delete playlist?",text:`“${p.name}” will be deleted. The songs stay in your library.`,ok:"Delete",danger:true})){playlists=playlists.filter(x=>x!==p);savePl();renderPl()}}]);
   return out;
 }
 (()=>{
@@ -5487,8 +5542,8 @@ function renderPl(){
       mkAct("","play","Play this playlist",()=>plPlay(p,false)),
       mkAct("","qadd","Add to the end of the queue",()=>plPlay(p,true)),
       ...(GUEST||DEMO?[]:[mkAct("","send","Send to someone",()=>window.openChat&&openChat({playlist:p}))]),
-      ...(DEMO?[]:[mkAct("","edit","Rename",()=>{const n=prompt("Playlist name",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl()}}),
-      mkAct("del","trash","Delete playlist",()=>{if(confirm(`Delete the playlist "${p.name}"?`)){playlists=playlists.filter(x=>x!==p);savePl();renderPl()}})]));
+      ...(DEMO?[]:[mkAct("","edit","Rename",async()=>{const n=await askName("Rename playlist",p.name,"Rename");if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl()}}),
+      mkAct("del","trash","Delete playlist",async()=>{if(await ask({title:"Delete playlist?",text:`“${p.name}” will be deleted. The songs stay in your library.`,ok:"Delete",danger:true})){playlists=playlists.filter(x=>x!==p);savePl();renderPl()}})]));
     w.append(row);
     if(plOpen.has(p.id)){
       const it=document.createElement("div");it.className="plitems";
@@ -6095,7 +6150,7 @@ function spPollSet(){
   const grp=(g,r)=>{groups[g].push(r);return r};
   const gshow=()=>{const m=bgMode(),sub=bgSub(),hide=(g,h)=>groups[g].forEach(r=>{if(r)r.hidden=h});
     hide("cover",m!=="cover");hide("video",m!=="video");hide("bg",!(m==="video"&&sub==="bg"));hide("flow",m!=="flow");
-    hide("colc",colMode()!=="custom");hide("studio",cust.layout!=="studio");hide("three",cust.flat===1||cust.flat===true);
+    hide("colc",colMode()!=="custom");hide("studio",cust.layout!=="studio");hide("three",cust.l3d===0);
     {const g=$("custGlass");if(g)g.hidden=document.documentElement.dataset.theme!=="glass"}};
   window.custSync=()=>{redraw.forEach(f=>f());gshow()};
   function seg(opts,get,set){                                // a row of buttons, one selected (like off / on)
@@ -6159,8 +6214,8 @@ function spPollSet(){
     node:seg([["classic","classic"],["studio","studio"]],()=>cust.layout==="studio"?"studio":"classic",v=>{custSet("layout",v==="studio"?"studio":null);try{studioSync()}catch{}})});
   grp("studio",slider(s,"lines",2,25,1,7,v=>v+"%","grid lines","How visible the faint lines between the cells of the studio layout are.","rows"));
   grp("studio",toggle(s,"hatch",true,"empty cell pattern","The fine diagonal lines in the empty cell next to the title.","grid"));
-  setting(s,{title:"main page background",desc:"Gradient is the soft colour glow and your logo. Plain is a flat page in the theme's own colour.",icon:"home",
-    node:seg([["fx","gradient"],["plain","plain"]],()=>cust.homebg==="plain"?"plain":"fx",v=>{custSet("homebg",v==="plain"?"plain":null);try{flowSync()}catch{}})});
+  setting(s,{title:"main page background",desc:"Gradient is the soft colour glow and your logo. Album colours blends the colours of the song that's playing (or the last one you played) slowly across the page. Plain is a flat page in the theme's own colour.",icon:"home",
+    node:seg([["fx","gradient"],["album","album colours"],["plain","plain"]],()=>cust.homebg==="plain"?"plain":cust.homebg==="album"?"album":"fx",v=>{custSet("homebg",v==="fx"?null:v);try{flowSync()}catch{}})});
   setting(s,{title:"lyrics background",desc:"What shows behind the lyrics. Album cover is the soft cover with its colours. Moving colours is a slow gradient from the cover. Video plays the YouTube video. Plain is a flat page.",icon:"card",
     node:seg([["cover","album cover"],["flow","moving colours"],["video","video"],["none","none"],["plain","plain"]],bgMode,setBgMode)});
   grp("cover",slider(s,"blur",0,120,2,42,v=>v+" px","blur","How soft the background picture is. 0 is the sharp cover.","cust"));
@@ -6189,7 +6244,8 @@ function spPollSet(){
   menu(s,"mStyle","lyric style","Line by line lights the whole line. Fast typing writes it letter by letter. Word glow lights each word as it is sung. Word synced follows the singer more closely, moving smoothly through each word.","style");
 
   s=sec("effects");
-  toggle(s,"flat",false,"2D flat design","Turns off every 3D effect on the site: raised buttons, extruded icons and text, glows, the glossy logo orb and the tilted lyric screen. The 3D settings below are hidden while this is on.","flat");
+  toggle(s,"flat",false,"2D flat design","Flat buttons, icons, text and logos: no raised buttons, extruded icons or glossy logo orb. The lyric screen is not affected (that's “3D lyrics” below).","flat");
+  toggle(s,"l3d",true,"3D lyrics","The tilted, three-dimensional lyric screen. Off shows the lyrics flat. The 3D settings below are hidden while it is off.","cam");
   toggle(s,"amb",false,"background motion","The slowly drifting colour glow and floating logo on the pages. Off keeps the background still, which is smoother on slower computers and phones.","cust");
   grp("three",menu(s,"mCam","camera angle","The tilt of the lyric screen. 2D is flat and the lightest on the computer. Picking one resets the 3D sliders below.","cam"));
   const cp=()=>CAMS[cam]||CAMS.front,deg=v=>v+"°",px=v=>v+" px";
@@ -6211,8 +6267,8 @@ function spPollSet(){
   const open=()=>{closeMenus();dlg.showModal();sync();FONTS.forEach(loadFont)};
   $("bCust").innerHTML=IC.cust;$("bCust").onclick=open;$("bCustH").firstChild.innerHTML=IC.cust;$("bCustH").onclick=open;
   $("custX").onclick=()=>dlg.close();
-  $("custReset").onclick=()=>{
-    if(!confirm("Reset the theme, font and every customisation to the defaults?"))return;
+  $("custReset").onclick=async()=>{
+    if(!await ask({title:"Reset everything?",text:"The theme, font and every customisation go back to the defaults.",ok:"Reset",danger:true}))return;
     cust={};store.set("ls-cust","{}");custApply();setTheme("cinematic");setFont("jb");setZoom(100);setGhost(22);setCam("front");applyCam();setStyle("line");sync();toast("Everything is back to the defaults.",3000);
   };
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
@@ -7324,9 +7380,9 @@ function paintMsgs(list,fresh){let prev=list.lastElementChild&&list.lastElementC
 function renderThread(){
   const p=S.cur;D.innerHTML="";S.painted=false;
   const more=E("button","cbtn");more.type="button";more.setAttribute("aria-label","Chat options");more.innerHTML=IC.more||"⋯";
-  const doBlock=async()=>{const blk=!S.blocked;if(blk&&!confirm("Block "+p.name+"? They won't be able to message you, and you won't see their messages."))return;
+  const doBlock=async()=>{const blk=!S.blocked;if(blk&&!await ask({title:"Block "+p.name+"?",text:"They won't be able to message you, and you won't see their messages. You can unblock them later.",ok:"Block",danger:true}))return;
     try{await post("/api/chat/"+p.id+"/block",{block:blk});S.blocked=blk;toast(blk?p.name+" is blocked.":p.name+" is unblocked.",2500);renderThread();loadInbox()}catch(e){toast(e.message,4000,true)}};
-  const doRemove=async()=>{if(!confirm("Remove this chat from your list? "+p.name+" keeps their copy."))return;
+  const doRemove=async()=>{if(!await ask({title:"Remove this chat?",text:"It disappears from your list. "+p.name+" keeps their copy.",ok:"Remove",danger:true}))return;
     try{await J("/api/chat/"+p.id,{method:"DELETE"});S.view="list";S.cur=null;await loadInbox();renderList()}catch(e){toast(e.message,4000,true)}};
   more.onclick=()=>popMenu(more,[[S.blocked?"Unblock "+p.name:"Block "+p.name,doBlock],["Remove this chat",doRemove]],"top:60px;right:12px");
   D.append(head(p.name,p.owner?"Runs this site":"",()=>{S.view="list";S.cur=null;loadInbox().then(()=>S.view==="list"&&renderList())},more));
@@ -7485,7 +7541,7 @@ function renderHome(){
     if(can()&&filt!=="song"&&!q){const b=E("button","lco");b.type="button";const m=E("span");m.append(E("b",null,"New playlist"),E("small",null,"Name it, then add songs"));b.append(art("k-new",IC.qadd),m);b.onclick=newPl;grid.append(b)}
     if(!grid.children.length)grid.append(E("div","lempty",q?"Nothing in your library called “"+lq+"”.":"Nothing here yet."))}
   paintColl()}
-function newPl(){const n=prompt("Playlist name");if(!n||!n.trim())return;const p={id:Math.random().toString(36).slice(2,10),name:n.trim().slice(0,80),created:Date.now(),items:[]};playlists.unshift(p);savePl();renderPl();go({k:"pl",id:p.id});toast("Made “"+p.name+"”. Add songs from any song's menu (⋯ or right-click).",4500)}
+async function newPl(){const n=await askName("New playlist","","Create");if(!n||!n.trim())return;const p={id:Math.random().toString(36).slice(2,10),name:n.trim().slice(0,80),created:Date.now(),items:[]};playlists.unshift(p);savePl();renderPl();go({k:"pl",id:p.id});toast("Made “"+p.name+"”. Add songs from any song's menu (⋯ or right-click).",4500)}
 /* the header of an opened collection */
 function topFor(o){
   const T=parts.top;T.innerHTML="";const back=E("button","libback","‹ Your Library");back.type="button";back.onclick=()=>go({k:"home"});T.append(back);
@@ -7500,8 +7556,8 @@ function topFor(o){
   m.append(E("small",null,kind),E("h4",null,name));if(sub)m.append(E("span",null,sub));
   if(o.kind!=="spl"){const ac=E("div","ltacts"),pb=E("button","ltplay");pb.type="button";pb.innerHTML=IC.play;pb.setAttribute("aria-label","Play "+name);pb.onclick=()=>playAll(es);
     const sh=E("button","ib");sh.type="button";sh.innerHTML=IC.shuffle||IC.queue;sh.setAttribute("aria-label","Shuffle play");sh.title="Shuffle play";sh.onclick=()=>playAll(es,true);ac.append(pb,sh);
-    if(o.k==="pl"){const p=playlists.find(x=>x.id===o.id);[["send","Send to someone",()=>window.openChat&&openChat({playlist:p})],["edit","Rename",()=>{const n=prompt("Playlist name",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl();renderAll()}}],
-      ["trash","Delete playlist",()=>{if(confirm(`Delete the playlist "${p.name}"?`)){playlists=playlists.filter(x=>x!==p);savePl();renderPl();go({k:"home"})}}]].forEach(([i,l,f])=>{if(!can())return;const b=E("button","ib");b.type="button";b.innerHTML=IC[i];b.title=l;b.setAttribute("aria-label",l);b.onclick=f;ac.append(b)})}
+    if(o.k==="pl"){const p=playlists.find(x=>x.id===o.id);[["send","Send to someone",()=>window.openChat&&openChat({playlist:p})],["edit","Rename",async()=>{const n=await askName("Rename playlist",p.name,"Rename");if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl();renderAll()}}],
+      ["trash","Delete playlist",async()=>{if(await ask({title:"Delete playlist?",text:`“${p.name}” will be deleted. The songs stay in your library.`,ok:"Delete",danger:true})){playlists=playlists.filter(x=>x!==p);savePl();renderPl();go({k:"home"})}}]].forEach(([i,l,f])=>{if(!can())return;const b=E("button","ib");b.type="button";b.innerHTML=IC[i];b.title=l;b.setAttribute("aria-label",l);b.onclick=f;ac.append(b)})}
     m.append(ac)}
   T.append(h);return {items,es}}
 /* the songs of a playlist, Liked Songs or Recently played */
