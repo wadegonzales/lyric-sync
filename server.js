@@ -470,7 +470,7 @@ function budget(req, res, cost = 1) {                         // admin: free. ac
   if (guestN + cost > GUEST_DAILY) { res.status(429).json({ error: "Guest searches are used up for today. Paste a YouTube link instead, or try again tomorrow." }); return false; }
   guestN += cost; return true;
 }
-const USER_API = [/^\/ping$/, /^\/library(\/[a-f0-9]{16})?$/, /^\/playlists$/, /^\/share\/[a-f0-9]{16}$/, /^\/handoff$/, /^\/export$/, /^\/spotify\/save$/];
+const USER_API = [/^\/ping$/, /^\/chat(\/(people|admin|[a-f0-9]{16})(\/(read|block))?)?$/, /^\/library(\/[a-f0-9]{16})?$/, /^\/playlists$/, /^\/share\/[a-f0-9]{16}$/, /^\/handoff$/, /^\/export$/, /^\/spotify\/save$/];
 OPEN_API.push(/^\/me(\/\w+)?$/);
 OPEN_API.push(/^\/assistant$/);
 OPEN_API.push(/^\/(features|similar|links|art|translate|recognize)$/);
@@ -492,6 +492,7 @@ app.post("/api/me/signup", wrap(async (req, res) => {
   if (!throttle("su" + req.ip, 5, 3600000)) return res.status(429).json({ error: "Too many new accounts from this connection. Try again later." });
   const name = String((req.body && req.body.username) || "").trim().toLowerCase(), pw = String((req.body && req.body.password) || "");
   if (!NAME_RE.test(name)) return res.status(400).json({ error: "Username: 3 to 20 letters, numbers or underscores." });
+  if (RESERVED.has(name)) return res.status(409).json({ error: "That username is taken." });
   if (pw.length < 8 || pw.length > 100) return res.status(400).json({ error: "Password: at least 8 characters." });
   const uid = uidOf(name);
   if (await loadUser(uid)) return res.status(409).json({ error: "That username is taken." });
@@ -500,6 +501,7 @@ app.post("/api/me/signup", wrap(async (req, res) => {
   const p = { v: 1, name, salt: salt.toString("hex"), hash, created: Date.now(), playlists: [], prefs: {}, sp: "" };
   await store.blobPut("_user_" + uid + ".json", p);
   const u = { p, songs: [] }; ucache.set(uid, u);
+  if (dir) { dir.push({ id: uid, name }); dir.sort((a, b) => a.name.localeCompare(b.name)); }
   res.json({ token: mkTok(uid, u), ...me(u) });
 }));
 app.post("/api/me/login", wrap(async (req, res) => {
@@ -540,8 +542,8 @@ app.delete("/api/admin/users/:name", wrap(async (req, res) => {
   if (!NAME_RE.test(name)) return res.status(400).json({ error: "Bad name." });
   const uid = uidOf(name);
   if (!(await store.blobGet("_user_" + uid + ".json"))) return res.status(404).json({ error: "No such account." });
-  await store.blobDel(["_user_" + uid + ".json", "_usongs_" + uid + ".json"]);
-  ucache.delete(uid); handoffs.delete(uid);
+  await store.blobDel(["_user_" + uid + ".json", "_usongs_" + uid + ".json", "_chidx_" + uid + ".json"]);
+  ucache.delete(uid); handoffs.delete(uid); icache.delete(uid); if (dir) dir = dir.filter((x) => x.id !== uid);
   res.json({ ok: true });
 }));
 app.put("/api/me/prefs", wrap(async (req, res) => {          // the Customize settings, theme, font, view and so on, so they follow the account
@@ -612,6 +614,118 @@ app.put("/api/playlists", wrap(async (req, res) => {
     items: (Array.isArray(p && p.items) ? p.items : []).slice(0, 300).map(cleanItem).filter((x) => x.id || x.vid || x.sp),
   }));
   await S(req).putPlaylists(list);
+  res.json({ ok: true });
+}));
+// --- Messages: accounts (and the admin, shown as the owner) can message each other and send songs and playlists.
+//     One small JSON file per conversation (the last 500 messages) and one inbox file per person.
+const ADMIN_ID = "admin", ADMIN_NAME = (process.env.ADMIN_NAME || "lyricode").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "lyricode";
+const RESERVED = new Set(["admin", "lyricode", "owner", "support", ADMIN_NAME]);
+const chatMe = (req) => (keyOk(req) ? { id: ADMIN_ID, name: ADMIN_NAME, owner: true } : req.usr ? { id: req.usr.uid, name: req.usr.u.p.name } : null);
+const convKey = (a, b) => [a, b].sort().join("_");
+const ccache = new Map(), icache = new Map();
+async function convGet(k) {
+  if (ccache.has(k)) return ccache.get(k);
+  const c = (await store.blobGet("_chat_" + k + ".json")) || { msgs: [] };
+  if (!Array.isArray(c.msgs)) c.msgs = [];
+  ccache.set(k, c); if (ccache.size > 200) ccache.delete(ccache.keys().next().value);
+  return c;
+}
+async function inboxGet(id) {
+  if (icache.has(id)) return icache.get(id);
+  const b = (await store.blobGet("_chidx_" + id + ".json")) || {};
+  const ib = { convs: b.convs && typeof b.convs === "object" ? b.convs : {}, blocked: Array.isArray(b.blocked) ? b.blocked : [] };
+  icache.set(id, ib); if (icache.size > 400) icache.delete(icache.keys().next().value);
+  return ib;
+}
+const inboxPut = (id, ib) => store.blobPut("_chidx_" + id + ".json", ib);
+let dir = null, dirAt = 0;                                    // everyone's username, for "new message" search
+async function directory() {
+  if (dir && Date.now() - dirAt < 600000) return dir;
+  const names = (await store.blobList("_user_")).filter((n) => /^_user_[a-f0-9]{16}\.json$/.test(n)), out = [];
+  for (let i = 0; i < names.length; i += 10) await Promise.all(names.slice(i, i + 10).map(async (n) => { const uid = n.slice(6, 22), u = await loadUser(uid); if (u) out.push({ id: uid, name: u.p.name }); }));
+  dir = out.sort((a, b) => a.name.localeCompare(b.name)); dirAt = Date.now();
+  return dir;
+}
+async function personOf(id) {                                 // { id, name, owner } for an account id or the admin, or null
+  if (id === ADMIN_ID) return { id, name: ADMIN_NAME, owner: true };
+  if (!ID_RE.test(id)) return null;
+  const u = await loadUser(id);
+  return u ? { id, name: u.p.name } : null;
+}
+const sent = new Map();                                       // message throttling per sender
+function chatThrottle(id) {
+  const now = Date.now(), r = (sent.get(id) || []).filter((t) => now - t < 86400000);
+  if (r.filter((t) => now - t < 60000).length >= 20 || r.length >= 600) return false;
+  r.push(now); sent.set(id, r); if (sent.size > 2000) sent.delete(sent.keys().next().value);
+  return true;
+}
+const chatItem = (x) => { const c = cleanItem(x); if (c.id && x && typeof x.t === "string" && /^[\w-]{8,64}$/.test(x.t)) { c.t = x.t; if (ID_RE.test(x.u || "")) c.u = x.u; } return c; };   // library songs travel with a share link
+function cleanMsg(b, from) {                                  // text, a song, or a playlist (a copy of it: the sender keeps editing their own)
+  const m = { id: crypto.randomBytes(6).toString("hex"), from, ts: Date.now() };
+  const text = String((b && b.text) || "").replace(/\r/g, "").trim().slice(0, 1000);
+  if (text) m.text = text;
+  if (b && b.song && typeof b.song === "object") { const s = chatItem(b.song); if (s.id || s.vid || s.sp) m.song = s; }
+  if (b && b.playlist && typeof b.playlist === "object") {
+    const items = (Array.isArray(b.playlist.items) ? b.playlist.items : []).slice(0, 300).map(chatItem).filter((x) => x.id || x.vid || x.sp);
+    if (items.length) m.playlist = { name: String(b.playlist.name || "Playlist").trim().slice(0, 80) || "Playlist", items };
+  }
+  return m.text || m.song || m.playlist ? m : null;
+}
+const preview = (m) => (m.text ? m.text.slice(0, 80) : m.playlist ? "♫ Playlist: " + m.playlist.name : m.song ? "♪ " + (m.song.title || "A song") : "");
+// people to message: search by username
+app.get("/api/chat/people", wrap(async (req, res) => {
+  const me2 = chatMe(req); if (!me2) return res.status(401).json({ error: "Sign in to send messages." });
+  const q = String(req.query.q || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20);
+  const all = [{ id: ADMIN_ID, name: ADMIN_NAME, owner: true }, ...(await directory())].filter((p) => p.id !== me2.id);
+  res.json((q ? all.filter((p) => p.name.includes(q)).sort((a, b) => (b.name.startsWith(q) ? 1 : 0) - (a.name.startsWith(q) ? 1 : 0)) : all).slice(0, 20));
+}));
+// my conversations, newest first, with unread counts
+app.get("/api/chat", wrap(async (req, res) => {
+  const me2 = chatMe(req); if (!me2) return res.status(401).json({ error: "Sign in to send messages." });
+  const ib = await inboxGet(me2.id);
+  const list = Object.entries(ib.convs).map(([id, c]) => ({ id, name: c.name, owner: id === ADMIN_ID, last: c.last || "", ts: c.ts || 0, unread: c.unread || 0, blocked: ib.blocked.includes(id) }));
+  res.json({ me: me2, convs: list.sort((a, b) => b.ts - a.ts), unread: list.reduce((n, c) => n + (c.blocked ? 0 : c.unread), 0) });
+}));
+// one conversation (only newer messages with ?after=)
+app.get("/api/chat/:who", wrap(async (req, res) => {
+  const me2 = chatMe(req); if (!me2) return res.status(401).json({ error: "Sign in to send messages." });
+  const other = await personOf(String(req.params.who)); if (!other || other.id === me2.id) return res.status(404).json({ error: "No such person." });
+  const c = await convGet(convKey(me2.id, other.id)), after = +req.query.after || 0;
+  const ib = await inboxGet(me2.id);
+  res.json({ with: other, blocked: ib.blocked.includes(other.id), msgs: after ? c.msgs.filter((m) => m.ts > after) : c.msgs.slice(-150) });
+}));
+app.post("/api/chat/:who", wrap(async (req, res) => {
+  const me2 = chatMe(req); if (!me2) return res.status(401).json({ error: "Sign in to send messages." });
+  const other = await personOf(String(req.params.who)); if (!other || other.id === me2.id) return res.status(404).json({ error: "No such person." });
+  if (!chatThrottle(me2.id)) return res.status(429).json({ error: "You're sending messages very fast. Wait a moment." });
+  const m = cleanMsg(req.body, me2.id); if (!m) return res.status(400).json({ error: "Write a message, or pick a song or playlist to send." });
+  const [mine, theirs] = await Promise.all([inboxGet(me2.id), inboxGet(other.id)]);
+  if (theirs.blocked.includes(me2.id)) return res.status(403).json({ error: "You can't message this person." });
+  if (mine.blocked.includes(other.id)) return res.status(403).json({ error: "You blocked this person. Unblock them to send a message." });
+  const k = convKey(me2.id, other.id);
+  await withLock("c" + k, async () => { const c = await convGet(k); c.msgs.push(m); if (c.msgs.length > 500) c.msgs.splice(0, c.msgs.length - 500); await store.blobPut("_chat_" + k + ".json", c); });
+  const pv = preview(m);
+  await withLock("i" + me2.id, async () => { const ib = await inboxGet(me2.id); ib.convs[other.id] = { name: other.name, last: "You: " + pv, ts: m.ts, unread: 0 }; await inboxPut(me2.id, ib); });
+  await withLock("i" + other.id, async () => { const ib = await inboxGet(other.id); const o = ib.convs[me2.id] || {}; ib.convs[me2.id] = { name: me2.name, last: pv, ts: m.ts, unread: (o.unread || 0) + 1 }; await inboxPut(other.id, ib); });
+  res.json(m);
+}));
+app.post("/api/chat/:who/read", wrap(async (req, res) => {
+  const me2 = chatMe(req); if (!me2) return res.status(401).json({ error: "Sign in." });
+  const id = String(req.params.who);
+  await withLock("i" + me2.id, async () => { const ib = await inboxGet(me2.id); if (ib.convs[id] && ib.convs[id].unread) { ib.convs[id].unread = 0; await inboxPut(me2.id, ib); } });
+  res.json({ ok: true });
+}));
+app.post("/api/chat/:who/block", wrap(async (req, res) => {
+  const me2 = chatMe(req); if (!me2) return res.status(401).json({ error: "Sign in." });
+  const id = String(req.params.who), on = !(req.body && req.body.block === false);
+  if (!(await personOf(id))) return res.status(404).json({ error: "No such person." });
+  await withLock("i" + me2.id, async () => { const ib = await inboxGet(me2.id); ib.blocked = ib.blocked.filter((x) => x !== id); if (on) ib.blocked.push(id); if (ib.convs[id]) ib.convs[id].unread = 0; await inboxPut(me2.id, ib); });
+  res.json({ ok: true, blocked: on });
+}));
+app.delete("/api/chat/:who", wrap(async (req, res) => {        // remove a conversation from my list (the other person keeps theirs)
+  const me2 = chatMe(req); if (!me2) return res.status(401).json({ error: "Sign in." });
+  const id = String(req.params.who);
+  await withLock("i" + me2.id, async () => { const ib = await inboxGet(me2.id); delete ib.convs[id]; await inboxPut(me2.id, ib); });
   res.json({ ok: true });
 }));
 // --- Continue on another device: the admin's "now playing" (song, position, queue), kept in memory.

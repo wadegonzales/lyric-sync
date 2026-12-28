@@ -1622,6 +1622,69 @@ html.lm:not([data-theme=glass]) dialog::backdrop{background:rgba(40,30,15,.28)!i
 html.lm body.sfocus #sfBack{background:rgba(243,239,231,.72)!important}
 /* the cursor lens effect is gone: it re-filtered the page on every mouse move */
 #curfx{display:none!important}
+/* ---------- messages ---------- */
+#chatDlg{position:fixed;top:14px;right:14px;bottom:14px;z-index:9;width:min(420px,calc(100vw - 28px));display:flex;flex-direction:column;border-radius:24px;overflow:hidden;
+  background:color-mix(in srgb,var(--bg) 93%,var(--text));color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px var(--line);margin-top:env(safe-area-inset-top);
+  transform:translateX(calc(100% + 40px)) scale(.97);opacity:0;visibility:hidden;transition:transform .45s var(--ios,ease),opacity .3s,visibility 0s .45s}
+#chatDlg.on{transform:none;opacity:1;visibility:visible;transition:transform .45s var(--ios,ease),opacity .3s,visibility 0s}
+#chatDlg .dh{flex:none;display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#chatDlg .dh h2{margin:0;font-size:16px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatDlg .dh small{display:block;font-size:11px;color:var(--dim);font-weight:400}
+#chatDlg .cbody2{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px}
+#chatDlg .csearch{display:flex;gap:8px;align-items:center;margin:4px 4px 10px;padding:0 12px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--text) 6%,transparent)}
+#chatDlg .csearch input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:14px}
+#chatDlg .csearch svg{width:16px;height:16px;opacity:.6;flex:none}
+#chatDlg .chd{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:14px 6px 6px}
+.cperson{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:9px 8px;border-radius:12px;cursor:pointer;transition:background .15s}
+.cperson:hover,.cperson:focus-visible{background:color-mix(in srgb,var(--text) 7%,transparent)}
+.cav{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;text-transform:uppercase}
+.cperson .cm{flex:1;min-width:0}.cperson b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cperson small{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.cperson .cr2{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:var(--dim)}
+.cun{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#111;font-size:11px;font-weight:700;display:grid;place-items:center;box-sizing:border-box}
+.cperson.unread b{color:var(--text)}.cperson.unread small{color:var(--text)}
+.cown{font-size:10px;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc);margin-left:6px;font-weight:600;vertical-align:1px}
+.cempty{color:var(--dim);font-size:13px;text-align:center;padding:30px 16px;line-height:1.55}
+/* thread */
+.cmsgs{display:flex;flex-direction:column;gap:4px;padding-bottom:6px}
+.cday{align-self:center;font-size:11px;color:var(--dim);margin:12px 0 6px}
+.cmsg{max-width:82%;align-self:flex-start;display:flex;flex-direction:column;gap:6px}
+.cmsg.me{align-self:flex-end;align-items:flex-end}
+.cbub{padding:9px 13px;border-radius:18px 18px 18px 6px;background:color-mix(in srgb,var(--text) 9%,transparent);font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmsg.me .cbub{border-radius:18px 18px 6px 18px;background:var(--acc);color:#15110b}
+.cmsg time{font-size:10px;color:var(--dim);padding:0 6px}
+.cmsg.new{animation:cIn .32s var(--ios,ease) both}@keyframes cIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.ccard{width:min(280px,72vw);border-radius:16px;overflow:hidden;background:color-mix(in srgb,var(--text) 7%,transparent);border:1px solid var(--line)}
+.ccard .chead{display:flex;gap:10px;align-items:center;padding:10px}
+.ccard .ccv{width:52px;height:52px;border-radius:10px;flex:none;object-fit:cover;background:color-mix(in srgb,var(--text) 10%,transparent);display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.ccard .ccv img{width:100%;height:100%;object-fit:cover;display:block}
+.ccard .ccm{min-width:0}.ccard .ccm small{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.ccard .ccm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ccard .ccm span{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccard .cact{display:flex;border-top:1px solid var(--line)}
+.ccard .cact button{all:unset;flex:1;text-align:center;padding:9px 6px;font-size:12px;font-weight:600;cursor:pointer;color:var(--acc)}
+.ccard .cact button+button{border-left:1px solid var(--line)}
+.ccard .cact button:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.cblock{font-size:12px;color:var(--dim);text-align:center;padding:10px}
+/* composer */
+.ccomp{flex:none;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.cattach{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:13px}
+.cattach span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow{display:flex;align-items:flex-end;gap:8px}
+.crow textarea{flex:1;min-width:0;resize:none;max-height:120px;min-height:40px;box-sizing:border-box;padding:10px 14px;border-radius:20px;border:1px solid var(--line);background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--text);font:inherit;font-size:14px;line-height:1.35;outline:0}
+.crow textarea:focus{border-color:color-mix(in srgb,var(--acc) 60%,var(--line))}
+.cbtn{all:unset;flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent);transition:transform .15s,background .15s}
+.cbtn:active{transform:scale(.92)}.cbtn svg{width:18px;height:18px}
+.cbtn.send{background:var(--acc);color:#15110b}.cbtn.send:disabled{opacity:.4;cursor:default}
+.cbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#nvChatn{background:var(--acc)}
+#chatDlg svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chatDlg .cperson,#chatDlg .cbtn,#chatDlg .ccard .cact button{box-shadow:none!important;text-shadow:none!important;filter:none!important}
+#chatDlg .cperson:not(:hover):not(:focus-visible){background:none!important}
+#chatDlg .cperson::before,#chatDlg .cperson::after,#chatDlg .cbtn::before,#chatDlg .cbtn::after,#chatDlg .ccard .cact button::before,#chatDlg .ccard .cact button::after{display:none!important}
+body.chatopen #botBtn,body.chatopen #mini{opacity:0!important;pointer-events:none!important;transition:opacity .2s}
+@media(max-width:600px){#chatDlg{top:0;right:0;bottom:0;width:100vw;border-radius:0}}
+@media(prefers-reduced-motion:reduce){#chatDlg,#chatDlg.on{transition:none}.cmsg.new{animation:none}}
+[data-theme=glass] #chatDlg{background:linear-gradient(180deg,rgba(var(--gl-h),calc(var(--glt) / 100 + .74)),rgba(var(--gl-h),calc(var(--glt) / 100 + .66)))!important;border:1px solid var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim),var(--gl-sh)}
 </style>
 </head>
 <body>
@@ -1669,6 +1732,7 @@ html.lm body.sfocus #sfBack{background:rgba(243,239,231,.72)!important}
       <button class="nv" id="allBtn" aria-haspopup="dialog" hidden><i id="allIc"></i><span class="lb">Songs</span><span class="cnt" id="allN"></span></button>
       <button class="nv" id="nvSp" type="button" aria-label="Spotify"><i id="nvSpi"></i><span class="lb">Spotify</span></button>
       <button class="nv" id="nvQ"><i id="nvQi"></i><span class="lb">Queue</span><span class="cnt" id="nvQn" hidden></span></button>
+      <button class="nv" id="nvChat" hidden><i id="nvChati"></i><span class="lb">Messages</span><span class="cnt" id="nvChatn" hidden></span></button>
       <button class="nv" id="bCustH" type="button" aria-label="Customize" title="Customize"><i></i><span class="lb">Customize</span></button><div class="dd" id="thDd"><button class="nv" id="bThemeH" type="button" aria-label="Theme" title="Theme" aria-haspopup="true" aria-expanded="false"><i></i><span class="lb">Theme</span></button><div class="menu" id="mThemeH" role="menu" hidden></div></div>
       <button class="nv" id="nvMySp" type="button" hidden><i id="nvMySpI"></i><span class="lb">My Spotify</span></button>
       <button class="nv priv" id="nvUsers" type="button" hidden><i id="nvUsersI"></i><span class="lb">Accounts</span></button>
@@ -1793,9 +1857,9 @@ html.lm body.sfocus #sfBack{background:rgba(243,239,231,.72)!important}
     <button type="button" id="qSugAll" class="lbtn" hidden>Add all to the queue</button>
   </div>
   <div class="qbody" id="qPaneP" hidden>
-    <div class="plnew priv"><input id="plName" type="text" maxlength="80" placeholder="New playlist name" autocomplete="off"><button type="button" id="plMake" class="lbtn">Save queue</button></div>
+    <div class="plnew priv"><input id="plName" type="text" maxlength="80" placeholder="New playlist name" autocomplete="off"><button type="button" id="plMake" class="lbtn">Create</button></div>
     <div id="plList" class="songs"></div>
-    <p class="qhint">Tap a playlist to see its songs. The queue becomes the playlist when you press play.</p>
+    <p class="qhint">Type a name and press Create: it starts with the songs in your queue (or empty). Tap a playlist to see its songs. Use the paper-plane button to send one to someone.</p>
   </div>
 </aside>
 
@@ -2017,6 +2081,8 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const IC={
   qadd:svg('<path d="M12 5v14M5 12h14"/>'),
+  chat:svg('<path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20l1.1-4.3A7.5 7.5 0 1 1 20 12.5z"/>'),
+  send:svg('<path d="M4 12 20 4l-6 16-3-7z"/><path d="M11 13 20 4"/>'),
   qnext:svg('<path d="M4 6h10M4 11h7M4 16h5"/><path d="M17 9v8M13.5 13.5L17 17l3.5-3.5"/>'),
   grip:svg('<circle cx="9" cy="7" r="1.4" fill="currentColor"/><circle cx="15" cy="7" r="1.4" fill="currentColor"/><circle cx="9" cy="12" r="1.4" fill="currentColor"/><circle cx="15" cy="12" r="1.4" fill="currentColor"/><circle cx="9" cy="17" r="1.4" fill="currentColor"/><circle cx="15" cy="17" r="1.4" fill="currentColor"/>'),
   queue:svg('<path d="M4 6h12M4 11h12M4 16h7"/><path d="M15 14.5v5l4.2-2.5z" fill="currentColor"/>'),
@@ -5012,6 +5078,7 @@ function songMenu(g){
     ...playlists.slice(0,12).map(p=>["list",p.name,()=>plAddTo(p,e)]),
     ["add","New playlist…",()=>{const n=prompt("Playlist name");if(n&&n.trim()){const p={id:Math.random().toString(36).slice(2,10),name:n.trim().slice(0,80),created:Date.now(),items:[]};playlists.unshift(p);plAddTo(p,e)}}],
     ["back","‹ Back",()=>songMenu(g)]]]);
+  if(can&&window.openChat)out.push(["send","Send to someone…",()=>openChat({song:e})]);
   const yv=e.vid||e.yt;
   if(yv)out.push(["link","Open on YouTube",()=>window.open("https://www.youtube.com/watch?v="+yv,"_blank","noopener")]);
   if(e.spId)out.push(["link","Open in Spotify",()=>window.open("https://open.spotify.com/track/"+e.spId,"_blank","noopener")]);
@@ -5019,6 +5086,7 @@ function songMenu(g){
 }
 function plMenu(p){
   const out=[["play","Play all",()=>plPlay(p,false)],["qadd","Add all to the queue",()=>plPlay(p,true)]];
+  if(!GUEST&&!DEMO&&window.openChat)out.push(["send","Send to someone…",()=>openChat({playlist:p})]);
   if(!GUEST&&!DEMO)out.push(["edit","Rename",()=>{const n=prompt("Playlist name",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl()}}],
     ["trash","Delete playlist",()=>{if(confirm(`Delete the playlist "${p.name}"?`)){playlists=playlists.filter(x=>x!==p);savePl();renderPl()}}]);
   return out;
@@ -5280,10 +5348,10 @@ function plPlay(p,append){
   queue=es;qPos=-1;curEntry=null;renderQ();playQ(0);qTab("q");
 }
 function plMake(){
+  if(GUEST)return toast("Sign up for a free account to make your own playlists and share them.",4500);
   const nm=$("plName").value.trim()||"Playlist "+(playlists.length+1);
-  if(!queue.length)return toast("The queue is empty. Add songs first.",3000,true);
-  playlists.unshift({id:Math.random().toString(36).slice(2,10),name:nm,created:Date.now(),items:queue.map(plItem).filter(x=>x.id||x.vid)});
-  $("plName").value="";savePl();renderPl();toast("Saved playlist “"+nm+"”.",2500);
+  playlists.unshift({id:Math.random().toString(36).slice(2,10),name:nm,created:Date.now(),items:queue.map(plItem).filter(x=>x.id||x.vid||x.sp)});
+  $("plName").value="";savePl();renderPl();toast(queue.length?"Saved playlist “"+nm+"”.":"Made the empty playlist “"+nm+"”. Add songs from any song's menu (⋯ or right-click).",queue.length?2500:5000);
 }
 $("plMake").onclick=plMake;$("plName").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();plMake()}});
 $("qSavePl").onclick=()=>{qTab("p");$("plName").focus()};
@@ -5336,7 +5404,7 @@ function renderPlHome(){
 function renderPl(){
   renderPlHome();
   const box=$("plList");if(!box)return;box.innerHTML="";
-  if(!playlists.length){box.innerHTML=`<div class="plempty">${DEMO?"No playlists yet.":"No playlists yet. Build a queue, name it above and press Save queue."}</div>`;return}
+  if(!playlists.length){box.innerHTML=`<div class="plempty">${DEMO?"No playlists yet.":"No playlists yet. Type a name above and press Create."}</div>`;return}
   playlists.forEach(p=>{
     const w=document.createElement("div");w.className="plwrap";
     const row=document.createElement("div");row.className="item";row._cm=()=>plMenu(p);
@@ -5347,6 +5415,7 @@ function renderPl(){
     row.append(b,
       mkAct("","play","Play this playlist",()=>plPlay(p,false)),
       mkAct("","qadd","Add to the end of the queue",()=>plPlay(p,true)),
+      ...(GUEST||DEMO?[]:[mkAct("","send","Send to someone",()=>window.openChat&&openChat({playlist:p}))]),
       ...(DEMO?[]:[mkAct("","edit","Rename",()=>{const n=prompt("Playlist name",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,80);savePl();renderPl()}}),
       mkAct("del","trash","Delete playlist",()=>{if(confirm(`Delete the playlist "${p.name}"?`)){playlists=playlists.filter(x=>x!==p);savePl();renderPl()}})]));
     w.append(row);
@@ -6806,7 +6875,7 @@ let lastMini="";setInterval(()=>{const m=$("mini");if(!m||m.hidden)return;const 
       <button type="button" id="tbLib">Library</button>
       <button type="button" id="tbBrowse" aria-expanded="false" aria-controls="mega">Browse <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <button type="button" id="tbMySp" hidden>My Spotify</button>
-      <button type="button" id="tbQ">Queue</button>
+      <button type="button" id="tbQ">Queue</button><button type="button" id="tbChat" hidden>Messages</button>
     </nav>
     <div class="tb-right">
       <button type="button" class="tb-txt" id="tbAcct">Sign in</button>
@@ -6824,7 +6893,7 @@ let lastMini="";setInterval(()=>{const m=$("mini");if(!m||m.hidden)return;const 
       </section>
       <section class="mg-c2"><small>Shortcuts</small>
         <div class="mg-grid">
-          <div><b>Listen</b><button type="button" data-go="queue">Queue</button><button type="button" data-go="recent">Recently played</button><button type="button" data-go="pl">Playlists</button></div>
+          <div><b>Listen</b><button type="button" data-go="queue">Queue</button><button type="button" data-go="recent">Recently played</button><button type="button" data-go="pl">Playlists</button><button type="button" data-go="chat" hidden>Messages</button></div>
           <div><b>Look &amp; feel</b><button type="button" data-go="cust">Customize</button><button type="button" data-go="flat">2D flat design</button><button type="button" data-go="plain">Plain black page</button></div>
           <div><b>Assistant</b><button type="button" data-go="bot">Ask Lyricode Bot</button><button type="button" data-go="botmood">Songs for a mood</button></div>
           <div><b>Account</b><button type="button" data-go="acct" id="mgAcct">Sign in</button><button type="button" data-go="users" class="adminonly">Accounts</button><button type="button" data-go="classic">Classic layout</button></div>
@@ -7105,5 +7174,159 @@ let rz=0;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{lens
 setTimeout(sync,600);
 })();
 </script>
+<script>
+/* Messages: talk to other people on Lyricode and send them songs and playlists.
+   Accounts and the admin can use it; guests are asked to sign up. Polls quietly: every 3 s in an open chat, every 25 s for the badge. */
+(()=>{
+const canChat=()=>!GUEST&&!DEMO&&!DEMO_PATH&&!!(USER||accessKey);
+const D=document.createElement("aside");D.id="chatDlg";D.setAttribute("aria-label","Messages");D.setAttribute("aria-hidden","true");document.body.append(D);
+const S={view:"list",me:null,convs:[],unread:0,cur:null,msgs:[],last:0,blocked:false,pend:null,q:"",res:null,busy:false};
+const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const hue=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))%360;return h};
+const av=name=>{const a=E("span","cav",(name||"?")[0]);a.style.background=`hsl(${hue(name||"")} 45% 42%)`;a.setAttribute("aria-hidden","true");return a};
+const nameEl=p=>{const b=E("b",null,p.name);if(p.owner){const o=E("span","cown","owner");b.append(o)}return b};
+const hm=ts=>new Date(ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+const ago=ts=>{if(!ts)return"";const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?hm(ts):(n-d<6*864e5?d.toLocaleDateString([],{weekday:"short"}):d.toLocaleDateString([],{month:"short",day:"numeric"}))};
+const J=async(u,o)=>{const r=await api(u,o),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("error "+r.status));return d};
+const post=(u,b)=>J(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+/* ---- turning songs and playlists into something the other person can play ---- */
+const toEntry=it=>{if(!it)return null;
+  if(it.vid)return {pend:true,id:null,vid:it.vid,yt:"",title:it.title,artist:it.artist,cover:it.cover};
+  if(it.sp)return spEntry({id:it.sp,title:it.title,artist:it.artist,cover:it.cover,ms:0});
+  if(it.id&&libAll.some(x=>x.id===it.id))return plEntry(it);return null};
+async function withShare(it){                                   // songs only in your library (uploaded files) travel with a share link
+  if(it.vid||it.sp||!it.id)return it;
+  try{const d=await J("/api/share/"+it.id,{method:"POST"});return {...it,t:d.token,...(d.u?{u:d.u}:{})}}catch{return it}}
+async function openShared(it){
+  try{const r=await fetch("/api/shared/"+encodeURIComponent(it.id)+"?t="+encodeURIComponent(it.t)+(it.u?"&u="+encodeURIComponent(it.u):"")),d=await r.json().catch(()=>({}));
+    if(!r.ok)return toast(d.error||"That song is no longer available.",5000,true);
+    openPlayerNext=true;sharedRef={id:it.id,t:it.t};sharedTok=it.t;openSong(d,d.audio,null);setOpen(false)}catch(e){toast(friendly(e),5000,true)}}
+function playItem(it,queueIt){const e=toEntry(it);
+  if(e){queueIt?qAddEntry(e,false):qPlayNow(e);if(!queueIt)setOpen(false);return}
+  if(it.id&&it.t)return openShared(it);toast("That song can't be played here.",3500,true)}
+function playList(pl){const es=pl.items.map(toEntry).filter(Boolean);
+  if(!es.length){const sh=pl.items.find(x=>x.id&&x.t);return sh?openShared(sh):toast("Nothing in that playlist can be played here.",4000,true)}
+  queue=es;qPos=-1;curEntry=null;renderQ();playQ(0);setOpen(false)}
+function savePlaylist(pl,from){
+  const items=pl.items.filter(x=>x.vid||x.sp||libAll.some(l=>l.id===x.id)).map(x=>({id:x.vid||x.sp?"":x.id,vid:x.vid||"",sp:x.sp||"",title:x.title,artist:x.artist,cover:x.cover}));
+  if(!items.length)return toast("None of those songs can be saved (they were uploaded files). You can still play them from the chat.",5000,true);
+  let nm=pl.name;if(playlists.some(p=>p.name===nm))nm=pl.name+" (from "+from+")";
+  playlists.unshift({id:Math.random().toString(36).slice(2,10),name:nm.slice(0,80),created:Date.now(),items});savePl();renderPl();
+  toast("Saved “"+nm+"” to your playlists"+(items.length<pl.items.length?" ("+(pl.items.length-items.length)+" uploaded songs left out)":"")+".",4000)}
+/* ---- cards ---- */
+function covers(items){const g=E("span","ccv"),cs=items.map(x=>x.cover).filter(Boolean).slice(0,4);
+  const im=c=>{const i=E("img");i.alt="";i.loading="lazy";i.onerror=()=>i.style.visibility="hidden";i.src=c;return i};
+  if(cs.length>=4)cs.forEach(c=>g.append(im(c)));else if(cs.length){g.style.display="block";g.append(im(cs[0]))}
+  else{g.style.display="grid";g.style.placeItems="center";g.innerHTML=IC.queue}return g}
+function card(kind,title,sub,items,acts){const c=E("div","ccard"),h=E("div","chead"),m=E("span","ccm");
+  m.append(E("small",null,kind),E("b",null,title),E("span",null,sub));h.append(covers(items),m);c.append(h);
+  const a=E("div","cact");acts.forEach(([l,f])=>{const b=E("button",null,l);b.type="button";b.onclick=f;a.append(b)});c.append(a);return c}
+function songCard(s){return card("Song",s.title||"Untitled",s.artist||"",[s],[["Play",()=>playItem(s)],...(s.vid||s.sp?[["Add to queue",()=>playItem(s,true)]]:[])])}
+function plCard(p,from,mine){return card("Playlist",p.name,p.items.length+" song"+(p.items.length===1?"":"s"),p.items,[["Play",()=>playList(p)],...(mine?[]:[["Save",()=>savePlaylist(p,from)]])])}
+/* ---- views ---- */
+const head=(title,sub,onBack,extra)=>{const h=E("div","dh"),b=E("button","ib back3d");b.type="button";b.setAttribute("aria-label",onBack?"Back":"Close");b.innerHTML="<span>&lt;&lt;&lt;</span>";b.onclick=onBack||(()=>setOpen(false));
+  const t=E("h2",null,title);if(sub)t.append(E("small",null,sub));h.append(b,t);if(extra)h.append(extra);return h};
+const pendLabel=()=>S.pend?(S.pend.song?"♪ "+(S.pend.song.title||"A song"):"♫ "+S.pend.playlist.name):"";
+function person(p,onClick,right){const b=E("button","cperson"+(p.unread?" unread":""));b.type="button";const m=E("span","cm");m.append(nameEl(p));if(p.last||p.sub)m.append(E("small",null,p.blocked?"Blocked":p.last||p.sub));
+  b.append(av(p.name),m);if(right)b.append(right);b.onclick=onClick;return b}
+function renderList(){
+  D.innerHTML="";D.append(head(S.pend?"Send to…":"Messages",S.pend?pendLabel():""));
+  const body=E("div","cbody2"),sb=E("label","csearch"),inp=E("input");sb.innerHTML=IC.search;inp.placeholder="Find someone by username";inp.value=S.q;inp.autocomplete="off";inp.setAttribute("aria-label","Find someone by username");
+  sb.append(inp);body.append(sb);const box=E("div");body.append(box);D.append(body);
+  let t=0;inp.oninput=()=>{S.q=inp.value;clearTimeout(t);t=setTimeout(()=>findPeople(box),220)};inp.onkeydown=e=>e.stopPropagation();
+  findPeople(box);if(!S.pend)setTimeout(()=>{if(S.view==="list"&&matchMedia("(pointer:fine)").matches)inp.focus()},300)}
+async function findPeople(box){
+  const q=S.q.trim();box.innerHTML="";
+  if(!q&&S.convs.length){box.append(E("div","chd","Chats"));S.convs.forEach(c=>{const r=E("span","cr2",ago(c.ts));if(c.unread&&!c.blocked)r.append(E("span","cun",String(c.unread)));box.append(person(c,()=>openThread(c),r))})}
+  if(!q&&!S.convs.length)box.append(E("div","cempty",S.pend?"Search for someone by their username to send it to them.":"No messages yet. Search for someone by their username to start a chat, or send them a song or playlist from its menu."));
+  try{const ps=await J("/api/chat/people?q="+encodeURIComponent(q));if(S.view!=="list"||S.q.trim()!==q)return;
+    const known=new Set(q?[]:S.convs.map(c=>c.id)),rest=ps.filter(p=>!known.has(p.id));
+    if(rest.length){box.append(E("div","chd",q?"People":"Start a new chat"));rest.slice(0,q?20:8).forEach(p=>box.append(person({...p,sub:p.owner?"Runs this site":""},()=>openThread(p))))}
+    else if(q)box.append(E("div","cempty","Nobody with a username like “"+q+"”."))}catch(e){box.append(E("div","cempty",e.message))}}
+function day(ts){return new Date(ts).toDateString()}
+function msgEl(m,isNew){const mine=S.me&&m.from===S.me.id,w=E("div","cmsg"+(mine?" me":"")+(isNew?" new":""));
+  if(m.song)w.append(songCard(m.song));if(m.playlist)w.append(plCard(m.playlist,S.cur?S.cur.name:"",mine));
+  if(m.text)w.append(E("div","cbub",m.text));const t=E("time",null,hm(m.ts));t.dateTime=new Date(m.ts).toISOString();w.append(t);return w}
+function paintMsgs(list,fresh){let prev=list.lastElementChild&&list.lastElementChild._d||"";
+  fresh.forEach(m=>{const d=day(m.ts);if(d!==prev){const s=E("div","cday",new Date(m.ts).toDateString()===new Date().toDateString()?"Today":new Date(m.ts).toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"}));s._d=d;list.append(s);prev=d}
+    const el=msgEl(m,S.painted);el._d=d;list.append(el)});S.painted=true}
+function renderThread(){
+  const p=S.cur;D.innerHTML="";S.painted=false;
+  const more=E("button","cbtn");more.type="button";more.setAttribute("aria-label","Chat options");more.innerHTML=IC.more||"⋯";
+  const doBlock=async()=>{const blk=!S.blocked;if(blk&&!confirm("Block "+p.name+"? They won't be able to message you, and you won't see their messages."))return;
+    try{await post("/api/chat/"+p.id+"/block",{block:blk});S.blocked=blk;toast(blk?p.name+" is blocked.":p.name+" is unblocked.",2500);renderThread();loadInbox()}catch(e){toast(e.message,4000,true)}};
+  const doRemove=async()=>{if(!confirm("Remove this chat from your list? "+p.name+" keeps their copy."))return;
+    try{await J("/api/chat/"+p.id,{method:"DELETE"});S.view="list";S.cur=null;await loadInbox();renderList()}catch(e){toast(e.message,4000,true)}};
+  more.onclick=()=>popMenu(more,[[S.blocked?"Unblock "+p.name:"Block "+p.name,doBlock],["Remove this chat",doRemove]],"top:60px;right:12px");
+  D.append(head(p.name,p.owner?"Runs this site":"",()=>{S.view="list";S.cur=null;loadInbox().then(()=>S.view==="list"&&renderList())},more));
+  const body=E("div","cbody2"),list=E("div","cmsgs");body.append(list);D.append(body);S.list=list;S.body=body;
+  if(!S.msgs.length)list.append(E("div","cempty","Say hi to "+p.name+", or send a song or a playlist with the + button."));
+  paintMsgs(list,S.msgs);body.scrollTop=body.scrollHeight;
+  if(S.blocked){D.append(E("div","cblock","You blocked "+p.name+". Use the menu above to unblock."));return}
+  const c=E("div","ccomp");
+  if(S.pend){const a=E("div","cattach"),x=E("button","cbtn");a.append(E("span",null,"Sending: "+pendLabel()));x.type="button";x.style.cssText="width:28px;height:28px";x.setAttribute("aria-label","Remove");x.innerHTML=IC.close;x.onclick=()=>{S.pend=null;renderThread()};a.append(x);c.append(a)}
+  const row=E("div","crow"),add=E("button","cbtn"),ta=E("textarea"),send=E("button","cbtn send");
+  add.type="button";add.innerHTML=IC.qadd;add.setAttribute("aria-label","Send a song or playlist");add.onclick=()=>attachMenu(add);
+  ta.rows=1;ta.maxLength=1000;ta.placeholder="Message "+p.name;ta.setAttribute("aria-label","Message");
+  send.type="button";send.innerHTML=IC.send;send.setAttribute("aria-label","Send");
+  const fit=()=>{ta.style.height="auto";ta.style.height=Math.min(120,ta.scrollHeight)+"px";send.disabled=!ta.value.trim()&&!S.pend};fit();
+  ta.oninput=fit;ta.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();doSend()}};
+  const doSend=async()=>{const text=ta.value.trim();if((!text&&!S.pend)||S.busy)return;S.busy=true;send.disabled=true;
+    try{const b={text};if(S.pend&&S.pend.song)b.song=await withShare(plItem(S.pend.song));
+      if(S.pend&&S.pend.playlist){const items=[];for(const it of S.pend.playlist.items.slice(0,300))items.push(await withShare(it));b.playlist={name:S.pend.playlist.name,items}}
+      const m=await post("/api/chat/"+p.id,b);ta.value="";S.pend=null;S.msgs.push(m);S.last=Math.max(S.last,m.ts);
+      if(c.querySelector(".cattach"))c.querySelector(".cattach").remove();const em=list.querySelector(".cempty");if(em)em.remove();
+      paintMsgs(list,[m]);body.scrollTo({top:body.scrollHeight,behavior:"smooth"});fit()}
+    catch(e){toast(e.message,5000,true)}finally{S.busy=false;fit();ta.focus()}};
+  send.onclick=doSend;row.append(add,ta,send);c.append(row);D.append(c);
+  if(matchMedia("(pointer:fine)").matches)setTimeout(()=>ta.focus(),250)}
+function popMenu(anchor,opts,pos){
+  const m=E("div","menu");m.style.cssText="position:absolute;z-index:3;min-width:220px;max-height:50%;overflow:auto;"+pos;m.setAttribute("role","menu");
+  opts.forEach(([l,f])=>{const b=E("button",null,l);b.type="button";b.setAttribute("role","menuitem");b.onclick=()=>{m.remove();f()};m.append(b)});
+  D.append(m);const off=e=>{if(!m.contains(e.target)&&e.target!==anchor&&!anchor.contains(e.target)){m.remove();document.removeEventListener("pointerdown",off,true)}};setTimeout(()=>document.addEventListener("pointerdown",off,true),0);
+  const f=m.querySelector("button");if(f)f.focus()}
+function attachMenu(anchor){
+  const opts=[];
+  if(curEntry||curSong&&curSong.title){const e=curEntry||{id:curId,title:curSong.title,artist:curSong.artist,cover:curSong.cover,yt:curSong.yt};opts.push(["♪ The song that's playing",()=>{S.pend={song:e};renderThread()}])}
+  playlists.slice(0,20).forEach(p=>opts.push(["♫ "+p.name,()=>{S.pend={playlist:p};renderThread()}]));
+  if(!opts.length)return toast("Play a song or make a playlist first, then you can send it here.",4000);
+  popMenu(anchor,opts,"left:12px;bottom:70px")}
+async function openThread(p){
+  S.view="thread";S.cur=p;S.msgs=[];S.last=0;D.innerHTML="";D.append(head(p.name,"",()=>{S.view="list";S.cur=null;renderList()}),E("div","cempty","Loading…"));
+  try{const d=await J("/api/chat/"+p.id);if(S.cur!==p)return;S.cur={...p,...d.with};S.msgs=d.msgs;S.blocked=d.blocked;S.last=d.msgs.length?d.msgs[d.msgs.length-1].ts:0;renderThread();markRead(p.id)}
+  catch(e){toast(e.message,5000,true);S.view="list";renderList()}}
+const markRead=id=>{const c=S.convs.find(x=>x.id===id);if(c&&c.unread){c.unread=0;badge(S.convs.reduce((n,x)=>n+(x.blocked?0:x.unread),0))}post("/api/chat/"+id+"/read").catch(()=>{})};
+/* ---- open / close, badge, polling ---- */
+function setOpen(on){
+  if(on&&!canChat()){toast(GUEST?"Sign up for a free account to message people and share playlists.":"Sign in to send messages.",4500);return}
+  D.classList.toggle("on",on);D.setAttribute("aria-hidden",String(!on));document.body.classList.toggle("chatopen",on);
+  if(on){try{setQ(false)}catch{}loadInbox().then(()=>{if(S.view==="list")renderList()})}else{S.pend=null}}
+window.openChat=(pend)=>{if(!canChat())return setOpen(true);S.pend=pend||null;S.view="list";S.cur=null;S.q="";setOpen(true);renderList()};
+function badge(n){S.unread=n;const c=$("nvChatn");if(c){c.hidden=!n;c.textContent=n>9?"9+":String(n)}const t=$("tbChat");if(t)t.textContent=n?"Messages ("+n+")":"Messages"}
+async function loadInbox(){if(!canChat())return;try{const d=await J("/api/chat");S.me=d.me;S.convs=d.convs;badge(d.unread)}catch{}}
+let tick=0;
+setInterval(async()=>{
+  const ok=canChat();["nvChat","tbChat"].forEach(id=>{const b=$(id);if(b&&b.hidden===ok)b.hidden=!ok});document.querySelectorAll('[data-go="chat"]').forEach(b=>{if(b.hidden===ok)b.hidden=!ok});
+  if(!ok){if(D.classList.contains("on"))setOpen(false);badge(0);return}
+  if(document.hidden)return;tick++;
+  const open=D.classList.contains("on");
+  if(open&&S.view==="thread"&&S.cur&&!S.busy){
+    try{const d=await J("/api/chat/"+S.cur.id+"?after="+S.last);const fresh=d.msgs.filter(m=>!S.msgs.some(x=>x.id===m.id));
+      if(fresh.length&&S.list){const near=S.body.scrollHeight-S.body.scrollTop-S.body.clientHeight<120;const em=S.list.querySelector(".cempty");if(em)em.remove();
+        S.msgs.push(...fresh);S.last=fresh[fresh.length-1].ts;paintMsgs(S.list,fresh);if(near)S.body.scrollTo({top:S.body.scrollHeight,behavior:"smooth"});
+        if(fresh.some(m=>m.from!==S.me.id))markRead(S.cur.id)}}catch{}}
+  else if(tick%(open?3:8)===0){const before=S.unread;await loadInbox();if(open&&S.view==="list"&&!S.q)renderList();
+    if(!open&&S.unread>before)toast("New message"+(S.convs[0]?" from "+S.convs[0].name:"")+". Open Messages to read it.",4000)}
+},3000);
+setTimeout(loadInbox,2500);
+const showBtns=()=>{const ok=canChat();["nvChat","tbChat"].forEach(id=>{const b=$(id);if(b&&b.hidden===ok)b.hidden=!ok})};setTimeout(showBtns,400);setTimeout(showBtns,1500);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&D.classList.contains("on")&&!document.querySelector("dialog[open]")){if(S.view==="thread"){S.view="list";S.cur=null;renderList()}else setOpen(false)}});
+/* ---- entry points ---- */
+const nb=$("nvChat");if(nb){$("nvChati").innerHTML=IC.chat;nb.onclick=()=>D.classList.contains("on")?setOpen(false):openChat()}
+const tb=$("tbChat");if(tb)tb.onclick=()=>D.classList.contains("on")?setOpen(false):openChat();
+document.addEventListener("click",e=>{const b=e.target.closest('[data-go="chat"]');if(b)openChat()});
+})();
+</script>
+
 </body>
 </html>
