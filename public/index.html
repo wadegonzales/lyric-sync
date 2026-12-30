@@ -1831,6 +1831,34 @@ html.plcv #cvbg{visibility:hidden}
 body.ytbg:not(.ytpaused):not(.nobgvid) #homeArt{opacity:0!important}
 html[data-theme=lite].plcv #homeArt,html.plainbg.plcv #homeArt,html.covered.plcv #homeArt{display:none!important}
 html[data-theme=lite].plcv #cvbg{visibility:visible}
+
+/* About: who made Lyricode */
+.madeby{margin:40px 0 8px;text-align:center}
+#madeBy{background:none!important;border:0!important;box-shadow:none!important;padding:8px 12px;font:inherit;font-size:12.5px;color:color-mix(in srgb,var(--text) 55%,transparent);cursor:pointer;border-radius:999px;letter-spacing:.02em}
+#madeBy b{color:var(--text);font-weight:700}#madeBy span{opacity:.75}
+#madeBy:hover{color:var(--text)}#madeBy:hover b{color:var(--acc)}
+#aboutDlg{width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 40px);padding:0;border-radius:22px;border:1px solid var(--line);color:var(--text);background:color-mix(in srgb,var(--bg) 94%,var(--text));box-shadow:0 30px 90px rgba(0,0,0,.55);overflow:auto}
+#aboutDlg[open]{animation:askIn .34s var(--ios,ease) both}
+#aboutDlg::backdrop{background:rgba(0,0,0,.55)}html.lm #aboutDlg::backdrop{background:rgba(40,30,15,.28)}
+#aboutDlg .ab{position:relative;padding:26px 26px 22px;display:flex;flex-direction:column;gap:16px}
+#aboutDlg .ab-x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;padding:0}
+#aboutDlg .ab-x svg{width:16px;height:16px}
+#aboutDlg .ab-h{display:flex;align-items:center;gap:16px;padding-right:36px}
+#aboutDlg .ab-av{flex:none;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:28px;font-weight:800;color:#15110b;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#fff));box-shadow:0 10px 30px color-mix(in srgb,var(--acc) 35%,transparent)}
+#aboutDlg small.k{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:4px}
+#aboutDlg h2{margin:0;font-size:20px;line-height:1.2;letter-spacing:-.01em}
+#aboutDlg .ab-h p{margin:4px 0 0;font-size:13px;color:color-mix(in srgb,var(--text) 65%,transparent)}
+#aboutDlg .ab-p{margin:0;font-size:14px;line-height:1.6;color:color-mix(in srgb,var(--text) 82%,transparent)}
+#aboutDlg h3{margin:4px 0 -6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:color-mix(in srgb,var(--text) 55%,transparent)}
+#aboutDlg .ab-chips{display:flex;flex-wrap:wrap;gap:6px}
+#aboutDlg .ab-chips span{padding:6px 11px;border-radius:999px;font-size:12.5px;background:color-mix(in srgb,var(--text) 7%,transparent);border:1px solid var(--line)}
+#aboutDlg .ab-l{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#aboutDlg .ab-l a{display:flex;flex-direction:column;gap:2px;padding:11px 12px;border-radius:14px;text-decoration:none;color:var(--text);background:color-mix(in srgb,var(--text) 5%,transparent);border:1px solid var(--line);transition:border-color .2s,transform .2s,background .2s}
+#aboutDlg .ab-l a:hover{border-color:var(--acc);transform:translateY(-2px);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+#aboutDlg .ab-l b{font-size:13.5px}#aboutDlg .ab-l small{font-size:11.5px;color:color-mix(in srgb,var(--text) 58%,transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#aboutDlg .ab-f{margin:2px 0 0;font-size:12px;color:color-mix(in srgb,var(--text) 50%,transparent);text-align:center}
+@media(max-width:520px){#aboutDlg .ab{padding:22px 18px 18px}#aboutDlg .ab-l{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#aboutDlg[open]{animation:none}}
 </style>
 </head>
 <body>
@@ -1883,6 +1911,7 @@ html[data-theme=lite].plcv #cvbg{visibility:visible}
       <button class="nv" id="nvMySp" type="button" hidden><i id="nvMySpI"></i><span class="lb">My Spotify</span></button>
       <button class="nv priv" id="nvUsers" type="button" hidden><i id="nvUsersI"></i><span class="lb">Accounts</span></button>
       <button class="nv priv" id="nvUp"><i data-ic="upload"></i><span class="lb">Upload</span></button>
+      <button class="nv" id="nvAbout" type="button" aria-haspopup="dialog"><i data-ic="info"></i><span class="lb">About</span></button>
       <button class="nv" id="nvAcct" type="button" aria-label="Admin sign in"><i id="acctIc"></i><span class="lb" id="acctLb">Admin sign in</span></button>
     </div>
   </nav>
@@ -1942,6 +1971,7 @@ html[data-theme=lite].plcv #cvbg{visibility:visible}
     <div id="stars" class="cards"></div>
     <label class="chk priv" id="gShowRow"><input type="checkbox" id="gShow" checked> Let guests see and play my library and playlists</label>
     <p class="foot priv"><a href="/demo" target="_blank" rel="noopener">Public demo page ↗</a></p>
+    <p class="madeby"><button type="button" id="madeBy" aria-haspopup="dialog">Designed and built by <b>Wade</b> <span>· LokiShikun</span></button></p>
     <input id="file" type="file" accept="audio/*" hidden>
   </main>
 </section>
@@ -2248,6 +2278,7 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* ---------- icons ---------- */
 const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const IC={
+  info:svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2M12 7.8v.1"/>'),
   qadd:svg('<path d="M12 5v14M5 12h14"/>'),
   heart:svg('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>'),
   history:svg('<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6M12 8v4.5l3 1.8"/>'),
@@ -6707,7 +6738,7 @@ function undoBtn(msg){if(!lastSnap)return;const p=lastSnap;lastSnap=null;const b
 async function send(text){
   text=String(text||"").trim();if(!text||busy)return;IN.value="";add(text,"u");
   const l=local(text);
-  if(l==="maker"){const w=add("Lyricode was made by Harvey Wade Gonzales (Wade, also known as LokiShikun), an IT graduate and designer from Cebu, Philippines. He designed and built the whole thing, from the look to the code. You can find him on Instagram @lokishikun.","b");saveLog(w.textContent,"b");hist.push({r:"me",t:text},{r:"bot",t:w.textContent});return}
+  if(l==="maker"){const w=add("Lyricode was made by Harvey Wade Gonzales (Wade, also known as LokiShikun), an IT graduate and designer from Cebu, Philippines. He designed and built the whole thing, from the look to the code. You can find him on Instagram @lokishikun, or open About in the menu.","b");saveLog(w.textContent,"b");hist.push({r:"me",t:text},{r:"bot",t:w.textContent});return}
   if(l==="np"){add(curSong&&curSong.title?"Now playing: "+(curSong.artist?curSong.artist+" – ":"")+curSong.title+".":"Nothing is playing yet.","b");return}
   if(l==="rec"){if(!(window.FX&&FX.recognize)){add("Song recognition isn't set up on this site yet.","b");return}if(GUEST){add("Sign in to use song recognition.","b");return}recognize(t=>add(t,"b"));return}
   if(typeof l==="string"&&l.startsWith("src:")){const k=l.slice(4);if(k==="sp"&&typeof spOff!=="undefined"&&spOff){add("Spotify search isn't set up on this site.","b");return}setSrc(k,true);return}
@@ -7058,7 +7089,7 @@ let lastMini="";setInterval(()=>{const m=$("mini");if(!m||m.hidden)return;const 
       <button type="button" id="tbLib">Library</button>
       <button type="button" id="tbBrowse" aria-expanded="false" aria-controls="mega">Browse <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <button type="button" id="tbMySp" hidden>My Spotify</button>
-      <button type="button" id="tbQ">Queue</button><button type="button" id="tbChat" hidden>Messages</button>
+      <button type="button" id="tbQ">Queue</button><button type="button" id="tbChat" hidden>Messages</button><button type="button" id="tbAbout" aria-haspopup="dialog">About</button>
     </nav>
     <div class="tb-right">
       <button type="button" class="tb-txt" id="tbAcct">Sign in</button>
@@ -7079,7 +7110,7 @@ let lastMini="";setInterval(()=>{const m=$("mini");if(!m||m.hidden)return;const 
           <div><b>Listen</b><button type="button" data-go="queue">Queue</button><button type="button" data-go="recent">Recently played</button><button type="button" data-go="pl">Playlists</button><button type="button" data-go="chat" hidden>Messages</button></div>
           <div><b>Look &amp; feel</b><button type="button" data-go="cust">Customize</button><button type="button" data-go="flat">2D flat design</button><button type="button" data-go="plain">Plain black page</button></div>
           <div><b>Assistant</b><button type="button" data-go="bot">Ask Lyricode Bot</button><button type="button" data-go="botmood">Songs for a mood</button></div>
-          <div><b>Account</b><button type="button" data-go="acct" id="mgAcct">Sign in</button><button type="button" data-go="users" class="adminonly">Accounts</button><button type="button" data-go="classic">Classic layout</button></div>
+          <div><b>Account</b><button type="button" data-go="acct" id="mgAcct">Sign in</button><button type="button" data-go="users" class="adminonly">Accounts</button><button type="button" data-go="classic">Classic layout</button><button type="button" data-go="about">About Lyricode</button></div>
         </div>
       </section>
       <section class="mg-c3" id="mgNow"></section>
@@ -7200,7 +7231,7 @@ const GO={
   queue:()=>setQ(true),recent:()=>scrollTo($("rcHd")),pl:()=>scrollTo(document.querySelector("#plHd,#plHome")),
   cust:()=>$("bCustH").click(),flat:()=>{custSet("flat",cust.flat===1?null:1);toast(cust.flat===1?"2D flat design on.":"2D flat design off.",2000)},
   plain:()=>{custSet("homebg",cust.homebg==="plain"?null:"plain");try{flowSync()}catch{}},
-  bot:()=>$("botBtn").click(),botmood:()=>{$("botBtn").click();setTimeout(()=>{const i=$("botIn");i.value="something for ";i.focus()},120)},
+  about:()=>openAbout(),bot:()=>$("botBtn").click(),botmood:()=>{$("botBtn").click();setTimeout(()=>{const i=$("botIn");i.value="something for ";i.focus()},120)},
   acct:()=>$("nvAcct").click(),users:()=>$("nvUsers").click(),classic:()=>{custSet("layout",null);sync();toast("Classic layout. You can switch back in Customize.",3000)},
 };
 M.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;mega(false);(GO[b.dataset.go]||(()=>{}))()});
@@ -7666,6 +7697,34 @@ addEventListener("resize",()=>{clearTimeout(homeArt.t);homeArt.t=setTimeout(()=>
 (()=>{let raf=0;const f=()=>{raf=0;const c=document.querySelector("#homeArt canvas"),h=$("home");if(!c)return;
     const st=Math.max(h?h.scrollTop:0,scrollY||0);c.style.setProperty("--sy",Math.min(st*.12,Math.max(innerWidth,innerHeight)*.07).toFixed(1)+"px")};
   addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(f)},{passive:true,capture:true})})();
+
+/* About: who made Lyricode. Public links only, no phone, email or address. */
+function openAbout(){
+  let d=$("aboutDlg");
+  if(!d){d=document.createElement("dialog");d.id="aboutDlg";d.setAttribute("aria-labelledby","abT");
+    d.innerHTML=`<div class="ab">
+      <button type="button" class="ab-x" aria-label="Close">${IC.x||"✕"}</button>
+      <div class="ab-h"><div class="ab-av" aria-hidden="true">W</div><div><small class="k">About Lyricode</small><h2 id="abT">Made by Harvey Wade Gonzales</h2><p>Wade · LokiShikun · Cebu, Philippines</p></div></div>
+      <p class="ab-p">Lyricode was designed and built by Wade, an IT graduate and designer. He made every part of it himself, from the look and the motion to the server and the code, to make a music player that shows lyrics the way he wanted to see them.</p>
+      <h3>What he does</h3>
+      <div class="ab-chips"><span>Graphic design</span><span>UI/UX design</span><span>Web development</span><span>Multimedia</span><span>Branding</span><span>Video editing</span><span>IT support</span></div>
+      <h3>Background</h3>
+      <p class="ab-p">BS Information Technology, Asian College of Technology (2026). He was on the multimedia team of the College of Computer Studies, working on graphic design, web development and UI/UX. He's open to entry-level roles, freelance work and collaborations.</p>
+      <h3>Find him</h3>
+      <div class="ab-l">
+        <a href="https://www.instagram.com/lokishikun/" target="_blank" rel="noopener"><b>Instagram</b><small>@lokishikun</small></a>
+        <a href="https://www.behance.net/gallery/251664297/Wade-Portfolio" target="_blank" rel="noopener"><b>Portfolio</b><small>Behance</small></a>
+        <a href="https://github.com/wadegonzales" target="_blank" rel="noopener"><b>GitHub</b><small>wadegonzales</small></a>
+      </div>
+      <p class="ab-f">Built with Node.js, Express and plain HTML, CSS and JavaScript. Found a bug or have an idea? Message him on Instagram.</p>
+    </div>`;
+    document.body.append(d);
+    d.querySelector(".ab-x").onclick=()=>d.close();
+    d.addEventListener("click",e=>{if(e.target===d)d.close()});
+  }
+  if(!d.open)d.showModal();
+}
+for(const id of ["nvAbout","tbAbout","madeBy"]){const b=$(id);if(b)b.addEventListener("click",()=>{try{if(id==="nvAbout"&&$("navLogo").getAttribute("aria-expanded")==="true")$("navLogo").click()}catch{}openAbout()})}
 </script>
 
 </body>
