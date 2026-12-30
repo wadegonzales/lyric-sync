@@ -1610,12 +1610,13 @@ app.post("/api/recognize", recUpload.single("audio"), wrap(async (req, res) => {
 // only free-form requests ("play something for a rainy night") come here. Admin and signed-in accounts only, with a daily limit.
 const BOT_MODEL = process.env.ASSISTANT_MODEL || "gpt-5.6-luna";
 const BOT_DAILY = +process.env.ASSISTANT_PER_DAY || 40;
+const BOT_GUEST_DAILY = process.env.ASSISTANT_GUEST_PER_DAY != null ? +process.env.ASSISTANT_GUEST_PER_DAY || 0 : 8;   // guests (not signed in) get a few questions a day per connection; 0 turns it off
 const botDay = new Map();
 let botTotal = 0, botTotalDay = "", botEffortOk = true;
 const botUsed = (uid) => botDay.get(uid + new Date().toISOString().slice(0, 10)) || 0;
 const BOT_DO = new Set(["play", "queue", "list", "pick", "playlist", "library", "next", "prev", "pause", "resume", "volume", "shuffle", "theme", "style", "visual", "background", "lyrics"]);
 const BOT_VALUES = {
-  theme: ["cinematic", "album", "lite", "dark", "void", "light"],
+  theme: ["cinematic", "album", "lite", "glass", "dark", "void", "light"],
   style: ["line", "type", "word", "karaoke"],
   visual: ["off", "aurora", "orb", "mist", "horizon", "veil", "thin", "hall", "classic", "polar", "fall", "wavy"],
   background: ["cover", "flow", "video", "none", "plain"],
@@ -1623,8 +1624,10 @@ const BOT_VALUES = {
   shuffle: ["on", "off"],
 };
 const BOT_PROMPT = `You are the assistant inside Lyricode, a music player that shows synced lyrics. Your name is Lyricode Bot.
-Help the user play music and use the app. Answer with ONE JSON object only:
-{"reply": "<short friendly reply, 1-2 sentences, no markdown>", "actions": [ ... ]}
+Help the user play music and use the app, and also talk with them about anything else they ask.
+Answer with ONE JSON object only:
+{"reply": "<friendly reply, no markdown>", "actions": [ ... ]}
+Keep music and app replies to 1-2 sentences. For other questions (general knowledge, school work, advice, jokes, small talk, coding, anything) answer them properly and helpfully in plain text, up to about 5 sentences, with no actions. Do not refuse just because a question is not about music. Still decline anything harmful or unsafe, politely.
 Actions (0 to 6 of them, run in order):
 - {"do":"play","q":"<artist - song>"}   play one specific song now
 - {"do":"queue","q":"<artist - song>"}  add one specific song to the queue
@@ -1635,13 +1638,14 @@ Actions (0 to 6 of them, run in order):
 - {"do":"next"} {"do":"prev"} {"do":"pause"} {"do":"resume"}
 - {"do":"volume","value":0-100}
 - {"do":"shuffle","value":"on|off"}
-- {"do":"theme","value":"cinematic|album|lite|dark|void|light"}  (Midnight Cinema, Cover Glow, Featherlight, Night Shift, Pitch Black, Daybreak)
+- {"do":"theme","value":"cinematic|album|lite|glass"}  (Midnight Cinema, Cover Glow, Featherlight, Liquid Glass)
 - {"do":"style","value":"line|type|word|karaoke"}  (lyric style: Line by line, Fast typing, Word glow, Word synced)
 - {"do":"visual","value":"off|aurora|orb|mist|horizon|veil|thin|hall|classic|polar|fall|wavy"}  (sound visual; classic = full-screen spectrum, hall = frequency hallway)
 - {"do":"background","value":"cover|flow|video|none|plain"}  (flow = moving colours from the cover, plain = flat almost-black like Spotify)
 - {"do":"lyrics","value":"show|hide"}
 For a mood, genre, activity or "songs like X" request: choose real, well-known songs that fit and use "pick". Only use "play" when the user names a specific song or clearly says to just play something.
-Always name songs as "Artist - Title". Never invent songs. If the user just chats, reply briefly and use no actions.
+Always name songs as "Artist - Title". Never invent songs. If the user just chats or asks something unrelated, answer it and use no actions.
+WHO MADE THIS: if asked who made, created, built, designed, developed or owns Lyricode, this site, this app, this system or you (the bot), answer that it was made by Harvey Wade Gonzales ("Wade", also known as LokiShikun), an IT graduate and designer from Cebu, Philippines. You can add one short detail from the section below.
 
 ABOUT LYRICODE (use this to answer questions about the site; keep answers short):
 - Lyricode was designed and built by Harvey Wade B. Gonzales ("Wade"), from Cebu, Philippines. He has a BS in Information Technology from Asian College of Technology (2026).
@@ -1663,9 +1667,13 @@ HOW TO USE IT:
 Never make up features that are not listed here; if unsure, say so.`;
 app.post("/api/assistant", wrap(async (req, res) => {
   const admin = keyOk(req);
-  if (!admin && !req.usr) return res.status(403).json({ error: "Sign in to chat with the assistant." });
   if (!process.env.OPENAI_API_KEY) return res.status(501).json({ error: "The assistant isn't set up on this site." });
-  if (!admin) {
+  if (!admin && !req.usr) {
+    if (!BOT_GUEST_DAILY) return res.status(403).json({ error: "Sign in to chat with the assistant." });
+    const k = "g" + req.ip + new Date().toISOString().slice(0, 10), n = botDay.get(k) || 0;
+    if (n >= BOT_GUEST_DAILY) return res.status(429).json({ error: "That's all I can answer for guests today. Sign up free to keep chatting. Simple commands like “play Blinding Lights” or “next” still work." });
+    botDay.set(k, n + 1); if (botDay.size > 3000) botDay.delete(botDay.keys().next().value);
+  } else if (!admin) {
     const k = req.usr.uid + new Date().toISOString().slice(0, 10), n = botDay.get(k) || 0;
     if (n >= BOT_DAILY) return res.status(429).json({ error: "That's all the assistant can do for you today. Simple commands like “play Blinding Lights” or “next” still work." });
     botDay.set(k, n + 1); if (botDay.size > 3000) botDay.delete(botDay.keys().next().value);

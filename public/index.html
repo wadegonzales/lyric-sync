@@ -6392,7 +6392,7 @@ function spPollSet(){
   <div id="botLog" aria-live="polite"></div>
   <div id="botSrc" role="radiogroup" aria-label="Where the bot looks for songs"></div>
   <div id="botTips"></div>
-  <form id="botForm" autocomplete="off"><input id="botIn" placeholder="Ask for a song, an artist or a mood…" maxlength="500" aria-label="Message the assistant"><button type="button" id="botMic" class="ib" aria-label="Speak" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="botGo" class="ib" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+  <form id="botForm" autocomplete="off"><input id="botIn" placeholder="Ask for a song, a mood, or anything…" maxlength="500" aria-label="Message the assistant"><button type="button" id="botMic" class="ib" aria-label="Speak" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="botGo" class="ib" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
 </section>
 <style>
 #botBtn{position:fixed;z-index:35;right:16px;bottom:var(--botb,18px);width:64px;height:66px;padding:0;border:0;background:none;cursor:pointer;
@@ -6519,7 +6519,7 @@ if(window.speechSynthesis){const vb=$("botVoice");vb.hidden=false;vb.setAttribut
 function open(on){
   D.hidden=!on;B.setAttribute("aria-expanded",String(on));
   if(on){if(!LOG.childElementCount){try{const a=JSON.parse(sessionStorage.getItem(LOGKEY())||"[]");if(a.length){restoring=true;a.forEach(([w,t])=>add(t,w));restoring=false;hist=a.slice(-8).map(([w,t])=>({r:w==="u"?"me":"bot",t}))}}catch{restoring=false}}
-    if(!LOG.childElementCount)add(GUEST?"Hi! Tell me what to play, like “play Blinding Lights”, “next” or “volume 40”.":"Hi! Ask me to play a song, an artist or a mood, or to change how the app looks.","b");setTimeout(()=>IN.focus({preventScroll:true}),60)}
+    if(!LOG.childElementCount)add(GUEST?"Hi! Tell me what to play, like “play Blinding Lights” or “next”, or ask me anything.":"Hi! Ask me to play a song, an artist or a mood, change how the app looks, or ask me anything.","b");setTimeout(()=>IN.focus({preventScroll:true}),60)}
 }
 B.onclick=()=>{place();open(true)};$("botX").onclick=()=>open(false);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!D.hidden){open(false);B.focus()}});
@@ -6631,9 +6631,10 @@ function local0(t){
   if(/^(what'?s this song|what song is this|identify (this|the) song|listen|shazam( this)?|recogni[sz]e (this|it))$/.test(s))return "rec";
   if(/^(what'?s|what is) (playing|this playing|on)|^now playing$|^what (song|track) is playing$/.test(s))return "np";
   if(/^(help|what can you do)$/.test(s))return "help";
+  if(/\b(who|whom)\b.*\b(made|make|created?|built|build|designed?|developed?|develop|coded|programmed|owns?|behind|creator|developer|maker|author)\b/.test(s)&&!/\b(song|track|album|beat|music video|lyrics?|this playing)\b/.test(s)||/\b(kinsa|sino)\b.*\b(naghimo|nagbuhat|gumawa|nag-?gawa|gawa|himo|may-?ari)\b/.test(s))return "maker";
   if(pm=s.match(/^(?:search|use|look (?:on|in)|switch to|only)\s+(?:on\s+|in\s+)?(spotify|youtube|yt|my library|library|local|everywhere|all)(?:\s+only)?$/))return "src:"+({spotify:"sp",youtube:"yt",yt:"yt","my library":"lib",library:"lib",local:"lib",everywhere:"all",all:"all"}[pm[1]]);
   if(m=s.match(/^(?:(?:list|show(?: me)?|give me|what are|pick|choose(?: from)?)\s+)?(?:the\s+|some\s+)?(?:top\s+|best\s+|popular\s+|hit\s+)?(?:songs?|hits|tracks)\s+(?:by|of|from)\s+(.+)$/)||s.match(/^(?:list|show(?: me)?)\s+(.+?)(?:'s)?(?:\s+(?:top\s+)?(?:songs?|hits|tracks))?$/)||s.match(/^(.+?)(?:'s)?\s+(?:top\s+|best\s+|popular\s+)?(?:songs|hits|tracks)$/))
-    if(!vague.test(m[1])&&m[1].length>1&&!/^(play|queue|add|put on|listen to|i want)\b/.test(m[1]))return [{do:"list",q:m[1].replace(/^the\s+/,"").trim()}];
+    if(!vague.test(m[1])&&m[1].length>1&&!/^(play|queue|add|put on|listen to|i want)\b/.test(m[1])&&(/\b(songs?|hits|tracks)\b/.test(s)||(m[1].split(" ").length<=4&&!/^(how|what|why|when|where|who|which|me|my|your|a|an|all|more|some|every|ways?|steps?|facts?|examples?|reasons?|tips?|ideas?)\b/.test(m[1]))))return [{do:"list",q:m[1].replace(/^the\s+/,"").trim()}];
   if(m=s.match(/^(?:queue|add)\s+(.+?)(?:\s+to (?:the )?queue)?$/))if(!vague.test(m[1]))return [{do:"queue",q:m[1]}];
   if(m=s.match(/^(?:play|put on|listen to|i want to hear)\s+(.+)$/))if(!vague.test(m[1]))return [{do:"play",q:m[1].replace(/\s+by\s+/," ")}];
   return null;
@@ -6706,6 +6707,7 @@ function undoBtn(msg){if(!lastSnap)return;const p=lastSnap;lastSnap=null;const b
 async function send(text){
   text=String(text||"").trim();if(!text||busy)return;IN.value="";add(text,"u");
   const l=local(text);
+  if(l==="maker"){const w=add("Lyricode was made by Harvey Wade Gonzales (Wade, also known as LokiShikun), an IT graduate and designer from Cebu, Philippines. He designed and built the whole thing, from the look to the code. You can find him on Instagram @lokishikun.","b");saveLog(w.textContent,"b");hist.push({r:"me",t:text},{r:"bot",t:w.textContent});return}
   if(l==="np"){add(curSong&&curSong.title?"Now playing: "+(curSong.artist?curSong.artist+" – ":"")+curSong.title+".":"Nothing is playing yet.","b");return}
   if(l==="rec"){if(!(window.FX&&FX.recognize)){add("Song recognition isn't set up on this site yet.","b");return}if(GUEST){add("Sign in to use song recognition.","b");return}recognize(t=>add(t,"b"));return}
   if(typeof l==="string"&&l.startsWith("src:")){const k=l.slice(4);if(k==="sp"&&typeof spOff!=="undefined"&&spOff){add("Spotify search isn't set up on this site.","b");return}setSrc(k,true);return}
@@ -6713,7 +6715,6 @@ async function send(text){
   busy=true;
   if(l&&l.length===1&&l[0].do==="list"){await showList(l[0].q);hist.push({r:"me",t:text},{r:"bot",t:"(showed songs by "+l[0].q+")"});busy=false;return}
   if(l){const w=add("…","b");w.textContent=await run(l)||"Done.";saveLog(w.textContent,"b");say(w.textContent);undoBtn(w);hist.push({r:"me",t:text},{r:"bot",t:w.textContent});busy=false;return}
-  if(GUEST){add("I only understand simple commands here, like “play Blinding Lights”, “next” or “volume 40”.","b");busy=false;return}
   const hb=D.querySelector(".bh.sm");hb&&hb.classList.add("think");const d=add("","b dots");d.innerHTML="<i></i><i></i><i></i>";
   try{
     const r=await api("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},
